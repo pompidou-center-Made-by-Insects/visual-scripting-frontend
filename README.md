@@ -4,6 +4,14 @@ The editor artists use to choreograph the light and motion of the Mobile, the pi
 
 Vocabulary is defined in [`GLOSSARY.md`](GLOSSARY.md); decisions are recorded in [`docs/adr/`](docs/adr/).
 
+## The editor
+
+**<https://pompidou-center-made-by-insects.github.io/visual-scripting-frontend/>**
+
+Open the link in a desktop browser. There is nothing to install and no account.
+
+Every push to `main` runs the Analyser's tests, builds the site and publishes it to GitHub Pages (`.github/workflows/deploy.yml`). A failing test or typecheck stops the deploy, and the last published version stays up. The site is built with relative asset paths, so it works from the Pages sub-path.
+
 ## Running it
 
 Needs Node 20 or later.
