@@ -1,9 +1,10 @@
 import { definitionOf } from '../script/catalog'
-import type { Script, ScriptNode } from '../script/types'
+import { targetExists } from '../script/mobile'
+import type { MobileSetup, Script, ScriptNode, Target } from '../script/types'
 import { reachableFrom } from './exportAnimation'
 
 /** Which rule a problem comes from. One entry per rule of the language. */
-export type ProblemKind = 'noStart' | 'severalStarts' | 'emptyField' | 'unreachable'
+export type ProblemKind = 'noStart' | 'severalStarts' | 'emptyField' | 'missingTarget' | 'unreachable'
 
 /**
  * Something wrong with the Script, for the artist to read.
@@ -42,7 +43,11 @@ export function findProblems(script: Script): Problem[] {
   const reachable = reachableFrom(starts[0]!, script)
   const reached = new Set(reachable.map((node) => node.id))
   const unreachable = script.nodes.filter((node) => !reached.has(node.id))
-  return [...reachable.flatMap(emptyFields), ...unreachable.map(notConnected)]
+  return [
+    ...reachable.flatMap(emptyFields),
+    ...reachable.flatMap((node) => missingTargets(node, script.mobile)),
+    ...unreachable.map(notConnected),
+  ]
 }
 
 function notConnected(node: ScriptNode): Problem {
@@ -64,6 +69,23 @@ function emptyFields(node: ScriptNode): Problem[] {
       severity: 'error',
       kind: 'emptyField',
       message: `${definition.label}: "${field.label}" is empty.`,
+      nodeId: node.id,
+    }))
+}
+
+/** A Target must be in the Mobile Setup: one error for each Target field whose Cocoon or Branch has been removed. */
+function missingTargets(node: ScriptNode, mobile: MobileSetup): Problem[] {
+  const definition = definitionOf(node.type)
+  const fields = node.fields as Record<string, unknown>
+  return definition.fields
+    .filter((field) => {
+      const target = fields[field.name] as Target | null | undefined
+      return field.kind === 'target' && target != null && !targetExists(mobile, target)
+    })
+    .map(() => ({
+      severity: 'error',
+      kind: 'missingTarget',
+      message: `${definition.label}: Target no longer exists. Pick another Target.`,
       nodeId: node.id,
     }))
 }

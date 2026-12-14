@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { unoR3 } from '../boards/profiles'
 import { analyse } from './analyse'
-import { node, script, wire } from './testing'
+import { node, pieceMobile, script, wire } from './testing'
 
 const problemsOf = (s: Parameters<typeof analyse>[0]) => analyse(s, unoR3).problems
 
@@ -129,5 +129,84 @@ describe('the problems list', () => {
       ['error', 'hold'],
       ['warning', 'stray'],
     ])
+  })
+})
+
+describe('a Target that is no longer in the Mobile Setup', () => {
+  const lighting = (target: Parameters<typeof node<'setWhiteLevel'>>[2]['target']) =>
+    script({
+      nodes: [node('start', 'start', {}), node('light', 'setWhiteLevel', { target, value: 5 })],
+      wires: [wire('start', 'light')],
+    })
+
+  it('is an error on the Node when its Cocoon has been removed, and blocks export', () => {
+    const analysis = analyse(lighting({ kind: 'cocoon', cocoonId: 'gone' }), unoR3)
+
+    expect(analysis.problems).toEqual([
+      {
+        severity: 'error',
+        kind: 'missingTarget',
+        nodeId: 'light',
+        message: expect.stringContaining('Target no longer exists'),
+      },
+    ])
+    expect(analysis.animation).toBeNull()
+  })
+
+  it('is an error on the Node when its Branch has been removed', () => {
+    const analysis = analyse(lighting({ kind: 'branch', branchId: 'gone' }), unoR3)
+
+    expect(analysis.problems).toEqual([
+      { severity: 'error', kind: 'missingTarget', nodeId: 'light', message: expect.any(String) },
+    ])
+    expect(analysis.animation).toBeNull()
+  })
+
+  it('is no problem while the Cocoon, the Branch or the whole Mobile targeted is in the Mobile Setup', () => {
+    expect(problemsOf(lighting({ kind: 'cocoon', cocoonId: 'c5' }))).toEqual([])
+    expect(problemsOf(lighting({ kind: 'branch', branchId: 'b1' }))).toEqual([])
+    expect(problemsOf(lighting({ kind: 'mobile' }))).toEqual([])
+  })
+
+  it('goes away once the Node is retargeted', () => {
+    const broken = lighting({ kind: 'cocoon', cocoonId: 'gone' })
+    const retargeted = lighting({ kind: 'cocoon', cocoonId: 'c2' })
+
+    expect(problemsOf(broken)).toHaveLength(1)
+    expect(analyse(retargeted, unoR3)).toMatchObject({
+      problems: [],
+      animation: { nodes: [{ type: 'start' }, { target: { cocoon: 1 } }] },
+    })
+  })
+
+  it('follows the Mobile Setup: a Cocoon of a smaller Mobile is missing, one of a larger Mobile is not', () => {
+    const smaller = {
+      ...lighting({ kind: 'cocoon', cocoonId: 'c5' }),
+      mobile: { cocoons: pieceMobile.cocoons.slice(0, 4), branches: [] },
+    }
+    const larger = {
+      ...lighting({ kind: 'cocoon', cocoonId: 'c6' }),
+      mobile: { ...pieceMobile, cocoons: [...pieceMobile.cocoons, { id: 'c6', name: 'Cocoon 6' }] },
+    }
+
+    expect(problemsOf(smaller).map((problem) => problem.kind)).toEqual(['missingTarget'])
+    expect(problemsOf(larger)).toEqual([])
+  })
+
+  it('raises only the not-connected warning on a Node that is not wired on from Start, since it is not exported', () => {
+    const analysis = analyse(
+      script({
+        nodes: [
+          node('start', 'start', {}),
+          node('stray', 'setWhiteLevel', { target: { kind: 'branch', branchId: 'gone' }, value: 5 }),
+        ],
+      }),
+      unoR3,
+    )
+
+    expect(analysis.problems).toEqual([
+      { severity: 'warning', kind: 'unreachable', nodeId: 'stray', message: expect.any(String) },
+    ])
+    expect(analysis.animation).not.toBeNull()
   })
 })

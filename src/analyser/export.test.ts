@@ -145,6 +145,46 @@ describe('exporting the Animation', () => {
     })
   })
 
+  it('exports a layout with more Cocoons, a Cocoon on no Branch and an empty Branch, without names', () => {
+    const animation = animationOf(
+      script({
+        mobile: {
+          cocoons: [
+            { id: 'k1', name: 'Lantern' },
+            { id: 'k2', name: '' },
+            { id: 'k3', name: 'Moth' },
+            { id: 'k4', name: 'Cocoon 4' },
+            { id: 'k5', name: 'Cocoon 5' },
+            { id: 'k6', name: 'Cocoon 6' },
+            { id: 'k7', name: 'Loose' },
+          ],
+          branches: [
+            { id: 'high', name: 'High', cocoonIds: ['k6', 'k1'] },
+            { id: 'bare', name: 'Bare', cocoonIds: [] },
+            { id: 'low', name: 'Low', cocoonIds: ['k2', 'k3', 'k4', 'k5'] },
+          ],
+        },
+        nodes: [
+          node('start', 'start', {}),
+          node('a', 'setWhiteLevel', { target: { kind: 'cocoon', cocoonId: 'k7' }, value: 10 }),
+          node('b', 'setWhiteLevel', { target: { kind: 'branch', branchId: 'low' }, value: 20 }),
+        ],
+        wires: [wire('start', 'a'), wire('a', 'b')],
+      }),
+    )
+
+    expect(animation).toEqual({
+      version: 1,
+      mobile: { cocoons: 7, branches: [[5, 0], [], [1, 2, 3, 4]] },
+      start: 0,
+      nodes: [
+        { type: 'start', next: [1] },
+        { type: 'setWhite', target: { cocoon: 6 }, value: 10, next: [2] },
+        { type: 'setWhite', target: { branch: 2 }, value: 20, next: [] },
+      ],
+    })
+  })
+
   it('has no Animation while a reachable Node has an empty field', () => {
     const animation = animationOf(
       script({
