@@ -8,8 +8,7 @@ import {
   setField,
   targetKey,
   targetOptions,
-  WEIGHT_MAX,
-  WEIGHT_MIN,
+  weightLimits,
   type ChoiceOption,
   type Color,
   type Easing,
@@ -239,8 +238,8 @@ function OptionsField(props: { value: ChoiceOption[]; onChange: (value: ChoiceOp
           <NumberField
             value={option.weight}
             onChange={(weight) => props.onChange(options.map((old) => (old.id === option.id ? { ...old, weight } : old)))}
-            min={WEIGHT_MIN}
-            max={WEIGHT_MAX}
+            min={weightLimits.min}
+            max={weightLimits.max}
             step={1}
           />
           <span className="option-chance" title="How often this option is taken">

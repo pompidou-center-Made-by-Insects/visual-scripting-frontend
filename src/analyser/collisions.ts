@@ -101,6 +101,9 @@ function cocoonsOf(mobile: MobileSetup, target: Target): Set<string> {
     }
     case 'cocoon':
       return new Set(existing.filter((cocoonId) => cocoonId === target.cocoonId))
+    default:
+      // A Target of no known kind, which only a Script file could hold: it covers nothing, and has its own error.
+      return new Set()
   }
 }
 

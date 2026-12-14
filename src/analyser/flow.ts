@@ -48,6 +48,12 @@ export interface FlowWire {
   to: ScriptNode
 }
 
+/** The single Start of a Script, or `null` when it has none or several: nothing can be said of its Paths then. */
+export function singleStart(script: Script): ScriptNode | null {
+  const starts = script.nodes.filter((node) => node.type === 'start')
+  return starts.length === 1 ? starts[0]! : null
+}
+
 /** The control flow of a Script from the given Start. */
 export function flowOf(script: Script, start: ScriptNode): Flow {
   const nodes = reachableFrom(start, script)
@@ -82,7 +88,7 @@ export function flowOf(script: Script, start: ScriptNode): Flow {
 }
 
 /** Start first, then every Node a wire leads to, breadth-first in wire order. */
-export function reachableFrom(start: ScriptNode, script: Script): ScriptNode[] {
+function reachableFrom(start: ScriptNode, script: Script): ScriptNode[] {
   const byId = new Map(script.nodes.map((node) => [node.id, node]))
   const ordered = [start]
   const seen = new Set([start.id])

@@ -1,6 +1,5 @@
 import type { BoardProfile } from '../boards/profiles'
-import type { Script } from '../script/types'
-import { flowOf } from './flow'
+import type { Flow } from './flow'
 import { mostPathsAtOnce } from './pathCount'
 import type { Problem } from './problems'
 
@@ -25,13 +24,8 @@ export interface BoardBudget {
   paths: { most: number; limit: number }
 }
 
-/** The board budget of a Script, or `null` while there is not exactly one Start to count from. */
-export function boardBudgetOf(script: Script, board: BoardProfile): BoardBudget | null {
-  const starts = script.nodes.filter((node) => node.type === 'start')
-  const start = starts[0]
-  if (!start || starts.length > 1) return null
-
-  const flow = flowOf(script, start)
+/** The board budget of a Script, counted from its flow. */
+export function boardBudgetOf(flow: Flow, board: BoardProfile): BoardBudget {
   return {
     nodes: flow.nodes.length,
     flash: { estimatedBytes: flow.nodes.length * board.flashBytesPerNode, limitBytes: board.animationFlashBytes },
@@ -40,8 +34,7 @@ export function boardBudgetOf(script: Script, board: BoardProfile): BoardBudget 
 }
 
 /** Going over a limit of the board is an error: one for each limit the Script is over. */
-export function budgetProblems(budget: BoardBudget | null, board: BoardProfile): Problem[] {
-  if (!budget) return []
+export function budgetProblems(budget: BoardBudget, board: BoardProfile): Problem[] {
   const problems: Problem[] = []
   const { flash, paths } = budget
   if (flash.estimatedBytes > flash.limitBytes) {

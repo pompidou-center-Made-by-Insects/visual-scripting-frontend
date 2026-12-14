@@ -1,4 +1,4 @@
-import type { Color, Easing, NodeFields, NodeType, ScriptNode, Target } from './types'
+import type { Color, Easing, NodeFields, NodeType, NumberRange, ScriptNode, Target } from './types'
 
 /**
  * The Node catalog: what each Node type is called, where it is found, which
@@ -95,11 +95,13 @@ export const DONE = 'done'
  * What a Repeat count may be: at least one pass, since a Repeat begins by
  * firing Body, and at most what fits in one byte on the board.
  */
-export const repeatCountLimits = { min: 1, max: 255 } as const
+export const repeatCountLimits: NumberRange = { min: 1, max: 255 }
 
 /** What the weight of a Random Choice option may be: a whole number in this range. */
-export const WEIGHT_MIN = 1
-export const WEIGHT_MAX = 255
+export const weightLimits: NumberRange = { min: 1, max: 255 }
+
+/** What Motor Speed, White Level, Brightness and each channel of a Color may be: a whole number in this range. */
+export const levelLimits: NumberRange = { min: 0, max: 255 }
 
 /** The four easings a Ramp can have, as the artist reads them. */
 export const easingLabels: Record<Easing, string> = {
@@ -111,7 +113,7 @@ export const easingLabels: Record<Easing, string> = {
 
 // The fields every Set and Ramp is built from.
 const targetField = { kind: 'target', name: 'target', label: 'Target' } as const
-const levelField = (label: string) => ({ kind: 'number', name: 'value', label, min: 0, max: 255 }) as const
+const levelField = (label: string) => ({ kind: 'number', name: 'value', label, ...levelLimits }) as const
 const colorField = { kind: 'color', name: 'value', label: 'Color' } as const
 const durationField = { kind: 'seconds', name: 'duration', label: 'Seconds' } as const
 const easingField = { kind: 'easing', name: 'easing', label: 'Easing' } as const
@@ -137,7 +139,7 @@ export const catalog: { [T in NodeType]: NodeDefinition<T> } = {
     category: 'flow',
     inputs: [{ name: IN }],
     outputs: [{ name: NEXT }],
-    fields: [{ kind: 'seconds', name: 'duration', label: 'Seconds' }],
+    fields: [durationField],
     defaults: { duration: 1 },
     userManaged: true,
   },
@@ -187,12 +189,8 @@ export const catalog: { [T in NodeType]: NodeDefinition<T> } = {
     category: 'light',
     inputs: [{ name: IN }],
     outputs: [{ name: NEXT }],
-    fields: [
-      { kind: 'target', name: 'target', label: 'Target' },
-      { kind: 'number', name: 'value', label: 'Level', min: 0, max: 255 },
-      perCocoonField,
-    ],
-    defaults: { target: { kind: 'mobile' }, value: 255, perCocoon: false },
+    fields: [targetField, levelField('Level'), perCocoonField],
+    defaults: { target: wholeMobile, value: 255, perCocoon: false },
     userManaged: true,
   },
   setMotorSpeed: {

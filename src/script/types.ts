@@ -37,6 +37,12 @@ export interface Color {
   b: number
 }
 
+/** A span of numbers, both ends included. */
+export interface NumberRange {
+  min: number
+  max: number
+}
+
 /** How a Ramp moves from the old value to the new one. */
 export type Easing = 'linear' | 'easeIn' | 'easeOut' | 'easeInOut'
 

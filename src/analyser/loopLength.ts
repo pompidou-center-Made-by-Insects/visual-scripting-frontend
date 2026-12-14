@@ -1,7 +1,9 @@
-import { BODY, definitionOf, DONE, NEXT } from '../script/catalog'
-import type { NodeOf, NodeType, Script, ScriptNode } from '../script/types'
-import { isWeight, milliseconds, wholeNumber } from './encoders'
-import { valueNodeInto } from './values'
+import { BODY, DONE, NEXT } from '../script/catalog'
+import type { NodeOf, NodeType, NumberRange, Script, ScriptNode } from '../script/types'
+import { milliseconds } from './encoders'
+import type { Flow } from './flow'
+import { weights } from './limits'
+import { numberOf } from './values'
 
 /**
  * How long one pass of the Animation takes, from Start until every Path has
@@ -28,7 +30,7 @@ export interface LoopLengthContext {
    * as both, or the range of the Random Number wired into it. Gives up, like `duration`, while the
    * field is empty or holds what it does not accept.
    */
-  number(field: string): { min: number; max: number }
+  number(field: string): NumberRange
   /**
    * Gives up: the Loop Length of the whole Script cannot be known, because a field it depends on is
    * empty or invalid. `duration` calls this itself; the problems list says what to fix.
@@ -128,7 +130,7 @@ export const loopLengthRules: { [T in NodeType]: LoopLengthRule<T> } = {
   randomChoice: (node, ctx) =>
     oneOf(
       node.fields.options.map((option) =>
-        isWeight(option.weight) ? { weight: option.weight, length: ctx.after(option.id) } : ctx.unknown(),
+        weights.fits(option.weight) ? { weight: option.weight, length: ctx.after(option.id) } : ctx.unknown(),
       ),
     ),
 
@@ -154,16 +156,11 @@ export const loopLengthRules: { [T in NodeType]: LoopLengthRule<T> } = {
 const UNKNOWN = Symbol('Loop Length unknown')
 
 /**
- * The Loop Length of a Script, calculated from the graph with no simulation
- * (ADR 3), or `null` while it cannot be known: there is not exactly one
- * Start, or a rule called `unknown`. Only Nodes wired on from Start count.
+ * The Loop Length of a Script, calculated from its flow with no simulation
+ * (ADR 3), or `null` while it cannot be known: a rule called `unknown`. Only
+ * Nodes wired on from Start count.
  */
-export function loopLengthOf(script: Script): LoopLength | null {
-  const starts = script.nodes.filter((node) => node.type === 'start')
-  const start = starts[0]
-  if (!start || starts.length > 1) return null
-
-  const byId = new Map(script.nodes.map((node) => [node.id, node]))
+export function loopLengthOf(script: Script, flow: Flow): LoopLength | null {
   const unknown = (): never => {
     throw UNKNOWN
   }
@@ -179,28 +176,14 @@ export function loopLengthOf(script: Script): LoopLength | null {
     underway.add(node.id)
 
     const context: LoopLengthContext = {
-      after: (output) =>
-        longestOf(
-          script.wires
-            .filter((wire) => wire.from.nodeId === node.id && wire.from.output === output)
-            .flatMap((wire) => byId.get(wire.to.nodeId) ?? [])
-            .map(from),
-        ),
+      after: (output) => longestOf(flow.wiresFrom(node, output).map((wire) => from(wire.to))),
       duration: (fieldName) => {
-        const field = definitionOf(node.type).fields.find((f) => f.name === fieldName)
-        const typed = (node.fields as Record<string, unknown>)[fieldName]
-        const duration = milliseconds(
-          typeof typed === 'number' ? typed : null,
-          field ? valueNodeInto(script, node, field) : null,
-        )
+        const duration = milliseconds(numberOf(script, node, fieldName))
         if (duration === null) return unknown()
         return typeof duration === 'number' ? exactly(duration) : between(duration.min, duration.max)
       },
       number: (fieldName) => {
-        const field = definitionOf(node.type).fields.find((f) => f.name === fieldName)
-        if (field?.kind !== 'number') return unknown()
-        const typed = (node.fields as Record<string, unknown>)[fieldName]
-        const number = wholeNumber(typeof typed === 'number' ? typed : null, valueNodeInto(script, node, field), field)
+        const number = numberOf(script, node, fieldName)
         if (number === null) return unknown()
         return typeof number === 'number' ? { min: number, max: number } : number
       },
@@ -215,7 +198,7 @@ export function loopLengthOf(script: Script): LoopLength | null {
   }
 
   try {
-    return from(start)
+    return from(flow.start)
   } catch (thrown) {
     if (thrown === UNKNOWN) return null
     throw thrown
