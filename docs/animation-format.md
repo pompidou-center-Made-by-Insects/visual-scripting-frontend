@@ -39,7 +39,8 @@ Start, then set the White Level of Branch 2 to 120, then wait 2.5 seconds:
 
 - **Everything is numbered from 0**: Cocoons, Branches and Nodes.
 - **Durations are whole milliseconds.** The artist types seconds; the editor multiplies by 1000 and rounds to the nearest millisecond.
-- **Levels are integers from 0 to 255.**
+- **Levels are integers from 0 to 255**: Motor Speed, White Level, Brightness, and each channel of a Color.
+- **Every value is absolute.** A Node says what a property becomes ("to 200"), never by how much it changes.
 - **There are no pins.** Which pin drives which Cocoon is the firmware's concern. The file only says "Cocoon 3".
 - **There are no names.** The names an artist gives Cocoons and Branches stay in the editor.
 - **Unknown fields.** A version 1 file contains only the fields described here. A converter should reject a `version` it does not know, and may reject unknown `type` values and unknown fields.
@@ -89,6 +90,16 @@ Every Node is an object with a `type` string that says which fields it has.
 - one index: the Path continues with that Node.
 - several indexes: each begins at the same moment, as parallel Paths.
 
+There is no fork Node: an artist starts parallel Paths by wiring one output to several Nodes, and the file says so only by `next` holding several indexes. Any Node's `next` can, including Start's. The entries are in the order the artist drew the wires; the order carries no meaning, because all of them begin together.
+
+Here a Ramp of the motors finishes, and then a Set Color, a Set Brightness and a Wait all begin at once:
+
+```json
+{ "type": "rampMotor", "target": { "mobile": true }, "value": 120, "duration": 3000, "easing": "easeIn", "next": [2, 3, 4] }
+```
+
+Paths may also meet again: two Nodes can name the same index in their `next`. The Node at that index is in the array once.
+
 The Animation restarts from `start` once every Path has ended.
 
 ### Node types
@@ -109,20 +120,6 @@ Where the Animation begins. There is exactly one, and `start` at the top level i
 
 Start is a Node in the array, not just an index at the top level, so that several Paths can begin at once (several entries in its `next`) and so that an Animation with nothing wired to Start is still a well-formed file (`"next": []`).
 
-#### `setWhite`
-
-Set White Level: instantly sets the White Level of every Cocoon in the Target. Takes no time.
-
-```json
-{ "type": "setWhite", "target": { "cocoon": 3 }, "value": 255, "next": [2] }
-```
-
-| Field    | Type             | Meaning |
-| -------- | ---------------- | ------- |
-| `target` | object           | What to act on. See [Targets](#targets). |
-| `value`  | integer, 0–255   | The White Level to set. See [Light values](#light-values). |
-| `next`   | array of integer | See [`next`](#next). |
-
 #### `wait`
 
 Wait: holds its Path for a duration, changing nothing.
@@ -135,6 +132,86 @@ Wait: holds its Path for a duration, changing nothing.
 | ---------- | ---------------- | ------- |
 | `duration` | integer, ≥ 0     | How long to wait, in milliseconds. |
 | `next`     | array of integer | See [`next`](#next). |
+
+#### The Set and Ramp Nodes
+
+A Cocoon has four properties, and each has a Set and a Ramp:
+
+| Property     | Set             | Ramp             | `value` |
+| ------------ | --------------- | ---------------- | ------- |
+| Motor Speed  | `setMotor`      | `rampMotor`      | integer, 0–255. 0 is stopped; the motor turns one way only. |
+| White Level  | `setWhite`      | `rampWhite`      | integer, 0–255. |
+| Color        | `setColor`      | `rampColor`      | a Color, see [Colors](#colors). |
+| Brightness   | `setBrightness` | `rampBrightness` | integer, 0–255. A master dimmer over White Level and Color together. |
+
+The four properties are independent: a Node changes only the one its `type` names, on every Cocoon in its Target.
+
+**A Set** changes the property instantly and takes no time: its `next` begins at the same moment.
+
+```json
+{ "type": "setWhite", "target": { "cocoon": 3 }, "value": 255, "next": [2] }
+{ "type": "setMotor", "target": { "branch": 0 }, "value": 180, "next": [] }
+{ "type": "setColor", "target": { "mobile": true }, "value": [255, 128, 0], "next": [5] }
+{ "type": "setBrightness", "target": { "mobile": true }, "value": 64, "next": [] }
+```
+
+| Field    | Type             | Meaning |
+| -------- | ---------------- | ------- |
+| `target` | object           | What to act on. See [Targets](#targets). |
+| `value`  | see the table above | The value the property takes. |
+| `next`   | array of integer | See [`next`](#next). |
+
+**A Ramp** changes the property gradually, from whatever value it has when the Ramp begins to `value`, over `duration`. It occupies its Path for that time: its `next` begins when the Ramp ends. A Ramp has every field of a Set, plus two:
+
+```json
+{ "type": "rampMotor", "target": { "branch": 0 }, "value": 200, "duration": 2500, "easing": "easeInOut", "next": [1, 2] }
+{ "type": "rampWhite", "target": { "cocoon": 1 }, "value": 0, "duration": 750, "easing": "easeOut", "next": [] }
+{ "type": "rampColor", "target": { "branch": 1 }, "value": [0, 10, 200], "duration": 4000, "easing": "linear", "next": [] }
+{ "type": "rampBrightness", "target": { "mobile": true }, "value": 255, "duration": 10000, "easing": "easeIn", "next": [3] }
+```
+
+| Field      | Type             | Meaning |
+| ---------- | ---------------- | ------- |
+| `target`   | object           | What to act on. See [Targets](#targets). |
+| `value`    | see the table above | The value the property has when the Ramp ends. |
+| `duration` | integer, ≥ 0     | How long the Ramp takes, in milliseconds. |
+| `easing`   | string           | How the change is paced. See [Easing](#easing). |
+| `next`     | array of integer | See [`next`](#next). |
+
+Two Paths running at once can address the same property of the same Cocoon. The file does nothing to prevent it. The run-time rule (editor spec, issue #1) is that the latest command wins and cancels any Ramp still running on that property of that Cocoon; other properties and other Cocoons are unaffected. Nothing is reset when the Animation restarts: every property carries over from one loop to the next.
+
+## Easing
+
+`easing` is present on every Ramp and is one of four strings:
+
+| `easing`      | The change… |
+| ------------- | ----------- |
+| `"linear"`    | runs at a constant rate. |
+| `"easeIn"`    | starts slowly and speeds up. |
+| `"easeOut"`   | starts quickly and slows down. |
+| `"easeInOut"` | starts slowly, speeds up, and slows down again. |
+
+The file names the easing; the exact curve behind each name is the firmware's to choose.
+
+## Colors
+
+A Color is an array of three integers, each 0–255, in the order red, green, blue:
+
+```json
+"value": [255, 128, 0]
+```
+
+- It is the colour the artist picked in the editor's colour picker (`#ff8000` above).
+- It holds no white channel. White Level is a separate property with its own Nodes, and a Color Node leaves it alone.
+- It is an array, not an object with `r`, `g` and `b` keys or a `"#rrggbb"` string, so that it converts to three bytes of a flash table without parsing, in keeping with the rest of the format.
+
+**Room for a random colour.** The editor spec says a random colour will be "a list of RGB values on the consuming Node": a palette the Mobile picks from each time the Node runs. Nothing exports one yet. When it arrives it is expected to be an array of Colors in the same field,
+
+```json
+"value": [[255, 0, 0], [0, 0, 255], [255, 128, 0]]
+```
+
+which a converter tells apart from a single Color by its entries being arrays rather than numbers. The ticket that adds it settles the exact form and records it here; until then `value` on `setColor` and `rampColor` is always one Color.
 
 ## Targets
 
@@ -152,7 +229,7 @@ In version 1 a Target always means all of a Cocoon's light: all six LEDs act as 
 
 ## Light values
 
-In version 1 a light value such as `setWhite`'s `value` is a single integer from 0 to 255, applied to every Cocoon in the Target and to all six LEDs of each.
+In version 1 a light value (the `value` of a White Level, Color or Brightness Node) is a single integer from 0 to 255, or for Color a single [Color](#colors), applied to every Cocoon in the Target and to all six LEDs of each.
 
 ## Room for individual LEDs
 
@@ -168,13 +245,13 @@ Version 1 treats the six LEDs of a Cocoon as one light. Addressing them individu
 
 A Target with no `leds` key means all six LEDs, which is exactly what every version 1 Target means. So a version 1 Target is already a valid later-version Target with the same meaning, and this is the reason Targets are objects rather than bare numbers or strings.
 
-**Light values gain a per-LED form.** A light value is today a number. A later version may also allow an object that gives one value per LED:
+**Light values gain a per-LED form.** A light value is today a number or a Color. A later version may also allow an object that gives one value per LED:
 
 ```json
 "value": { "leds": [255, 200, 150, 100, 50, 0] }
 ```
 
-A plain number keeps meaning "this value on every targeted LED". The object form is told apart from a number by being an object, and from other object forms by its key (the editor spec already reserves `{ "min": …, "max": … }` for a random range; `leds` does not collide with it, and the entries of `leds` could themselves be numbers or ranges).
+A plain number or Color keeps meaning "this value on every targeted LED". The object form is told apart from a number or a Color by being an object rather than a number or an array, and from other object forms by its key (the editor spec already reserves `{ "min": …, "max": … }` for a random range; `leds` does not collide with it, and the entries of `leds` could themselves be numbers, Colors or ranges).
 
 **What stays as it is.** `mobile` does not need to change, because every Cocoon has the same six LEDs; if that ever stopped being true, `mobile` could gain an optional LED count the same way. Nodes, `next` and indexes are untouched: per-LED addressing changes what a Node acts on, not how Nodes are wired.
 
