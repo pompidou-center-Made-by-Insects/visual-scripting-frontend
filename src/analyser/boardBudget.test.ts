@@ -375,7 +375,7 @@ describe('a Script file whose wires lead back round to a Node', () => {
 })
 
 describe('the Arduino Uno R3', () => {
-  it('has room for a Script of this piece: a Path for each of its five Cocoons', () => {
+  it('has room for a Script for the Mobile as built: a Path for each of its five Cocoons', () => {
     const analysis = analyse(forkOf(5), unoR3)
 
     expect(analysis.boardBudget).toEqual({

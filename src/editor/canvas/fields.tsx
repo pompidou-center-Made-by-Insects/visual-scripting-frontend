@@ -47,9 +47,11 @@ function Field({ control }: { control: FieldControl }) {
   if (!node) return null
 
   const value = (node.fields as Record<string, FieldValue>)[field.name] ?? null
-  // Keystrokes in one field undo together, not one character at a time.
-  const change = (next: FieldValue) =>
-    store.update((s) => setField(s, nodeId, field.name, next), `field:${nodeId}:${field.name}`)
+  const change: Change = {
+    once: (next) => store.update((s) => setField(s, nodeId, field.name, next)),
+    continuous: (next, part = '') =>
+      store.update((s) => setField(s, nodeId, field.name, next), `field:${nodeId}:${field.name}:${part}`),
+  }
   // A Value Node wired into the field takes the place of the typed value, which is kept for when the wire goes.
   const source = valueNodeInto(script, node, field)
   // A palette or a list of options holds several inputs, which a single <label> cannot label.
@@ -72,6 +74,20 @@ function Field({ control }: { control: FieldControl }) {
   )
 }
 
+/**
+ * How a field writes its value to the Script, which decides how the edit is undone.
+ */
+interface Change {
+  /** A single act: a click that picks, toggles, adds or removes. It is one undo step of its own. */
+  once(value: FieldValue): void
+  /**
+   * One of a run of edits: typing in a box, dragging in the colour picker. A run in the same place
+   * undoes together, not one keystroke at a time. `part` names the place within a field that holds
+   * several (a swatch, an option's weight).
+   */
+  continuous(value: FieldValue, part?: string): void
+}
+
 /** The socket of a data wire: a square, where a control-flow socket is round. */
 export function ValueSocketView({ data }: { data: ClassicPreset.Socket }) {
   return <div className={`value-socket ${data.name}`} title={data.name === 'color' ? 'Color' : 'Number'} />
@@ -81,36 +97,38 @@ export function ValueSocketView({ data }: { data: ClassicPreset.Socket }) {
 function renderField(
   field: FieldDefinition,
   value: FieldValue,
-  change: (value: FieldValue) => void,
+  change: Change,
   mobile: MobileSetup,
 ): ReactNode {
   switch (field.kind) {
     case 'target':
-      return <TargetField value={isTarget(value) ? value : null} onChange={change} mobile={mobile} />
+      return <TargetField value={isTarget(value) ? value : null} onChange={change.once} mobile={mobile} />
     case 'number':
       return (
         <NumberField
           value={typeof value === 'number' ? value : null}
-          onChange={change}
+          onChange={change.continuous}
           min={field.min}
           max={field.max}
           step={1}
         />
       )
     case 'seconds':
-      return <NumberField value={typeof value === 'number' ? value : null} onChange={change} min={0} step={0.1} />
+      return (
+        <NumberField value={typeof value === 'number' ? value : null} onChange={change.continuous} min={0} step={0.1} />
+      )
     case 'color':
-      return <ColorField value={isColor(value) ? value : null} onChange={change} />
+      return <ColorField value={isColor(value) ? value : null} onChange={change.continuous} />
     case 'easing':
-      return <EasingField value={typeof value === 'string' ? value : 'linear'} onChange={change} />
+      return <EasingField value={typeof value === 'string' ? value : 'linear'} onChange={change.once} />
     case 'toggle':
-      return <input type="checkbox" checked={value === true} onChange={(event) => change(event.target.checked)} />
+      return <input type="checkbox" checked={value === true} onChange={(event) => change.once(event.target.checked)} />
     case 'bound':
-      return <NumberField value={typeof value === 'number' ? value : null} onChange={change} step="any" />
+      return <NumberField value={typeof value === 'number' ? value : null} onChange={change.continuous} step="any" />
     case 'palette':
-      return <PaletteField value={Array.isArray(value) ? (value as Color[]) : []} onChange={change} />
+      return <PaletteField value={Array.isArray(value) ? (value as Color[]) : []} change={change} />
     case 'options':
-      return <OptionsField value={Array.isArray(value) ? (value as ChoiceOption[]) : []} onChange={change} />
+      return <OptionsField value={Array.isArray(value) ? (value as ChoiceOption[]) : []} change={change} />
   }
 }
 
@@ -192,20 +210,20 @@ function ColorField(props: { value: Color | null; onChange: (value: Color) => vo
 }
 
 /** The swatches of a Random Color: each can be changed or removed, and one more added. */
-function PaletteField(props: { value: Color[]; onChange: (value: Color[]) => void }) {
-  const palette = props.value
+function PaletteField(props: { value: Color[]; change: Change }) {
+  const { value: palette, change } = props
   return (
     <span className="palette">
       {palette.map((swatch, index) => (
         <span className="swatch" key={index}>
           <ColorField
             value={swatch}
-            onChange={(next) => props.onChange(palette.map((old, i) => (i === index ? next : old)))}
+            onChange={(next) => change.continuous(palette.map((old, i) => (i === index ? next : old)), `swatch-${index}`)}
           />
           <button
             type="button"
             title="Remove this swatch"
-            onClick={() => props.onChange(palette.filter((_, i) => i !== index))}
+            onClick={() => change.once(palette.filter((_, i) => i !== index))}
           >
             ×
           </button>
@@ -214,7 +232,7 @@ function PaletteField(props: { value: Color[]; onChange: (value: Color[]) => voi
       <button
         type="button"
         title="Add a swatch"
-        onClick={() => props.onChange([...palette, palette[palette.length - 1] ?? { r: 255, g: 255, b: 255 }])}
+        onClick={() => change.once([...palette, palette[palette.length - 1] ?? { r: 255, g: 255, b: 255 }])}
       >
         +
       </button>
@@ -227,8 +245,8 @@ function PaletteField(props: { value: Color[]; onChange: (value: Color[]) => voi
  * removed, and one more added. Each option is an output of the Node, labelled
  * the same way, so removing one removes its wires (`setField` sees to it).
  */
-function OptionsField(props: { value: ChoiceOption[]; onChange: (value: ChoiceOption[]) => void }) {
-  const options = props.value
+function OptionsField(props: { value: ChoiceOption[]; change: Change }) {
+  const { value: options, change } = props
   const total = options.reduce((sum, option) => sum + (option.weight ?? 0), 0)
   return (
     <span className="options">
@@ -237,7 +255,12 @@ function OptionsField(props: { value: ChoiceOption[]; onChange: (value: ChoiceOp
           <span className="option-name">{optionLabel(index)}</span>
           <NumberField
             value={option.weight}
-            onChange={(weight) => props.onChange(options.map((old) => (old.id === option.id ? { ...old, weight } : old)))}
+            onChange={(weight) =>
+              change.continuous(
+                options.map((old) => (old.id === option.id ? { ...old, weight } : old)),
+                option.id,
+              )
+            }
             min={weightLimits.min}
             max={weightLimits.max}
             step={1}
@@ -250,13 +273,13 @@ function OptionsField(props: { value: ChoiceOption[]; onChange: (value: ChoiceOp
             title="Remove this option, and the wires from it"
             // A Random Choice keeps at least one option.
             disabled={options.length <= 1}
-            onClick={() => props.onChange(options.filter((old) => old.id !== option.id))}
+            onClick={() => change.once(options.filter((old) => old.id !== option.id))}
           >
             ×
           </button>
         </span>
       ))}
-      <button type="button" title="Add an option" onClick={() => props.onChange([...options, newChoiceOption(options)])}>
+      <button type="button" title="Add an option" onClick={() => change.once([...options, newChoiceOption(options)])}>
         + Option
       </button>
     </span>

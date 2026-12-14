@@ -56,12 +56,6 @@ type Minimap = MinimapPlugin<GetSchemes<CanvasNode & { width: number; height: nu
 export interface Canvas {
   /** A free spot near the middle of what the artist is looking at, in canvas coordinates. */
   placeForNewNode(): Position
-  /** Removes the selected Nodes from the Script (Start stays). */
-  deleteSelection(): void
-  /** Remembers the selected Nodes, with the wires between them, for pasting (Start is left out). */
-  copySelection(): void
-  /** Adds what was last copied to the Script as new Nodes, and selects them. */
-  paste(): void
   /** Marks the Nodes these problems belong to, and unmarks every other Node. */
   markProblems(problems: Problem[]): void
   destroy(): void
@@ -153,6 +147,7 @@ export function createCanvas(container: HTMLElement, store: ScriptStore): Canvas
   const selectedNodeIds = () =>
     [...selector.entities.values()].filter((e) => e.label === 'node').map((e) => e.id)
 
+  /** Removes the selected Nodes from the Script (Start stays). */
   function deleteSelection() {
     const selected = selectedNodeIds()
     store.update((script) => selected.reduce(removeNode, script))
@@ -163,6 +158,7 @@ export function createCanvas(container: HTMLElement, store: ScriptStore): Canvas
   /** How many times `copied` has been pasted, so each paste lands clear of the last. */
   let pastes = 0
 
+  /** Remembers the selected Nodes, with the wires between them, for pasting (Start is left out). */
   function copySelection() {
     const fragment = copyNodes(store.get(), selectedNodeIds())
     // Copying with nothing to copy (nothing selected, or only Start) keeps what was copied before.
@@ -171,6 +167,7 @@ export function createCanvas(container: HTMLElement, store: ScriptStore): Canvas
     pastes = 0
   }
 
+  /** Adds what was last copied to the Script as new Nodes, and selects them. */
   function paste() {
     const before = new Set(store.get().nodes.map((node) => node.id))
     const step = (pastes + 1) * 40
@@ -309,9 +306,6 @@ export function createCanvas(container: HTMLElement, store: ScriptStore): Canvas
       const step = (store.get().nodes.length % 8) * 24
       return { x: Math.round(centre.x - 90 + step), y: Math.round(centre.y - 60 + step) }
     },
-    deleteSelection,
-    copySelection,
-    paste,
     markProblems(next) {
       problems = next
       applyMarks()

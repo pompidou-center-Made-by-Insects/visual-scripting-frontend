@@ -1,8 +1,8 @@
 import { definitionOf } from './catalog'
 import type { Branch, Cocoon, MobileSetup, Script, ScriptNode, Target } from './types'
 
-/** This piece's layout: Branch 1 = Cocoons 1–3, Branch 2 = Cocoons 4–5. */
-export function pieceMobileSetup(): MobileSetup {
+/** The Mobile as built: Branch 1 = Cocoons 1–3, Branch 2 = Cocoons 4–5. A new Script starts from it. */
+export function defaultMobileSetup(): MobileSetup {
   return {
     cocoons: [1, 2, 3, 4, 5].map((n) => ({ id: `cocoon-${n}`, name: `Cocoon ${n}` })),
     branches: [
