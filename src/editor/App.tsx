@@ -6,6 +6,7 @@ import { CanvasView } from './canvas/CanvasView'
 import type { Canvas } from './canvas/createCanvas'
 import { CatalogPanel } from './CatalogPanel'
 import { downloadJson } from './download'
+import { LoopLengthPanel } from './LoopLengthPanel'
 import { loadAutosave, startAutosave } from './autosave'
 import { ScriptFileControls } from './ScriptFileControls'
 import { MobileSetupPanel } from './MobileSetupPanel'
@@ -22,7 +23,7 @@ export function App() {
 
   // Everything the editor shows about the Script comes from this one call.
   const analysis = useMemo(() => analyse(script, unoR3), [script])
-  const { animation, problems } = analysis
+  const { animation, problems, loopLength } = analysis
   const hasErrors = problems.some((problem) => problem.severity === 'error')
 
   const add = (type: NodeType) => {
@@ -64,6 +65,7 @@ export function App() {
         <CanvasView store={store} canvasRef={canvas} problems={problems} />
         <div className="sidebar">
           <MobileSetupPanel store={store} />
+          <LoopLengthPanel loopLength={loopLength} />
           <ProblemsPanel problems={problems} />
         </div>
       </div>

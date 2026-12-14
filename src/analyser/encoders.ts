@@ -129,7 +129,7 @@ function rgb(value: Color): AnimationColor | null {
  * Number wired in gives its range in seconds, exported as a range of
  * milliseconds. A duration cannot be negative.
  */
-function milliseconds(typed: number | null, source: ScriptNode | null): AnimationNumber | null {
+export function milliseconds(typed: number | null, source: ScriptNode | null): AnimationNumber | null {
   if (source) {
     const range = rangeOf(source)
     return range && range.min >= 0 ? { min: toMilliseconds(range.min), max: toMilliseconds(range.max) } : null
