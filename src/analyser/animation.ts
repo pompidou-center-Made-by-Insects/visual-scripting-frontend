@@ -10,6 +10,21 @@ export type AnimationTarget = { cocoon: number } | { branch: number } | { mobile
 /** A Color: its red, green and blue, each 0–255. */
 export type AnimationColor = [red: number, green: number, blue: number]
 
+/**
+ * A random number: drawn by the Mobile between `min` and `max`, both included,
+ * every time the Node holding it runs.
+ */
+export interface AnimationRange {
+  min: number
+  max: number
+}
+
+/** A number the artist typed, or a range a Random Number was wired in for. */
+export type AnimationNumber = number | AnimationRange
+
+/** A Color the artist picked, or the palette of a Random Color wired in: the Mobile picks one each time the Node runs. */
+export type AnimationColorValue = AnimationColor | AnimationColor[]
+
 export type AnimationEasing = 'linear' | 'easeIn' | 'easeOut' | 'easeInOut'
 
 /** An instant change of one property of the Target. */
@@ -17,6 +32,8 @@ export interface AnimationSet<Type extends string, Value> {
   type: Type
   target: AnimationTarget
   value: Value
+  /** Present exactly when `value` is random: whether each Cocoon of the Target draws its own. */
+  perCocoon?: boolean
   next: number[]
 }
 
@@ -25,18 +42,20 @@ export interface AnimationRamp<Type extends string, Value> {
   type: Type
   target: AnimationTarget
   value: Value
-  duration: number
+  /** Present exactly when `value` is random: whether each Cocoon of the Target draws its own. */
+  perCocoon?: boolean
+  duration: AnimationNumber
   easing: AnimationEasing
   next: number[]
 }
 
 export type AnimationNode =
   | { type: 'start'; next: number[] }
-  | { type: 'wait'; duration: number; next: number[] }
-  | AnimationSet<'setMotor' | 'setWhite' | 'setBrightness', number>
-  | AnimationRamp<'rampMotor' | 'rampWhite' | 'rampBrightness', number>
-  | AnimationSet<'setColor', AnimationColor>
-  | AnimationRamp<'rampColor', AnimationColor>
+  | { type: 'wait'; duration: AnimationNumber; next: number[] }
+  | AnimationSet<'setMotor' | 'setWhite' | 'setBrightness', AnimationNumber>
+  | AnimationRamp<'rampMotor' | 'rampWhite' | 'rampBrightness', AnimationNumber>
+  | AnimationSet<'setColor', AnimationColorValue>
+  | AnimationRamp<'rampColor', AnimationColorValue>
 
 export interface Animation {
   version: 1

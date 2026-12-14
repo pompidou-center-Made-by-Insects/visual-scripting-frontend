@@ -29,6 +29,32 @@ export type FieldDefinition<Name extends string = string> =
   | { kind: 'seconds'; name: Name; label: string }
   | { kind: 'color'; name: Name; label: string }
   | { kind: 'easing'; name: Name; label: string }
+  /** An on/off option. */
+  | { kind: 'toggle'; name: Name; label: string }
+  /** A bound of a Random Number: any number, since what it may be depends on the fields it is wired into. */
+  | { kind: 'bound'; name: Name; label: string }
+  /** The swatches of a Random Color. */
+  | { kind: 'palette'; name: Name; label: string }
+
+/** What a data wire carries. */
+export type ValueKind = 'number' | 'color'
+
+/**
+ * The kind of value a field accepts from a Value Node over a data wire, or
+ * `null` for a field that can only be typed. Every number, duration and Color
+ * field of a Node that acts can be wired.
+ */
+export function wiredValueKind(field: FieldDefinition): ValueKind | null {
+  switch (field.kind) {
+    case 'number':
+    case 'seconds':
+      return 'number'
+    case 'color':
+      return 'color'
+    default:
+      return null
+  }
+}
 
 export interface NodeDefinition<T extends NodeType = NodeType> {
   type: T
@@ -38,6 +64,12 @@ export interface NodeDefinition<T extends NodeType = NodeType> {
   inputs: PortDefinition[]
   /** Control-flow outputs: fired when the Node finishes. */
   outputs: PortDefinition[]
+  /**
+   * Set on a Value Node: what its one data output, named `VALUE`, supplies.
+   * A Value Node has no control-flow ports. It never runs; the Nodes it is
+   * wired into each draw from it when they do.
+   */
+  supplies?: ValueKind
   fields: FieldDefinition<keyof NodeFields[T] & string>[]
   /** The fields of a freshly added Node. */
   defaults: NodeFields[T]
@@ -48,6 +80,8 @@ export interface NodeDefinition<T extends NodeType = NodeType> {
 /** The control-flow port names shared by ordinary Nodes. */
 export const IN = 'in'
 export const NEXT = 'next'
+/** The data output of every Value Node. */
+export const VALUE = 'value'
 
 /** The four easings a Ramp can have, as the artist reads them. */
 export const easingLabels: Record<Easing, string> = {
@@ -63,6 +97,7 @@ const levelField = (label: string) => ({ kind: 'number', name: 'value', label, m
 const colorField = { kind: 'color', name: 'value', label: 'Color' } as const
 const durationField = { kind: 'seconds', name: 'duration', label: 'Seconds' } as const
 const easingField = { kind: 'easing', name: 'easing', label: 'Easing' } as const
+const perCocoonField = { kind: 'toggle', name: 'perCocoon', label: 'Vary per Cocoon' } as const
 
 const wholeMobile: Target = { kind: 'mobile' }
 const white: Color = { r: 255, g: 255, b: 255 }
@@ -97,8 +132,9 @@ export const catalog: { [T in NodeType]: NodeDefinition<T> } = {
     fields: [
       { kind: 'target', name: 'target', label: 'Target' },
       { kind: 'number', name: 'value', label: 'Level', min: 0, max: 255 },
+      perCocoonField,
     ],
-    defaults: { target: { kind: 'mobile' }, value: 255 },
+    defaults: { target: { kind: 'mobile' }, value: 255, perCocoon: false },
     userManaged: true,
   },
   setMotorSpeed: {
@@ -107,8 +143,8 @@ export const catalog: { [T in NodeType]: NodeDefinition<T> } = {
     category: 'motor',
     inputs: [{ name: IN }],
     outputs: [{ name: NEXT }],
-    fields: [targetField, levelField('Speed')],
-    defaults: { target: wholeMobile, value: 255 },
+    fields: [targetField, levelField('Speed'), perCocoonField],
+    defaults: { target: wholeMobile, value: 255, perCocoon: false },
     userManaged: true,
   },
   rampMotorSpeed: {
@@ -117,8 +153,8 @@ export const catalog: { [T in NodeType]: NodeDefinition<T> } = {
     category: 'motor',
     inputs: [{ name: IN }],
     outputs: [{ name: NEXT }],
-    fields: [targetField, levelField('To speed'), durationField, easingField],
-    defaults: { target: wholeMobile, value: 255, duration: 1, easing: 'linear' },
+    fields: [targetField, levelField('To speed'), perCocoonField, durationField, easingField],
+    defaults: { target: wholeMobile, value: 255, perCocoon: false, duration: 1, easing: 'linear' },
     userManaged: true,
   },
   rampWhiteLevel: {
@@ -127,8 +163,8 @@ export const catalog: { [T in NodeType]: NodeDefinition<T> } = {
     category: 'light',
     inputs: [{ name: IN }],
     outputs: [{ name: NEXT }],
-    fields: [targetField, levelField('To level'), durationField, easingField],
-    defaults: { target: wholeMobile, value: 255, duration: 1, easing: 'linear' },
+    fields: [targetField, levelField('To level'), perCocoonField, durationField, easingField],
+    defaults: { target: wholeMobile, value: 255, perCocoon: false, duration: 1, easing: 'linear' },
     userManaged: true,
   },
   setColor: {
@@ -137,8 +173,8 @@ export const catalog: { [T in NodeType]: NodeDefinition<T> } = {
     category: 'light',
     inputs: [{ name: IN }],
     outputs: [{ name: NEXT }],
-    fields: [targetField, colorField],
-    defaults: { target: wholeMobile, value: white },
+    fields: [targetField, colorField, perCocoonField],
+    defaults: { target: wholeMobile, value: white, perCocoon: false },
     userManaged: true,
   },
   rampColor: {
@@ -147,8 +183,8 @@ export const catalog: { [T in NodeType]: NodeDefinition<T> } = {
     category: 'light',
     inputs: [{ name: IN }],
     outputs: [{ name: NEXT }],
-    fields: [targetField, { ...colorField, label: 'To color' }, durationField, easingField],
-    defaults: { target: wholeMobile, value: white, duration: 1, easing: 'linear' },
+    fields: [targetField, { ...colorField, label: 'To color' }, perCocoonField, durationField, easingField],
+    defaults: { target: wholeMobile, value: white, perCocoon: false, duration: 1, easing: 'linear' },
     userManaged: true,
   },
   setBrightness: {
@@ -157,8 +193,8 @@ export const catalog: { [T in NodeType]: NodeDefinition<T> } = {
     category: 'light',
     inputs: [{ name: IN }],
     outputs: [{ name: NEXT }],
-    fields: [targetField, levelField('Brightness')],
-    defaults: { target: wholeMobile, value: 255 },
+    fields: [targetField, levelField('Brightness'), perCocoonField],
+    defaults: { target: wholeMobile, value: 255, perCocoon: false },
     userManaged: true,
   },
   rampBrightness: {
@@ -167,8 +203,38 @@ export const catalog: { [T in NodeType]: NodeDefinition<T> } = {
     category: 'light',
     inputs: [{ name: IN }],
     outputs: [{ name: NEXT }],
-    fields: [targetField, levelField('To brightness'), durationField, easingField],
-    defaults: { target: wholeMobile, value: 255, duration: 1, easing: 'linear' },
+    fields: [targetField, levelField('To brightness'), perCocoonField, durationField, easingField],
+    defaults: { target: wholeMobile, value: 255, perCocoon: false, duration: 1, easing: 'linear' },
+    userManaged: true,
+  },
+  randomNumber: {
+    type: 'randomNumber',
+    label: 'Random Number',
+    category: 'values',
+    inputs: [],
+    outputs: [],
+    supplies: 'number',
+    fields: [
+      { kind: 'bound', name: 'min', label: 'Minimum' },
+      { kind: 'bound', name: 'max', label: 'Maximum' },
+    ],
+    defaults: { min: 0, max: 255 },
+    userManaged: true,
+  },
+  randomColor: {
+    type: 'randomColor',
+    label: 'Random Color',
+    category: 'values',
+    inputs: [],
+    outputs: [],
+    supplies: 'color',
+    fields: [{ kind: 'palette', name: 'palette', label: 'Palette' }],
+    defaults: {
+      palette: [
+        { r: 255, g: 0, b: 0 },
+        { r: 0, g: 0, b: 255 },
+      ],
+    },
     userManaged: true,
   },
 }

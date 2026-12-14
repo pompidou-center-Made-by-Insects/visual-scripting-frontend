@@ -1,6 +1,7 @@
 import { definitionOf } from '../script/catalog'
 import type { Script, ScriptNode } from '../script/types'
 import { reachableFrom } from './exportAnimation'
+import { isValueNode, valueNodeInto } from './values'
 
 /** Which rule a problem comes from. One entry per rule of the language. */
 export type ProblemKind = 'noStart' | 'severalStarts' | 'emptyField' | 'unreachable'
@@ -41,8 +42,9 @@ export function findProblems(script: Script): Problem[] {
   // Only the Nodes wired on from Start are exported, so only they must be complete.
   const reachable = reachableFrom(starts[0]!, script)
   const reached = new Set(reachable.map((node) => node.id))
-  const unreachable = script.nodes.filter((node) => !reached.has(node.id))
-  return [...reachable.flatMap(emptyFields), ...unreachable.map(notConnected)]
+  // A Value Node is never wired on from Start. It is exported, inlined, when a Node that is draws from it.
+  const unreachable = script.nodes.filter((node) => !reached.has(node.id) && !isValueNode(node))
+  return [...reachable.flatMap((node) => emptyFields(node, script)), ...unreachable.map(notConnected)]
 }
 
 function notConnected(node: ScriptNode): Problem {
@@ -54,11 +56,16 @@ function notConnected(node: ScriptNode): Problem {
   }
 }
 
-/** Every field of a Node is required: one error for each the artist has left empty. */
-function emptyFields(node: ScriptNode): Problem[] {
+/**
+ * Every field of a Node is required: one error for each the artist has left
+ * empty. A field a Value Node is wired into is not empty, and an option that
+ * is only on or off cannot be.
+ */
+function emptyFields(node: ScriptNode, script: Script): Problem[] {
   const definition = definitionOf(node.type)
   const fields = node.fields as Record<string, unknown>
   return definition.fields
+    .filter((field) => field.kind !== 'toggle' && !valueNodeInto(script, node, field))
     .filter((field) => fields[field.name] === null || fields[field.name] === undefined)
     .map((field) => ({
       severity: 'error',

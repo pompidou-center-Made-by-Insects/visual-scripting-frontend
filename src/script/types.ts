@@ -45,12 +45,18 @@ export type Easing = 'linear' | 'easeIn' | 'easeOut' | 'easeInOut'
 /** A Set: an instant change of one property of a Target to an absolute value. */
 export interface SetFields<Value> {
   target: Target | null
+  /** The typed value. A Value Node wired into the field takes its place. */
   value: Value | null
+  /**
+   * "Vary per Cocoon": when the value is random, every Cocoon in the Target
+   * draws its own instead of all sharing one. Left out means off.
+   */
+  perCocoon?: boolean
 }
 
 /** A Ramp: a gradual change of one property of a Target to an absolute value. */
 export interface RampFields<Value> extends SetFields<Value> {
-  /** In seconds, as the artist types it. */
+  /** In seconds, as the artist types it. A Value Node wired into the field takes its place. */
   duration: number | null
   easing: Easing
 }
@@ -79,6 +85,15 @@ export interface NodeFields {
   /** Brightness, 0–255. */
   setBrightness: SetFields<number>
   rampBrightness: RampFields<number>
+  /** A Value Node: a number drawn between `min` and `max`, both included, by each Node it is wired into. */
+  randomNumber: {
+    min: number | null
+    max: number | null
+  }
+  /** A Value Node: a Color drawn from `palette` by each Node it is wired into. */
+  randomColor: {
+    palette: Color[]
+  }
 }
 
 export type NodeType = keyof NodeFields
@@ -101,13 +116,19 @@ export type NodeOf<T extends NodeType> = {
 export type ScriptNode = NodeOf<NodeType>
 
 /** Anything a field can hold. */
-export type FieldValue = number | Target | Color | Easing | null
+export type FieldValue = number | boolean | Target | Color | Color[] | Easing | null
 
 // --- Wires -----------------------------------------------------------------
 
 /**
  * A wire from one Node's output port to another Node's input port.
  * Port names come from the Node catalog.
+ *
+ * There are two kinds, told apart by where they start. A control-flow wire
+ * runs from a control-flow output to a control-flow input: when the first Node
+ * finishes, the second begins. A data wire runs from a Value Node's output to
+ * a field of another Node, and `to.input` is that field's name: the field
+ * draws its value from the Value Node instead of holding a typed one.
  */
 export interface Wire {
   from: { nodeId: string; output: string }
