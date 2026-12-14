@@ -53,7 +53,7 @@ function ramp<N extends RampNode, V>(type: N['type'], value: (field: V) => N['va
   return (node: { fields: RampFields<V> }, ctx: EncodeContext): AnimationNode | null => {
     const common = targetAndValue(node.fields, ctx, value)
     const { duration, easing } = node.fields
-    if (!common || duration === null || duration < 0 || !easings.includes(easing)) return null
+    if (!common || typeof duration !== 'number' || !(duration >= 0) || !easings.includes(easing)) return null
     return { type, ...common, duration: milliseconds(duration), easing, next: ctx.next(NEXT) } as N
   }
 }
