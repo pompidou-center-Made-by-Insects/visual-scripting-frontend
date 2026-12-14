@@ -36,6 +36,12 @@ body,
   font-weight: 600;
 }
 
+.toolbar .history {
+  display: flex;
+  gap: 6px;
+  margin: 0 auto 0 24px;
+}
+
 .workspace {
   display: flex;
   flex: 1;
@@ -103,6 +109,8 @@ button.primary {
 }
 
 .canvas {
+  /* The minimap sits in the canvas's bottom right corner. */
+  position: relative;
   flex: 1;
   min-width: 0;
   background-color: #eceef2;

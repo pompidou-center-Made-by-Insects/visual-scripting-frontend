@@ -2,17 +2,21 @@ import { createRoot } from 'react-dom/client'
 import { ClassicPreset, NodeEditor, type GetSchemes } from 'rete'
 import { AreaExtensions, AreaPlugin } from 'rete-area-plugin'
 import { ConnectionPlugin, Presets as ConnectionPresets } from 'rete-connection-plugin'
+import { MinimapPlugin, type MinimapExtra } from 'rete-minimap-plugin'
 import { Presets as ReactPresets, ReactPlugin, type ReactArea2D } from 'rete-react-plugin'
 import {
   canConnect,
   connect,
+  copyNodes,
   definitionOf,
   disconnect,
   moveNode,
+  pasteNodes,
   removeNode,
   sameWire,
   type Position,
   type Script,
+  type ScriptFragment,
   type ScriptNode,
   type Wire,
 } from '../../script'
@@ -29,19 +33,26 @@ import { FieldControl, FieldControlView } from './fields'
  *    Nodes and connections to match (`reconcile`).
  *
  * Rete therefore never holds anything the Script does not, and anything that
- * replaces the Script (opening a file, undo) needs no canvas code.
+ * replaces the Script (opening a file, undo, redo, paste) needs no canvas code
+ * beyond the shortcut that asks for it.
  */
 
 class CanvasNode extends ClassicPreset.Node {}
 class CanvasConnection extends ClassicPreset.Connection<CanvasNode, CanvasNode> {}
 type Schemes = GetSchemes<CanvasNode, CanvasConnection>
-type AreaExtra = ReactArea2D<Schemes>
+type AreaExtra = ReactArea2D<Schemes> | MinimapExtra
+/** The minimap plugin's types ask for Nodes that carry a size. Ours do not: see `showMeasuredNodes`. */
+type Minimap = MinimapPlugin<GetSchemes<CanvasNode & { width: number; height: number }, CanvasConnection>>
 
 export interface Canvas {
   /** A free spot near the middle of what the artist is looking at, in canvas coordinates. */
   placeForNewNode(): Position
   /** Removes the selected Nodes from the Script (Start stays). */
   deleteSelection(): void
+  /** Remembers the selected Nodes, with the wires between them, for pasting (Start is left out). */
+  copySelection(): void
+  /** Adds what was last copied to the Script as new Nodes, and selects them. */
+  paste(): void
   destroy(): void
 }
 
@@ -53,6 +64,8 @@ export function createCanvas(container: HTMLElement, store: ScriptStore): Canvas
   const area = new AreaPlugin<Schemes, AreaExtra>(container)
   const connection = new ConnectionPlugin<Schemes, AreaExtra>()
   const render = new ReactPlugin<Schemes, AreaExtra>({ createRoot })
+  // The minimap shows the whole Script; dragging its viewport, or double-clicking it, moves the canvas.
+  const minimap: Minimap = new MinimapPlugin({ boundViewport: true })
 
   render.addPreset(
     ReactPresets.classic.setup({
@@ -61,14 +74,19 @@ export function createCanvas(container: HTMLElement, store: ScriptStore): Canvas
       },
     }),
   )
+  render.addPreset(ReactPresets.minimap.setup({ size: 180 }))
   connection.addPreset(ConnectionPresets.classic.setup())
 
   editor.use(area)
   area.use(connection)
   area.use(render)
+  area.use(minimap as never)
+  const refreshMinimap = showMeasuredNodes(minimap, editor, area)
 
   const selector = AreaExtensions.selector()
-  AreaExtensions.selectableNodes(area, selector, { accumulating: AreaExtensions.accumulateOnCtrl() })
+  const selectable = AreaExtensions.selectableNodes(area, selector, {
+    accumulating: AreaExtensions.accumulateOnCtrl(),
+  })
   AreaExtensions.simpleNodesOrder(area)
 
   /** True while the canvas is being changed to match the Script, so those changes are not read back as edits. */
@@ -110,15 +128,67 @@ export function createCanvas(container: HTMLElement, store: ScriptStore): Canvas
     return context
   })
 
+  const selectedNodeIds = () =>
+    [...selector.entities.values()].filter((e) => e.label === 'node').map((e) => e.id)
+
   function deleteSelection() {
-    const selected = [...selector.entities.values()].filter((e) => e.label === 'node').map((e) => e.id)
+    const selected = selectedNodeIds()
     store.update((script) => selected.reduce(removeNode, script))
   }
 
+  /** What was last copied. It is plain Script data, so it outlives the Nodes it was copied from. */
+  let copied: ScriptFragment = { nodes: [], wires: [] }
+  /** How many times `copied` has been pasted, so each paste lands clear of the last. */
+  let pastes = 0
+
+  function copySelection() {
+    const fragment = copyNodes(store.get(), selectedNodeIds())
+    // Copying with nothing to copy (nothing selected, or only Start) keeps what was copied before.
+    if (fragment.nodes.length === 0) return
+    copied = fragment
+    pastes = 0
+  }
+
+  function paste() {
+    const before = new Set(store.get().nodes.map((node) => node.id))
+    const step = (pastes + 1) * 40
+    store.update((script) => pasteNodes(script, copied, { x: step, y: step }))
+    const pasted = store
+      .get()
+      .nodes.filter((node) => !before.has(node.id))
+      .map((node) => node.id)
+    if (pasted.length === 0) return
+    pastes += 1
+    // Once the canvas shows the new Nodes, select them, so they can be dragged into place or pasted over.
+    queue = queue.then(async () => {
+      if (destroyed) return
+      await selector.unselectAll()
+      for (const id of pasted) {
+        if (editor.getNode(id)) await selectable.select(id, true)
+      }
+    })
+  }
+
   function onKeyDown(event: KeyboardEvent) {
-    if (event.key !== 'Delete' && event.key !== 'Backspace') return
     const target = event.target
-    if (target instanceof HTMLElement && target.closest('input, select, textarea, [contenteditable]')) return
+    const inField =
+      target instanceof HTMLElement && target.closest('input, select, textarea, [contenteditable]') !== null
+    if ((event.ctrlKey || event.metaKey) && !event.altKey) {
+      const key = event.key.toLowerCase()
+      // Undo and redo act on the Script wherever the focus is: a field's value lives in the Script too.
+      if (key === 'z' || key === 'y') {
+        event.preventDefault()
+        if (key === 'y' || event.shiftKey) store.redo()
+        else store.undo()
+      } else if (!inField && key === 'c') {
+        copySelection()
+      } else if (!inField && key === 'v') {
+        paste()
+      }
+      return
+    }
+    if (event.key !== 'Delete' && event.key !== 'Backspace') return
+    if (inField) return
     deleteSelection()
   }
   window.addEventListener('keydown', onKeyDown)
@@ -158,6 +228,10 @@ export function createCanvas(container: HTMLElement, store: ScriptStore): Canvas
     } finally {
       reconciling = false
     }
+    // Nodes are measured for the minimap, so redraw it once they have been laid out.
+    requestAnimationFrame(() => {
+      if (!destroyed) refreshMinimap()
+    })
   }
 
   // Rete's changes are asynchronous, so reconciles run one after another, each against the latest Script.
@@ -177,6 +251,8 @@ export function createCanvas(container: HTMLElement, store: ScriptStore): Canvas
       return { x: Math.round(centre.x - 90 + step), y: Math.round(centre.y - 60 + step) }
     },
     deleteSelection,
+    copySelection,
+    paste,
     destroy() {
       destroyed = true
       unsubscribe()
@@ -203,6 +279,37 @@ function buildNode(node: ScriptNode, store: ScriptStore): CanvasNode {
     canvasNode.addControl(field.name, new FieldControl(store, node.id, field))
   }
   return canvasNode
+}
+
+/**
+ * Makes the minimap draw each Node at the size it has on the canvas, and
+ * returns a function that redraws the minimap.
+ *
+ * The minimap plugin reads `width` and `height` from the Node, but Rete's Node
+ * component also draws the Node at that size if it is set, which would stop a
+ * Node growing with its fields. So the Nodes carry no size and the plugin's
+ * (private) `getNodesRect` and `render` are reached into here instead. If a
+ * later version of the plugin renames them, this function is the one place to fix.
+ */
+function showMeasuredNodes(
+  minimap: Minimap,
+  editor: NodeEditor<Schemes>,
+  area: AreaPlugin<Schemes, AreaExtra>,
+): () => void {
+  const internals = minimap as unknown as {
+    getNodesRect(): { left: number; top: number; width: number; height: number }[]
+    render(): void
+  }
+  internals.getNodesRect = () =>
+    editor.getNodes().flatMap((node) => {
+      const view = area.nodeViews.get(node.id)
+      if (!view) return []
+      // Before a Node is first laid out it has no size; Rete's usual Node is about this big.
+      const width = view.element.offsetWidth || 180
+      const height = view.element.offsetHeight || 120
+      return [{ left: view.position.x, top: view.position.y, width, height }]
+    })
+  return () => internals.render()
 }
 
 function wireOf(c: { source: string; sourceOutput: PropertyKey; target: string; targetInput: PropertyKey }): Wire {

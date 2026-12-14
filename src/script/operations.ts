@@ -89,7 +89,7 @@ export function sameWire(a: Wire, b: Wire): boolean {
 }
 
 /** Ids are `n1`, `n2`, …: the next one is past the highest in use. */
-function nextNodeId(script: Script): string {
+export function nextNodeId(script: Script): string {
   const highest = script.nodes.reduce((max, node) => {
     const n = Number(node.id.slice(1))
     return Number.isInteger(n) && n > max ? n : max
