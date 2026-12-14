@@ -84,6 +84,74 @@ body,
   color: #6b7280;
 }
 
+.problems {
+  width: 260px;
+  padding: 12px;
+  overflow-y: auto;
+  border-left: 1px solid #d9dce3;
+  background: #f6f7f9;
+}
+
+.problems h2 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+
+.problems h3 {
+  margin: 12px 0 2px;
+  font-size: 12px;
+}
+
+.problems .hint {
+  margin: 0 0 6px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #6b7280;
+}
+
+.problems ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.problems li {
+  margin-bottom: 6px;
+  padding: 6px 8px;
+  border-left: 4px solid;
+  border-radius: 4px;
+  background: #fff;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.problem-group.error h3 {
+  color: #b3261e;
+}
+
+.problem-group.error li {
+  border-left-color: #d93025;
+}
+
+.problem-group.warning h3 {
+  color: #8a5a00;
+}
+
+.problem-group.warning li {
+  border-left-color: #f2a600;
+}
+
+/* A Node with a problem, marked by the canvas (`markProblems`). */
+.canvas [data-problem='error'] [data-testid='node'] {
+  outline: 4px solid #d93025;
+  outline-offset: 2px;
+}
+
+.canvas [data-problem='warning'] [data-testid='node'] {
+  outline: 4px dashed #f2a600;
+  outline-offset: 2px;
+}
+
 button {
   font: inherit;
   padding: 6px 12px;

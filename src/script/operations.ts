@@ -66,7 +66,24 @@ export function canConnect(script: Script, wire: Wire): boolean {
   if (!from || !to || from.id === to.id) return false
   if (!definitionOf(from.type).outputs.some((p) => p.name === wire.from.output)) return false
   if (!definitionOf(to.type).inputs.some((p) => p.name === wire.to.input)) return false
-  return !script.wires.some((w) => sameWire(w, wire))
+  if (script.wires.some((w) => sameWire(w, wire))) return false
+  // The graph stays acyclic: no wire may lead back to a Node that already leads here.
+  return !leadsTo(script, to.id, from.id)
+}
+
+/** Whether following wires forward from `fromId` arrives at `toId`. */
+function leadsTo(script: Script, fromId: string, toId: string): boolean {
+  const seen = new Set([fromId])
+  const pending = [fromId]
+  for (const id of pending) {
+    if (id === toId) return true
+    for (const wire of script.wires) {
+      if (wire.from.nodeId !== id || seen.has(wire.to.nodeId)) continue
+      seen.add(wire.to.nodeId)
+      pending.push(wire.to.nodeId)
+    }
+  }
+  return false
 }
 
 export function connect(script: Script, wire: Wire): Script {
