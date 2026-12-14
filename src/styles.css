@@ -291,6 +291,54 @@ button.primary {
   border-radius: 0 4px 4px 0;
 }
 
+/* The options of a Random Choice: one row each, then the button that adds one. */
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.options .option {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.options .option-name,
+.options .option-chance {
+  color: #fff;
+}
+
+.options .option-name {
+  flex: 1;
+  white-space: nowrap;
+}
+
+.options .option input {
+  width: 56px;
+}
+
+.options .option-chance {
+  width: 34px;
+  text-align: right;
+  opacity: 0.8;
+}
+
+.options button {
+  padding: 0 6px;
+  font: inherit;
+  border: 1px solid #9aa3c7;
+  border-radius: 4px;
+  background: #fff;
+  color: #1f2430;
+  cursor: pointer;
+}
+
+.options button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
 /* New, Open and Save, in the toolbar. */
 .script-file {
   display: flex;

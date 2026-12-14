@@ -3,9 +3,14 @@ import { ClassicPreset } from 'rete'
 import {
   definitionOf,
   easingLabels,
+  newChoiceOption,
+  optionLabel,
   setField,
   targetKey,
   targetOptions,
+  WEIGHT_MAX,
+  WEIGHT_MIN,
+  type ChoiceOption,
   type Color,
   type Easing,
   type FieldDefinition,
@@ -48,8 +53,8 @@ function Field({ control }: { control: FieldControl }) {
     store.update((s) => setField(s, nodeId, field.name, next), `field:${nodeId}:${field.name}`)
   // A Value Node wired into the field takes the place of the typed value, which is kept for when the wire goes.
   const source = valueNodeInto(script, node, field)
-  // A palette holds several inputs, which a single <label> cannot label.
-  const Wrapper = field.kind === 'palette' ? 'div' : 'label'
+  // A palette or a list of options holds several inputs, which a single <label> cannot label.
+  const Wrapper = field.kind === 'palette' || field.kind === 'options' ? 'div' : 'label'
 
   return (
     // Keep presses inside a field from dragging the Node or zooming the canvas.
@@ -104,7 +109,9 @@ function renderField(
     case 'bound':
       return <NumberField value={typeof value === 'number' ? value : null} onChange={change} step="any" />
     case 'palette':
-      return <PaletteField value={Array.isArray(value) ? value : []} onChange={change} />
+      return <PaletteField value={Array.isArray(value) ? (value as Color[]) : []} onChange={change} />
+    case 'options':
+      return <OptionsField value={Array.isArray(value) ? (value as ChoiceOption[]) : []} onChange={change} />
   }
 }
 
@@ -211,6 +218,47 @@ function PaletteField(props: { value: Color[]; onChange: (value: Color[]) => voi
         onClick={() => props.onChange([...palette, palette[palette.length - 1] ?? { r: 255, g: 255, b: 255 }])}
       >
         +
+      </button>
+    </span>
+  )
+}
+
+/**
+ * The options of a Random Choice: the weight of each can be changed, an option
+ * removed, and one more added. Each option is an output of the Node, labelled
+ * the same way, so removing one removes its wires (`setField` sees to it).
+ */
+function OptionsField(props: { value: ChoiceOption[]; onChange: (value: ChoiceOption[]) => void }) {
+  const options = props.value
+  const total = options.reduce((sum, option) => sum + (option.weight ?? 0), 0)
+  return (
+    <span className="options">
+      {options.map((option, index) => (
+        <span className="option" key={option.id}>
+          <span className="option-name">{optionLabel(index)}</span>
+          <NumberField
+            value={option.weight}
+            onChange={(weight) => props.onChange(options.map((old) => (old.id === option.id ? { ...old, weight } : old)))}
+            min={WEIGHT_MIN}
+            max={WEIGHT_MAX}
+            step={1}
+          />
+          <span className="option-chance" title="How often this option is taken">
+            {option.weight !== null && total > 0 ? `${Math.round((option.weight / total) * 100)}%` : '–'}
+          </span>
+          <button
+            type="button"
+            title="Remove this option, and the wires from it"
+            // A Random Choice keeps at least one option.
+            disabled={options.length <= 1}
+            onClick={() => props.onChange(options.filter((old) => old.id !== option.id))}
+          >
+            ×
+          </button>
+        </span>
+      ))}
+      <button type="button" title="Add an option" onClick={() => props.onChange([...options, newChoiceOption(options)])}>
+        + Option
       </button>
     </span>
   )
