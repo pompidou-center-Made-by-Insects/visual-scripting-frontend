@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { analyse } from '../analyser/analyse'
 import { unoR3 } from '../boards/profiles'
 import { addNode, newScript, type NodeType } from '../script'
@@ -6,11 +6,15 @@ import { CanvasView } from './canvas/CanvasView'
 import type { Canvas } from './canvas/createCanvas'
 import { CatalogPanel } from './CatalogPanel'
 import { downloadJson } from './download'
+import { loadAutosave, startAutosave } from './autosave'
+import { ScriptFileControls } from './ScriptFileControls'
 import { ProblemsPanel } from './ProblemsPanel'
 import { createScriptStore, useScript } from './store'
 
 export function App() {
-  const store = useMemo(() => createScriptStore(newScript()), [])
+  // The editor opens on the Script the artist left in this browser, if there is one.
+  const store = useMemo(() => createScriptStore(loadAutosave() ?? newScript()), [])
+  useEffect(() => startAutosave(store), [store])
   const script = useScript(store)
   const canvas = useRef<Canvas | null>(null)
 
@@ -28,6 +32,7 @@ export function App() {
     <div className="app">
       <header className="toolbar">
         <h1>Mobile Script Editor</h1>
+        <ScriptFileControls store={store} />
         <button
           type="button"
           className="primary"
