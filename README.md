@@ -44,6 +44,12 @@ A test states a Script as plain data and asserts on what `analyse` returns. It n
 
 The compiler points at steps 2 and 3 once step 1 is done. A new kind of field (beyond Target, number and seconds) also needs a case in `src/editor/canvas/fields.tsx`.
 
+## Script files and autosave
+
+A Script is kept in two ways, both in the Script file format (`src/script/file.ts`): autosaved in the browser's local storage as it is edited, and saved by the artist as `mobile.script.json`. A Script file holds the whole Script model, canvas positions included, wrapped as `{ "format": "mobile-script", "version": 1, "script": … }`. It is not the Animation JSON: the Animation is for the Mobile and cannot be opened for editing.
+
+The Script file has its own version. A Node type or field added to the Script model needs no new version (a file lacking a field gets the catalog default). A change older files do not satisfy raises `SCRIPT_FILE_VERSION` and adds a step to `migrations` in the same file.
+
 ## The Animation JSON
 
 [`docs/animation-format.md`](docs/animation-format.md) is the reference for the exported file, written for the firmware developer. Any change to what the editor exports updates that document in the same PR.
