@@ -2,11 +2,14 @@ import type { BoardProfile } from '../boards/profiles'
 import type { Script } from '../script/types'
 import type { Animation } from './animation'
 import { exportAnimation } from './exportAnimation'
+import { findProblems, type Problem } from './problems'
 
-/** Everything the editor knows about a Script. Later results (problems, Loop Length, board budget) join here. */
+/** Everything the editor knows about a Script. Later results (Loop Length, board budget) join here. */
 export interface Analysis {
   /** The Animation to export, or `null` while the Script cannot be exported. */
   animation: Animation | null
+  /** What is wrong with the Script: errors first, then warnings. Any error blocks export. */
+  problems: Problem[]
 }
 
 /**
@@ -15,5 +18,7 @@ export interface Analysis {
  * the only thing the tests call.
  */
 export function analyse(script: Script, _board: BoardProfile): Analysis {
-  return { animation: exportAnimation(script) }
+  const problems = findProblems(script)
+  const blocked = problems.some((problem) => problem.severity === 'error')
+  return { animation: blocked ? null : exportAnimation(script), problems }
 }

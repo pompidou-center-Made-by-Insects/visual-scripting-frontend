@@ -44,7 +44,7 @@ function encode<T extends NodeType>(node: ScriptNode & { type: T }, context: Enc
 }
 
 /** Start first, then every Node a wire leads to, breadth-first in wire order. */
-function reachableFrom(start: ScriptNode, script: Script): ScriptNode[] {
+export function reachableFrom(start: ScriptNode, script: Script): ScriptNode[] {
   const byId = new Map(script.nodes.map((node) => [node.id, node]))
   const ordered = [start]
   const seen = new Set([start.id])

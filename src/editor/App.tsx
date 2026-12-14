@@ -8,6 +8,7 @@ import { CatalogPanel } from './CatalogPanel'
 import { downloadJson } from './download'
 import { loadAutosave, startAutosave } from './autosave'
 import { ScriptFileControls } from './ScriptFileControls'
+import { ProblemsPanel } from './ProblemsPanel'
 import { createScriptStore, useScript } from './store'
 
 export function App() {
@@ -19,7 +20,8 @@ export function App() {
 
   // Everything the editor shows about the Script comes from this one call.
   const analysis = useMemo(() => analyse(script, unoR3), [script])
-  const { animation } = analysis
+  const { animation, problems } = analysis
+  const hasErrors = problems.some((problem) => problem.severity === 'error')
 
   const add = (type: NodeType) => {
     const position = canvas.current?.placeForNewNode() ?? { x: 0, y: 0 }
@@ -35,7 +37,13 @@ export function App() {
           type="button"
           className="primary"
           disabled={!animation}
-          title={animation ? 'Download the Animation JSON' : 'Fill in every field before exporting'}
+          title={
+            animation
+              ? 'Download the Animation JSON'
+              : hasErrors
+                ? 'Fix the errors in the problems list before exporting'
+                : 'Fill in every field before exporting'
+          }
           onClick={() => animation && downloadJson('animation.json', animation)}
         >
           Export Animation
@@ -43,7 +51,8 @@ export function App() {
       </header>
       <div className="workspace">
         <CatalogPanel onAdd={add} />
-        <CanvasView store={store} canvasRef={canvas} />
+        <CanvasView store={store} canvasRef={canvas} problems={problems} />
+        <ProblemsPanel problems={problems} />
       </div>
     </div>
   )
