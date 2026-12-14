@@ -247,6 +247,30 @@ describe('Random Choice', () => {
       expect(withOptions({ b: 4, a: 1 })).toEqual({ shortest: 1000, longest: 5000, typical: 4200 })
     })
 
+    it('is chosen afresh on every pass of a Repeat it is in the Body of', () => {
+      const { loopLength } = analyse(
+        script({
+          nodes: [
+            node('start', 'start', {}),
+            node('thrice', 'repeat', { count: 3 }),
+            choice('pick', { a: 1, b: 1 }),
+            wait('short', 2),
+            wait('long', 4),
+          ],
+          wires: [
+            wire('start', 'thrice'),
+            wire('thrice', 'pick', 'body'),
+            wire('pick', 'short', 'a'),
+            wire('pick', 'long', 'b'),
+          ],
+        }),
+        unoR3,
+      )
+
+      // Three passes of 2 s or 4 s each, typically 3 s.
+      expect(loopLength).toEqual({ shortest: 6000, longest: 12000, typical: 9000 })
+    })
+
     it('is unknown while a weight is empty or not valid', () => {
       const withWeight = (weight: number | null) =>
         analyse(

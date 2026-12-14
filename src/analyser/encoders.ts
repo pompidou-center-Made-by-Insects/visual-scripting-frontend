@@ -1,4 +1,4 @@
-import { NEXT, WEIGHT_MAX, WEIGHT_MIN } from '../script/catalog'
+import { BODY, DONE, NEXT, repeatCountLimits, WEIGHT_MAX, WEIGHT_MIN } from '../script/catalog'
 import type { Color, NodeOf, NodeType, RampFields, ScriptNode, SetFields, Target } from '../script/types'
 import type {
   AnimationColor,
@@ -48,6 +48,12 @@ export const encoders: { [T in NodeType]: Encoder<T> } = {
       options.push({ weight: option.weight, next: ctx.next(option.id) })
     }
     return { type: 'randomChoice', options }
+  },
+
+  repeat: (node, ctx) => {
+    const count = wholeNumber(node.fields.count, ctx.valueNode('count'), repeatCountLimits)
+    if (count === null) return null
+    return { type: 'repeat', count, body: ctx.next(BODY), done: ctx.next(DONE) }
   },
 
   setMotorSpeed: set('setMotor', level),
@@ -121,6 +127,24 @@ function isLevel(value: unknown): value is number {
 /** The weight of a Random Choice option: a whole number, at least 1 so that every option can be taken. */
 export function isWeight(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value >= WEIGHT_MIN && value <= WEIGHT_MAX
+}
+
+/**
+ * A whole number within the limits of its field, or the range of the Random
+ * Number wired in, which must lie within them and be whole numbers too.
+ */
+export function wholeNumber(
+  typed: number | null,
+  source: ScriptNode | null,
+  limits: { min: number; max: number },
+): AnimationNumber | null {
+  const fits = (value: unknown): value is number =>
+    typeof value === 'number' && Number.isInteger(value) && value >= limits.min && value <= limits.max
+  if (source) {
+    const range = rangeOf(source)
+    return range && fits(range.min) && fits(range.max) ? range : null
+  }
+  return fits(typed) ? typed : null
 }
 
 /** A Color, or the palette of the Random Color wired in. An empty palette is not a value. */

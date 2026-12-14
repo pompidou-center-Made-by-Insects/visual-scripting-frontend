@@ -101,6 +101,11 @@ export interface NodeFields {
   /** Brightness, 0–255. */
   setBrightness: SetFields<number>
   rampBrightness: RampFields<number>
+  /** Runs everything wired to its Body output `count` times, then continues from Done. */
+  repeat: {
+    /** How many passes of Body, a whole number. A Random Number wired into the field takes its place. */
+    count: number | null
+  }
   /** A Value Node: a number drawn between `min` and `max`, both included, by each Node it is wired into. */
   randomNumber: {
     min: number | null

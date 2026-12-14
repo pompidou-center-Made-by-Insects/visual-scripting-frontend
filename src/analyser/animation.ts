@@ -57,10 +57,23 @@ export interface AnimationOption {
   next: number[]
 }
 
+/**
+ * A Repeat: begins the Nodes in `body`, and again each time every Path started
+ * from them has ended, `count` times in all; then begins the Nodes in `done`.
+ */
+export interface AnimationRepeat {
+  type: 'repeat'
+  /** How many passes: a whole number, or a range the Mobile draws from each time the Repeat begins. */
+  count: AnimationNumber
+  body: number[]
+  done: number[]
+}
+
 export type AnimationNode =
   | { type: 'start'; next: number[] }
   | { type: 'wait'; duration: AnimationNumber; next: number[] }
   | { type: 'randomChoice'; options: AnimationOption[] }
+  | AnimationRepeat
   | AnimationSet<'setMotor' | 'setWhite' | 'setBrightness', AnimationNumber>
   | AnimationRamp<'rampMotor' | 'rampWhite' | 'rampBrightness', AnimationNumber>
   | AnimationSet<'setColor', AnimationColorValue>

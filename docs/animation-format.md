@@ -40,7 +40,7 @@ Start, then set the White Level of Branch 2 to 120, then wait 2.5 seconds:
 - **Everything is numbered from 0**: Cocoons, Branches and Nodes.
 - **Durations are whole milliseconds.** The artist types seconds; the editor multiplies by 1000 and rounds to the nearest millisecond.
 - **Levels are integers from 0 to 255**: Motor Speed, White Level, Brightness, and each channel of a Color.
-- **Any level, Color or duration can be random.** Where this document says a field holds a level or a duration, it holds either one number or a `{ "min": …, "max": … }` range; where it says a Color, either one Color or a list of them. See [Random values](#random-values).
+- **Any level, Color, duration or Repeat count can be random.** Where this document says a field holds a level, a duration or a count, it holds either one number or a `{ "min": …, "max": … }` range; where it says a Color, either one Color or a list of them. See [Random values](#random-values).
 - **Every value is absolute.** A Node says what a property becomes ("to 200"), never by how much it changes.
 - **There are no pins.** Which pin drives which Cocoon is the firmware's concern. The file only says "Cocoon 3".
 - **There are no names.** The names an artist gives Cocoons and Branches stay in the editor.
@@ -75,25 +75,23 @@ The layout is whatever the artist set in the editor's Mobile Setup, so a convert
 
 ## Nodes
 
-`nodes` is a flat array. A Node is referred to by its position in the array, and nowhere else: there are no ids. Every reference to a Node, in `start` and in every `next`, is such an index.
+`nodes` is a flat array. A Node is referred to by its position in the array, and nowhere else: there are no ids. Every reference to a Node, in `start`, in every `next` and in the `body` and `done` of a [`repeat`](#repeat), is such an index.
 
 Every Node is an object with a `type` string that says which fields it has.
 
-- **Only Nodes reachable from Start are present.** A Node is reachable when wires lead to it from Start, directly or through other Nodes. Nodes the artist left unconnected to Start are omitted, along with the wires between them; the editor warns the artist about each, but still exports. Indexes are assigned after omitting them, so there are no gaps: every index from `0` to `nodes.length - 1` is in use, every `next` entry points at a Node that is present, and every Node in the file is reachable from `start`. A converter never sees a Node that cannot run.
-- **The order of `nodes` carries no meaning.** Today the editor places Start at index 0 and the rest breadth-first along the wires, but a converter must rely only on `start` and the indexes in `next`.
+- **Only Nodes reachable from Start are present.** A Node is reachable when wires lead to it from Start, directly or through other Nodes. Nodes the artist left unconnected to Start are omitted, along with the wires between them; the editor warns the artist about each, but still exports. Indexes are assigned after omitting them, so there are no gaps: every index from `0` to `nodes.length - 1` is in use, every `next`, `body` and `done` entry points at a Node that is present, and every Node in the file is reachable from `start`. A converter never sees a Node that cannot run.
+- **The order of `nodes` carries no meaning.** Today the editor places Start at index 0 and the rest breadth-first along the wires, but a converter must rely only on `start` and the indexes in `next`, `body` and `done`.
 - **Value Nodes do not appear.** The artist's Random Number and Random Color Nodes are not in `nodes` and have no index. Each is inlined into every Node it feeds, as a range or a list of Colors in that Node's own field. See [Random values](#random-values).
 
 ### `next`
 
-`next` is an array of Node indexes: the Nodes to begin when this Node finishes.
+`next` is an array of Node indexes: the Nodes to begin when this Node finishes. Every Node has one except two. [`repeat`](#repeat) has `body` and `done` in its place, and [`randomChoice`](#randomchoice) has a `next` on each of its options instead of one of its own. All of these are arrays of the same kind and read the same way.
 
 - `[]`: the Path ends here.
 - one index: the Path continues with that Node.
 - several indexes: each begins at the same moment, as parallel Paths.
 
-There is no fork Node: an artist starts parallel Paths by wiring one output to several Nodes, and the file says so only by `next` holding several indexes. Any Node's `next` can, including Start's.
-
-Every Node has exactly one `next`, except [`randomChoice`](#randomchoice), which has none of its own: each of its options has a `next` instead, of this same form. The entries are in the order the artist drew the wires; the order carries no meaning, because all of them begin together.
+There is no fork Node: an artist starts parallel Paths by wiring one output to several Nodes, and the file says so only by `next` holding several indexes. Any Node's `next` can, including Start's. The entries are in the order the artist drew the wires; the order carries no meaning, because all of them begin together.
 
 Here a Ramp of the motors finishes, and then a Set Color, a Set Brightness and a Wait all begin at once:
 
@@ -102,6 +100,8 @@ Here a Ramp of the motors finishes, and then a Set Color, a Set Brightness and a
 ```
 
 Paths may also meet again: two Nodes can name the same index in their `next`. The Node at that index is in the array once.
+
+The wires never form a cycle: following `next`, `body` and `done` from any Node never leads back to it. The only repetition inside one loop of the Animation is a [`repeat`](#repeat).
 
 The Animation restarts from `start` once every Path has ended.
 
@@ -158,7 +158,7 @@ Each option is an object with exactly two keys:
 
 - **The choice.** An option is taken with probability `weight` divided by the sum of all the options' weights. Above, the first option is taken 3 times in 4. Exactly one option is taken each time; a weight is never 0, so every option can be.
 - **It is drawn by the Mobile, afresh every time the Node runs**, like every [random value](#random-values): on every loop of the Animation, and again each time within a loop if the Node runs more than once.
-- **There is no `next` on the Node itself.** The Path continues only through the option taken. The Nodes in the other options' `next` are not begun by this run (they may still be begun by another Node that names them).
+- **There is no `next` on the Node itself**, only on its options. The Path continues only through the option taken. The Nodes in the other options' `next` are not begun by this run (they may still be begun by another Node that names them).
 - **An option's `next` is always an array, exactly like [`next`](#next) on every other Node**, with the same three cases:
   - `[]`: nothing is wired to the option. If it is taken, the Path ends here.
   - one index: the Path continues with that Node.
@@ -174,6 +174,37 @@ An option wired to several Nodes, and one wired to nothing. Three times in ten, 
 ```json
 { "type": "randomChoice", "options": [{ "weight": 3, "next": [2, 3] }, { "weight": 7, "next": [] }] }
 ```
+
+#### `repeat`
+
+Repeat: runs a section several times, then carries on. It has no `next`: it has two lists of Nodes to begin, `body` and `done`.
+
+```json
+{ "type": "repeat", "count": 3, "body": [4], "done": [7] }
+{ "type": "repeat", "count": { "min": 2, "max": 5 }, "body": [4, 5], "done": [] }
+```
+
+| Field   | Type             | Meaning |
+| ------- | ---------------- | ------- |
+| `count` | integer, 1–255, or a [range](#random-values) of them | How many passes to run. |
+| `body`  | array of integer | The Nodes to begin at the start of every pass. Read like [`next`](#next): several indexes begin at the same moment, as parallel Paths. |
+| `done`  | array of integer | The Nodes to begin once the last pass has ended. Read like [`next`](#next); `[]` ends the Path here. |
+
+What the Mobile does when a Path begins a `repeat`:
+
+1. It settles the count. A range is drawn once, now, and holds for all the passes of this run of the Repeat. It is drawn again the next time the Repeat begins: on the next loop of the Animation, or on the next pass of a Repeat this one is inside.
+2. It begins every Node in `body`. That is the start of a pass.
+3. **A pass ends when every Path started from `body` has ended**, including every Path those Paths went on to start. The Paths of a pass are not wired back to the Repeat; they simply end (their last Node has `"next": []`), and the Repeat is what notices that none is left.
+4. If fewer than `count` passes have run, it begins every Node in `body` again. Otherwise it begins every Node in `done`.
+
+So with `"count": 3` the Nodes in `body` are begun three times, one pass after another and never two passes at once, and then the Nodes in `done` once.
+
+- `count` is never 0: the Body always runs at least once.
+- `body` may be `[]`. Every pass then ends the moment it starts, so `done` begins at once.
+- A Repeat takes no time itself. The time it occupies is that of its passes.
+- A `repeat` may be among the Nodes reached from the `body` of another. The inner one runs all its passes, and its `done` Paths, within each pass of the outer one: the Paths started from an inner `done` are still Paths started from the outer `body`.
+- Nothing is reset between passes. Every property carries over from one pass to the next, as it does from one loop of the Animation to the next.
+- The file does not mark which Nodes belong to a Body. They are the Nodes the Paths begun from `body` run through, and nothing stops a Node from also being pointed at from elsewhere; what counts towards a pass is the Paths begun from `body`, not the Nodes.
 
 #### The Set and Ramp Nodes
 
@@ -259,7 +290,7 @@ The Animation is a program the Mobile interprets, and its random values are draw
 
 In the editor a random value comes from a Value Node, a Random Number or a Random Color, which the artist wires into a field of another Node. **Value Nodes are not in the file.** Each is inlined into every field it feeds: the field holds the range or the list of Colors itself, in place of the single value it would otherwise hold. One Value Node wired into three Nodes becomes three separate copies, and each of those Nodes draws its own value: nothing is shared between Nodes, and the Mobile keeps no random state between them (ADR 2).
 
-Three kinds of field can be random: a level, a duration and a Color. (Which Path is taken can be random too, but that is a Node, not a value: see [`randomChoice`](#randomchoice).)
+Four kinds of field can be random: a level, a duration, a Repeat count and a Color. (Which Path is taken can be random too, but that is a Node, not a value: see [`randomChoice`](#randomchoice).)
 
 ### Ranges
 
@@ -276,7 +307,7 @@ A random number is an object with exactly two keys:
 
 - The Mobile draws a whole number from `min` to `max`, **both included**. How the draw is distributed is the firmware's to choose; the artist expects every value to be about as likely as any other.
 - A range is told apart from a plain number by being an object rather than a number.
-- `min` and `max` are always within what the field accepts: 0–255 for the `value` of a Motor Speed, White Level or Brightness Node. The editor refuses to export a range that is not.
+- `min` and `max` are always within what the field accepts: 0–255 for the `value` of a Motor Speed, White Level or Brightness Node, 1–255 for the `count` of a Repeat. The editor refuses to export a range that is not.
 - `min` and `max` may be equal. The range is then still an object, and always draws that one number.
 
 ### Random durations
@@ -288,6 +319,16 @@ A random number is an object with exactly two keys:
 ```
 
 `min` and `max` are **whole milliseconds**, like every duration: the artist gives the range in seconds and the editor converts each end. Both are ≥ 0. The duration is drawn once each time the Node runs, and holds for that run.
+
+### Random counts
+
+`count`, on [`repeat`](#repeat), can be a range in the same form:
+
+```json
+{ "type": "repeat", "count": { "min": 2, "max": 5 }, "body": [4], "done": [7] }
+```
+
+`min` and `max` are whole numbers from 1 to 255. The count is drawn once each time the Repeat begins, not once per pass, and holds until its last pass has ended.
 
 ### Random colours
 

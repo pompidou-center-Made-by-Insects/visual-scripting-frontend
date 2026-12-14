@@ -51,7 +51,7 @@ A Value Node (Random Number, Random Color) is a catalog entry with `supplies` se
 
 ### Loop Length
 
-The Loop Length is calculated from the graph, with no simulation (ADR 3), in `src/analyser/loopLength.ts`. It is in milliseconds, like the Animation's durations; the panel shows seconds. Each Node type has one rule in `loopLengthRules`, which answers for that Node and everything after it by asking the calculation for `ctx.after(output)` (parallel Paths already taken as the longest) and combining lengths with `inSequence` and `longestOf`. Shortest, longest and typical are worked out side by side, so a rule states each of the three. The Loop Length is `null` while it cannot be known: there is not exactly one Start, or a duration on the way from Start is empty or invalid.
+The Loop Length is calculated from the graph, with no simulation (ADR 3), in `src/analyser/loopLength.ts`. It is in milliseconds, like the Animation's durations; the panel shows seconds. Each Node type has one rule in `loopLengthRules`, which answers for that Node and everything after it by asking the calculation for `ctx.after(output)` (parallel Paths already taken as the longest) and combining lengths with `inSequence`, `longestOf` and `oneOf` (a Random Choice's options). A rule reads a field that a Random Number may feed through the context, never from the Node: `ctx.duration(field)` for seconds, `ctx.number(field)` for a whole number such as a Repeat count. Shortest, longest and typical are worked out side by side, so a rule states each of the three. The Loop Length is `null` while it cannot be known: there is not exactly one Start, or a duration, count or weight on the way from Start is empty or invalid.
 
 ## Script files and autosave
 
