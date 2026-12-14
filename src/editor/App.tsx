@@ -8,6 +8,7 @@ import { CatalogPanel } from './CatalogPanel'
 import { downloadJson } from './download'
 import { loadAutosave, startAutosave } from './autosave'
 import { ScriptFileControls } from './ScriptFileControls'
+import { MobileSetupPanel } from './MobileSetupPanel'
 import { ProblemsPanel } from './ProblemsPanel'
 import { createScriptStore, useHistory, useScript } from './store'
 
@@ -61,7 +62,10 @@ export function App() {
       <div className="workspace">
         <CatalogPanel onAdd={add} />
         <CanvasView store={store} canvasRef={canvas} problems={problems} />
-        <ProblemsPanel problems={problems} />
+        <div className="sidebar">
+          <MobileSetupPanel store={store} />
+          <ProblemsPanel problems={problems} />
+        </div>
       </div>
     </div>
   )
