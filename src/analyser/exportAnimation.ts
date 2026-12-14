@@ -1,27 +1,28 @@
 import type { MobileSetup, NodeType, Script, ScriptNode, Target } from '../script/types'
 import type { Animation, AnimationNode, AnimationTarget } from './animation'
-import { definitionOf } from '../script/catalog'
 import { encoders, type EncodeContext, type Encoder } from './encoders'
-import { flowOf } from './flow'
-import { valueNodeInto } from './values'
+import type { Flow } from './flow'
+import { colorOf, isWired, numberOf } from './values'
+
+export interface Exported {
+  /** The Animation, or `null` while a Node cannot be encoded. */
+  animation: Animation | null
+  /** The Nodes whose encoder gave up. Each must have an error in the problems list (`unexplainedRefusals`). */
+  refused: ScriptNode[]
+}
 
 /**
- * Builds the Animation from a Script, or `null` while the Script cannot be
- * exported. Nodes are indexed breadth-first from Start, so Start is index 0
- * and Nodes not reachable from Start are left out. Value Nodes are never
- * reached, having no control-flow ports: they are inlined into the Nodes they
- * are wired into.
+ * Builds the Animation from a Script and its flow. Nodes are indexed
+ * breadth-first from Start, so Start is index 0 and Nodes not reachable from
+ * Start are left out. Value Nodes are never reached, having no control-flow
+ * ports: they are inlined into the Nodes they are wired into.
  */
-export function exportAnimation(script: Script): Animation | null {
-  const starts = script.nodes.filter((node) => node.type === 'start')
-  const start = starts[0]
-  if (!start || starts.length > 1) return null
-
-  const flow = flowOf(script, start)
+export function exportAnimation(script: Script, flow: Flow): Exported {
   const ordered = flow.nodes
   const indexOf = new Map(ordered.map((node, index) => [node.id, index]))
 
   const nodes: AnimationNode[] = []
+  const refused: ScriptNode[] = []
   for (const node of ordered) {
     const context: EncodeContext = {
       next: (output) =>
@@ -31,21 +32,19 @@ export function exportAnimation(script: Script): Animation | null {
           .filter((index) => index !== undefined),
       arrivals: () => flow.wiresInto(node).length,
       target: (target) => encodeTarget(target, script.mobile),
-      valueNode: (fieldName) => {
-        const field = definitionOf(node.type).fields.find((f) => f.name === fieldName)
-        return field ? valueNodeInto(script, node, field) : null
-      },
+      number: (field) => numberOf(script, node, field),
+      color: (field) => colorOf(script, node, field),
+      wired: (field) => isWired(script, node, field),
     }
     const encoded = encode(node, context)
-    if (!encoded) return null
-    nodes.push(encoded)
+    if (encoded) nodes.push(encoded)
+    else refused.push(node)
   }
+  if (refused.length > 0) return { animation: null, refused }
 
   return {
-    version: 1,
-    mobile: encodeMobile(script.mobile),
-    start: 0,
-    nodes,
+    animation: { version: 1, mobile: encodeMobile(script.mobile), start: 0, nodes },
+    refused,
   }
 }
 

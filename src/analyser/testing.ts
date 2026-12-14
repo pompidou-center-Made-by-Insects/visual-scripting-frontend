@@ -6,8 +6,8 @@
 import { IN, NEXT, VALUE } from '../script/catalog'
 import type { MobileSetup, NodeFields, NodeOf, NodeType, Script, ScriptNode, Wire } from '../script/types'
 
-/** This piece: Branch 1 = Cocoons 1–3, Branch 2 = Cocoons 4–5. */
-export const pieceMobile: MobileSetup = {
+/** The Mobile as built: Branch 1 = Cocoons 1–3, Branch 2 = Cocoons 4–5. */
+export const builtMobile: MobileSetup = {
   cocoons: [
     { id: 'c1', name: 'Cocoon 1' },
     { id: 'c2', name: 'Cocoon 2' },
@@ -37,5 +37,5 @@ export function dataWire(from: string, to: string, field: string): Wire {
 }
 
 export function script(parts: { nodes: ScriptNode[]; wires?: Wire[]; mobile?: MobileSetup }): Script {
-  return { mobile: parts.mobile ?? pieceMobile, nodes: parts.nodes, wires: parts.wires ?? [] }
+  return { mobile: parts.mobile ?? builtMobile, nodes: parts.nodes, wires: parts.wires ?? [] }
 }

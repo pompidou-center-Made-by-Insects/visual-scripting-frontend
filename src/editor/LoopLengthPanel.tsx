@@ -21,7 +21,7 @@ export function LoopLengthPanel(props: { loopLength: LoopLength | null }) {
           <dd>≈ {seconds(loopLength.typical)}</dd>
         </dl>
       ) : (
-        <p className="hint">Shown once the Script has one Start and every duration on the way from it is filled in.</p>
+        <p className="hint">Not known yet. It is shown once the errors in the problems list are fixed.</p>
       )}
     </aside>
   )

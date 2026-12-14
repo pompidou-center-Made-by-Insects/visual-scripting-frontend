@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { unoR3 } from '../boards/profiles'
 import { analyse } from './analyse'
-import { node, pieceMobile, script, wire } from './testing'
+import { node, builtMobile, script, wire } from './testing'
 
 const problemsOf = (s: Parameters<typeof analyse>[0]) => analyse(s, unoR3).problems
 
@@ -183,11 +183,11 @@ describe('a Target that is no longer in the Mobile Setup', () => {
   it('follows the Mobile Setup: a Cocoon of a smaller Mobile is missing, one of a larger Mobile is not', () => {
     const smaller = {
       ...lighting({ kind: 'cocoon', cocoonId: 'c5' }),
-      mobile: { cocoons: pieceMobile.cocoons.slice(0, 4), branches: [] },
+      mobile: { cocoons: builtMobile.cocoons.slice(0, 4), branches: [] },
     }
     const larger = {
       ...lighting({ kind: 'cocoon', cocoonId: 'c6' }),
-      mobile: { ...pieceMobile, cocoons: [...pieceMobile.cocoons, { id: 'c6', name: 'Cocoon 6' }] },
+      mobile: { ...builtMobile, cocoons: [...builtMobile.cocoons, { id: 'c6', name: 'Cocoon 6' }] },
     }
 
     expect(problemsOf(smaller).map((problem) => problem.kind)).toEqual(['missingTarget'])

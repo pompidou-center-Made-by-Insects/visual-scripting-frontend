@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { unoR3 } from '../boards/profiles'
 import { BODY, DONE } from '../script/catalog'
 import { analyse } from './analyse'
-import { node, pieceMobile, script, wire } from './testing'
+import { node, builtMobile, script, wire } from './testing'
 import type { Target } from '../script/types'
 
 const analysisOf = (s: Parameters<typeof analyse>[0]) => analyse(s, unoR3)
@@ -127,7 +127,7 @@ describe('the collision warning', () => {
 
     it('follows the Mobile Setup: the same two Targets collide only while the Branch holds the Cocoon', () => {
       const moved = {
-        cocoons: pieceMobile.cocoons,
+        cocoons: builtMobile.cocoons,
         branches: [
           { id: 'b1', name: 'Branch 1', cocoonIds: ['c1', 'c2'] },
           { id: 'b2', name: 'Branch 2', cocoonIds: ['c3', 'c4', 'c5'] },

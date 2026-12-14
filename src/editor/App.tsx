@@ -25,7 +25,6 @@ export function App() {
   // Everything the editor shows about the Script comes from this one call.
   const analysis = useMemo(() => analyse(script, unoR3), [script])
   const { animation, problems, loopLength, boardBudget } = analysis
-  const hasErrors = problems.some((problem) => problem.severity === 'error')
 
   const add = (type: NodeType) => {
     const position = canvas.current?.placeForNewNode() ?? { x: 0, y: 0 }
@@ -49,13 +48,8 @@ export function App() {
           type="button"
           className="primary"
           disabled={!animation}
-          title={
-            animation
-              ? 'Download the Animation JSON'
-              : hasErrors
-                ? 'Fix the errors in the problems list before exporting'
-                : 'Fill in every field before exporting'
-          }
+          // The Analyser lists an error whenever there is no Animation, so this is always true.
+          title={animation ? 'Download the Animation JSON' : 'Fix the errors in the problems list before exporting'}
           onClick={() => animation && downloadJson('animation.json', animation)}
         >
           Export Animation

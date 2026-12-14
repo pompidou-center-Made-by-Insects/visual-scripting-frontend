@@ -63,9 +63,9 @@ The version goes up when a file could be misread by a converter written for the 
 | `cocoons`  | integer                    | How many Cocoons the Mobile has. They are numbered `0` to `cocoons - 1`. |
 | `branches` | array of arrays of integer | One entry per Branch, numbered by position. Each entry lists the numbers of the Cocoons that Branch holds. |
 
-The layout is in the file so that a Branch Target can be resolved to its Cocoons. The example above is this piece: Branch 0 holds Cocoons 0–2, Branch 1 holds Cocoons 3–4.
+The layout is in the file so that a Branch Target can be resolved to its Cocoons. The example above is the Mobile as built: Branch 0 holds Cocoons 0–2, Branch 1 holds Cocoons 3–4.
 
-The layout is whatever the artist set in the editor's Mobile Setup, so a converter must read it from the file and not assume this piece's:
+The layout is whatever the artist set in the editor's Mobile Setup, so a converter must read it from the file and not assume that one:
 
 - `cocoons` may be any whole number from 0 up, and `branches` may have any number of entries, including none.
 - A Branch may hold no Cocoons (`[]`). A Target naming it acts on nothing.
@@ -320,11 +320,11 @@ A Color is an array of three integers, each 0–255, in the order red, green, bl
 "value": [255, 128, 0]
 ```
 
-- It is the colour the artist picked in the editor's colour picker (`#ff8000` above).
+- It is the Color the artist picked in the editor's color picker (`#ff8000` above).
 - It holds no white channel. White Level is a separate property with its own Nodes, and a Color Node leaves it alone.
 - It is an array, not an object with `r`, `g` and `b` keys or a `"#rrggbb"` string, so that it converts to three bytes of a flash table without parsing, in keeping with the rest of the format.
 
-The `value` of `setColor` and `rampColor` can instead be a list of Colors, for the Mobile to pick from: see [Random colours](#random-colours).
+The `value` of `setColor` and `rampColor` can instead be a list of Colors, for the Mobile to pick from: see [Random Colors](#random-colors).
 
 ## Random values
 
@@ -372,7 +372,7 @@ A random number is an object with exactly two keys:
 
 `min` and `max` are whole numbers from 1 to 255. The count is drawn once each time the Repeat begins, not once per pass, and holds until its last pass has ended.
 
-### Random colours
+### Random Colors
 
 A random Color is a list of Colors: the palette the artist picked. The Mobile picks one entry each time it draws.
 
@@ -424,7 +424,7 @@ In version 1 a Target always means all of a Cocoon's light: all six LEDs act as 
 
 ## Light values
 
-In version 1 a light value (the `value` of a White Level, Color or Brightness Node) is an integer from 0 to 255 or a [range](#ranges) of them, or for Color a [Color](#colors) or a [list of Colors](#random-colours). Whatever is drawn for a Cocoon applies to all six of its LEDs: `perCocoon` varies a random value between Cocoons, never between the LEDs of one.
+In version 1 a light value (the `value` of a White Level, Color or Brightness Node) is an integer from 0 to 255 or a [range](#ranges) of them, or for Color a [Color](#colors) or a [list of Colors](#random-colors). Whatever is drawn for a Cocoon applies to all six of its LEDs: `perCocoon` varies a random value between Cocoons, never between the LEDs of one.
 
 ## Room for individual LEDs
 

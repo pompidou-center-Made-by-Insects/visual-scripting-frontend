@@ -1,6 +1,6 @@
 # visual-scripting-frontend
 
-The editor artists use to choreograph the light and motion of the Mobile, the piece for the Pompidou. An artist builds a Script on a canvas and exports an Animation: a JSON file the firmware repo converts and the Mobile plays on a loop.
+The editor artists use to choreograph the light and motion of the Mobile, the artwork for the Pompidou. An artist builds a Script on a canvas and exports an Animation: a JSON file the firmware repo converts and the Mobile plays on a loop.
 
 Vocabulary is defined in [`GLOSSARY.md`](GLOSSARY.md); decisions are recorded in [`docs/adr/`](docs/adr/).
 
@@ -31,7 +31,7 @@ npm run build      # typecheck, then a static site in dist/
 | `src/script/`   | The **Script model**: a Script as plain data (Nodes, wires, Mobile Setup), the Node catalog, and the operations that edit a Script. No dependency on Rete, React or the browser. |
 | `src/analyser/` | The **Analyser**: `analyse(script, board)`, one pure function from a Script and a board profile to everything the editor knows about it (the Animation JSON, the problems list, the Loop Length and the board budget). Every rule of the language lives here, and it is the only module with automated tests. |
 | `src/boards/`   | **Board profiles**: the known boards and their limits, which the board budget is measured against. Moving to another board is a new profile here. |
-| `src/editor/`   | The React app. `canvas/` is a thin Rete v2 layer that shows the Script and turns what the artist does into Script model operations. `MobileSetupPanel.tsx` edits the Mobile Setup through the operations in `src/script/mobile.ts`. |
+| `src/editor/`   | The React app. `store.ts` holds the Script being edited and its undo history. `canvas/` is a thin Rete v2 layer that shows the Script and turns what the artist does into Script model operations. `MobileSetupPanel.tsx` edits the Mobile Setup through the operations in `src/script/mobile.ts`. |
 
 A test states a Script as plain data and asserts on what `analyse` returns. It never involves Rete or a browser. See `src/analyser/export.test.ts` for the pattern.
 
@@ -39,12 +39,26 @@ A test states a Script as plain data and asserts on what `analyse` returns. It n
 
 1. Add its fields to `NodeFields` in `src/script/types.ts`.
 2. Describe it in the catalog, `src/script/catalog.ts`: label, category, ports, fields. The canvas renders it from this. A Node's outputs are read with `outputsOf(node)`, not from its definition, because a Random Choice has one output per option.
-3. Add its encoder to `src/analyser/encoders.ts` and its Animation form to `src/analyser/animation.ts`, test-first.
+3. Add its encoder to `src/analyser/encoders.ts` and its Animation form to `src/analyser/animation.ts`, test-first. An encoder reads number and Color fields through its context (`ctx.number`, `ctx.color`), never from the Node.
 4. Add its Loop Length rule to `src/analyser/loopLength.ts`, test-first: how long it is from the moment a Path begins the Node until every Path that continues from it has ended.
 5. Say which property of a Cocoon it acts on, if any, in `propertyOf` in `src/analyser/collisions.ts`, so the collision warning knows it.
 6. Describe its Animation form in [`docs/animation-format.md`](docs/animation-format.md).
 
 The compiler points at steps 2, 3, 4 and 5 once step 1 is done. A new kind of field (beyond those in `FieldDefinition`) also needs a case in `src/editor/canvas/fields.tsx`.
+
+### What a field accepts, and the problems list
+
+`src/analyser/limits.ts` is the one definition of what each kind of field accepts: which numbers (`acceptedBy`), what a Color is, which easings exist. The encoders, the Loop Length and the problems list (`src/analyser/problems.ts`) all read a field through it (`numberOf` and `colorOf` in `values.ts`), so a value the export refuses is always one the problems list reports. A new limit goes there, not into an encoder.
+
+`analyse` returns no Animation only when the problems list holds an error. As a guarantee, a Node whose encoder gives up with no error to account for it gets a `cannotExport` error (`unexplainedRefusals`); seeing one means a rule is missing from `problems.ts`.
+
+### The store: undo, redo, copy and paste
+
+The Script is the single source of truth, held in the store (`src/editor/store.ts`). Every edit is `store.update(operation, mergeKey?)` with an operation from the Script model, and the store keeps the Scripts it has held: `undo()`, `redo()`, `canUndo()` and `canRedo()` (`useHistory` for React). Each edit is one undo step. Edits passed the same `mergeKey` within a second of each other are one step; fields use it for continuous edits only (typing, dragging in the color picker), never for a click.
+
+Copy and paste are Script model operations (`copyNodes` and `pasteNodes` in `src/script/clipboard.ts`); the canvas only supplies the selection and the shortcuts. Undo and redo are Ctrl+Z and Ctrl+Shift+Z or Ctrl+Y, copy and paste Ctrl+C and Ctrl+V, and Delete removes the selected Nodes. The canvas also shows a minimap (`rete-minimap-plugin`) for finding the way around a large Script.
+
+Because undo, redo, paste and opening a file all just replace the Script, the canvas needs no code for them: it changes Rete's Nodes and connections to match whatever Script the store holds.
 
 ### Value Nodes and data wires
 
@@ -52,7 +66,7 @@ A Value Node (Random Number, Random Color) is a catalog entry with `supplies` se
 
 ### Paths: forks, joins and the Wait for All check
 
-`src/analyser/flow.ts` is the control flow of a Script: the Nodes wired on from Start and the wires that carry Paths between them (`flowOf`), with each Node's exits and the wires into it. Its header says how each Node type fires its exits. Any rule about Paths (where they split, where they join, what runs at once) starts from it.
+`src/analyser/flow.ts` is the control flow of a Script: the Nodes wired on from Start and the wires that carry Paths between them (`flowOf`), with each Node's exits and the wires into it. `analyse` builds it once, from the single Start (`singleStart`), and hands it to every rule. Its header says how each Node type fires its exits. Any rule about Paths (where they split, where they join, what runs at once) starts from it.
 
 `src/analyser/waitForAll.ts` is the never-completes check. For each Wait for All it follows the flow from Start and works out every way the wires into it can turn out: how many Paths each brings, given every Random Choice. The Wait for All is accepted only if they always bring exactly one Path each or none at all, in the whole Animation or in every pass of one Repeat Body that encloses it. The check is strict on purpose: it may refuse a Script that would have worked, never accept one that hangs.
 
@@ -62,7 +76,7 @@ A Value Node (Random Number, Random Color) is a catalog entry with `supplies` se
 
 ### Loop Length
 
-The Loop Length is calculated from the graph, with no simulation (ADR 3), in `src/analyser/loopLength.ts`. It is in milliseconds, like the Animation's durations; the panel shows seconds. Each Node type has one rule in `loopLengthRules`, which answers for that Node and everything after it by asking the calculation for `ctx.after(output)` (parallel Paths already taken as the longest) and combining lengths with `inSequence`, `longestOf` and `oneOf` (a Random Choice's options). A rule reads a field that a Random Number may feed through the context, never from the Node: `ctx.duration(field)` for seconds, `ctx.number(field)` for a whole number such as a Repeat count. Shortest, longest and typical are worked out side by side, so a rule states each of the three. The Loop Length is `null` while it cannot be known: there is not exactly one Start, a duration, count or weight on the way from Start is empty or invalid, or a Wait for All might never complete. A Wait for All needs no arithmetic of its own: each Path into it already counts what follows it, and parallel Paths take the longest, which is the latest arrival plus what follows.
+The Loop Length is calculated from the graph, with no simulation (ADR 3), in `src/analyser/loopLength.ts`. It is in milliseconds, like the Animation's durations; the panel shows seconds. Each Node type has one rule in `loopLengthRules`, which answers for that Node and everything after it by asking the calculation for `ctx.after(output)` (parallel Paths already taken as the longest) and combining lengths with `inSequence`, `longestOf` and `oneOf` (a Random Choice's options). A rule reads a field that a Random Number may feed through the context, never from the Node: `ctx.duration(field)` for seconds, `ctx.number(field)` for a whole number such as a Repeat count. Shortest, longest and typical are worked out side by side, so a rule states each of the three. The Loop Length is `null` while it cannot be known: there is not exactly one Start, a duration, count or weight on the way from Start is empty or invalid, or a Wait for All might never complete. Each of those is an error in the problems list, which is where the panel sends the artist. A Wait for All needs no arithmetic of its own: each Path into it already counts what follows it, and parallel Paths take the longest, which is the latest arrival plus what follows.
 
 ### Board budget
 

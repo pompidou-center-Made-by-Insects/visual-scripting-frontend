@@ -1,4 +1,5 @@
 import { catalog, outputsOf, VALUE } from './catalog'
+import { jsonCopy } from './jsonCopy'
 import type { Branch, Cocoon, MobileSetup, NodeType, Script, ScriptNode, Wire } from './types'
 
 /**
@@ -161,7 +162,7 @@ function readNodes(data: unknown): ScriptNode[] {
       position: { x: position.x, y: position.y },
       // A field the file lacks (one added to the Node type since it was saved) takes its default.
       // What each field holds is not checked here: the Analyser reports fields it cannot use.
-      fields: { ...copyOf(catalog[type].defaults), ...item.fields },
+      fields: { ...jsonCopy(catalog[type].defaults), ...item.fields },
     } as ScriptNode
     // Except the options of a Random Choice, which are its outputs: wires and the canvas rely on their shape.
     if (node.type === 'randomChoice' && !areOptions(node.fields.options)) {
@@ -235,9 +236,4 @@ function isFiniteNumber(value: unknown): value is number {
 
 function hasDuplicates(values: string[]): boolean {
   return new Set(values).size !== values.length
-}
-
-/** Fields are plain JSON data, so a JSON round trip is a faithful deep copy. */
-function copyOf<T>(value: T): T {
-  return JSON.parse(JSON.stringify(value)) as T
 }

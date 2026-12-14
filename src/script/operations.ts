@@ -1,5 +1,6 @@
 import { definitionOf, outputsOf, VALUE, wiredValueKind } from './catalog'
-import { pieceMobileSetup } from './mobile'
+import { jsonCopy } from './jsonCopy'
+import { defaultMobileSetup } from './mobile'
 import type { ChoiceOption, FieldValue, NodeType, Position, Script, ScriptNode, Wire } from './types'
 
 /**
@@ -8,10 +9,10 @@ import type { ChoiceOption, FieldValue, NodeType, Position, Script, ScriptNode, 
  * callers can compare by identity.
  */
 
-/** A new Script: one Start, and this piece's Mobile Setup. */
+/** A new Script: one Start, and the Mobile Setup of the Mobile as built. */
 export function newScript(): Script {
   return {
-    mobile: pieceMobileSetup(),
+    mobile: defaultMobileSetup(),
     nodes: [{ id: 'n1', type: 'start', position: { x: 80, y: 160 }, fields: {} }],
     wires: [],
   }
@@ -25,7 +26,7 @@ export function addNode(script: Script, type: NodeType, position: Position): Scr
     id: nextNodeId(script),
     type,
     position,
-    fields: structuredCloneOf(definition.defaults),
+    fields: jsonCopy(definition.defaults),
   } as ScriptNode
   return { ...script, nodes: [...script.nodes, node] }
 }
@@ -151,9 +152,4 @@ export function nextNodeId(script: Script): string {
     return Number.isInteger(n) && n > max ? n : max
   }, 0)
   return `n${highest + 1}`
-}
-
-/** Fields are plain JSON data, so a JSON round trip is a faithful deep copy. */
-function structuredCloneOf<T>(value: T): T {
-  return JSON.parse(JSON.stringify(value)) as T
 }

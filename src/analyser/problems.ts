@@ -1,9 +1,9 @@
-import { definitionOf, optionLabel, WEIGHT_MAX, WEIGHT_MIN, type FieldDefinition } from '../script/catalog'
+import { definitionOf, easingLabels, optionLabel } from '../script/catalog'
 import { targetExists } from '../script/mobile'
 import type { MobileSetup, Script, ScriptNode, Target } from '../script/types'
 import { collisionProblems } from './collisions'
-import { isWeight } from './encoders'
-import { flowOf } from './flow'
+import type { Flow } from './flow'
+import { acceptedBy, colorDescribed, isColor, isEasing, weights } from './limits'
 import { isValueNode, rangeOf, valueNodeInto } from './values'
 import { waitForAllProblems } from './waitForAll'
 
@@ -14,7 +14,7 @@ export type ProblemKind =
   | 'emptyField'
   | 'missingTarget'
   | 'unreachable'
-  /** A typed value beyond what its field accepts. */
+  /** A typed value that is not one its field accepts. */
   | 'valueOutOfRange'
   /** A Random Number whose minimum is greater than its maximum. */
   | 'minAboveMax'
@@ -30,6 +30,8 @@ export type ProblemKind =
   | 'overFlashBudget'
   /** More Paths can run at once than the board can keep going. */
   | 'overPathBudget'
+  /** A Node the export refuses for a reason no other rule reports. It should never be seen: see `unexplainedRefusals`. */
+  | 'cannotExport'
   /** Two Nodes on parallel Paths that may act on the same property of the same Cocoon. A warning: the later command wins. */
   | 'collision'
 
@@ -48,8 +50,8 @@ export interface Problem {
   relatedNodeIds?: string[]
 }
 
-/** Every problem in a Script: errors first, then warnings. */
-export function findProblems(script: Script): Problem[] {
+/** What is wrong with a Script that does not have exactly one Start: nothing else can be said of it. */
+export function startProblems(script: Script): Problem[] {
   const starts = script.nodes.filter((node) => node.type === 'start')
   if (starts.length === 0) {
     return [
@@ -60,16 +62,18 @@ export function findProblems(script: Script): Problem[] {
       },
     ]
   }
-  if (starts.length > 1) {
-    return starts.map((start) => ({
-      severity: 'error',
-      kind: 'severalStarts',
-      message: 'The Script has more than one Start. Keep one and delete the others.',
-      nodeId: start.id,
-    }))
-  }
+  if (starts.length === 1) return []
+  return starts.map((start) => ({
+    severity: 'error',
+    kind: 'severalStarts',
+    message: 'The Script has more than one Start. Keep one and delete the others.',
+    nodeId: start.id,
+  }))
+}
+
+/** Every problem in a Script with one Start, from its flow: errors first, then warnings. */
+export function findProblems(script: Script, flow: Flow): Problem[] {
   // Only the Nodes wired on from Start are exported, so only they must be complete.
-  const flow = flowOf(script, starts[0]!)
   const reachable = flow.nodes
   const reached = new Set(reachable.map((node) => node.id))
   // A Value Node is never wired on from Start. It is exported, inlined, when a Node that is draws from it.
@@ -84,14 +88,46 @@ export function findProblems(script: Script): Problem[] {
     }
   }
   return [
-    ...reachable.flatMap((node) => [...emptyFields(node, script), ...valuesOutOfRange(node, script)]),
+    ...reachable.flatMap((node) => [...emptyFields(node, script), ...unacceptedValues(node, script)]),
     ...reachable.flatMap((node) => missingTargets(node, script.mobile)),
     ...reachable.flatMap(unusableOptions),
     ...waitForAllProblems(flow),
-    ...[...drawnFrom].flatMap((node) => [...emptyFields(node, script), ...unusableValueNode(node)]),
+    ...[...drawnFrom].flatMap((node) => [
+      ...emptyFields(node, script),
+      ...unacceptedValues(node, script),
+      ...unusableValueNode(node),
+    ]),
     ...collisionProblems(flow, script.mobile),
     ...unreachable.map(notConnected),
   ]
+}
+
+/**
+ * The guarantee that the export is never refused in silence: an error for each
+ * Node the export refused that no error in `problems` accounts for, on the Node
+ * itself or on a Value Node it draws from.
+ *
+ * The encoders and the rules above read the same definitions (`limits.ts`), so
+ * this should find nothing. It is here so that a rule forgotten in the future
+ * shows as a vague error, not as an Export button that will not say why.
+ */
+export function unexplainedRefusals(refused: ScriptNode[], problems: Problem[], script: Script): Problem[] {
+  const explained = new Set(
+    problems
+      .filter((problem) => problem.severity === 'error')
+      .flatMap((problem) => [problem.nodeId, ...(problem.relatedNodeIds ?? [])]),
+  )
+  return refused
+    .filter((node) => {
+      const sources = definitionOf(node.type).fields.flatMap((field) => valueNodeInto(script, node, field) ?? [])
+      return ![node, ...sources].some((involved) => explained.has(involved.id))
+    })
+    .map((node) => ({
+      severity: 'error',
+      kind: 'cannotExport',
+      message: `${definitionOf(node.type).label} holds something the Mobile cannot use, so the Animation cannot be exported. Check its fields, or delete it and add it again.`,
+      nodeId: node.id,
+    }))
 }
 
 function notConnected(node: ScriptNode): Problem {
@@ -158,7 +194,7 @@ function unusableOptions(node: ScriptNode): Problem[] {
     ]
   }
   return node.fields.options.flatMap((option, index): Problem[] => {
-    if (isWeight(option.weight)) return []
+    if (weights.fits(option.weight)) return []
     return [
       option.weight === null || option.weight === undefined
         ? {
@@ -170,7 +206,7 @@ function unusableOptions(node: ScriptNode): Problem[] {
         : {
             severity: 'error',
             kind: 'valueOutOfRange',
-            message: `${label}: the weight of ${optionLabel(index)} must be a whole number from ${WEIGHT_MIN} to ${WEIGHT_MAX}.`,
+            message: `${label}: the weight of ${optionLabel(index)} must be ${weights.described}.`,
             nodeId: node.id,
           },
     ]
@@ -181,7 +217,8 @@ function unusableOptions(node: ScriptNode): Problem[] {
 function unusableValueNode(node: ScriptNode): Problem[] {
   if (node.type === 'randomNumber') {
     const { min, max } = node.fields
-    if (min === null || max === null || min <= max) return []
+    // A bound that is empty or not a number has its own error.
+    if (typeof min !== 'number' || typeof max !== 'number' || !(min > max)) return []
     return [
       {
         severity: 'error',
@@ -191,31 +228,61 @@ function unusableValueNode(node: ScriptNode): Problem[] {
       },
     ]
   }
-  if (node.type === 'randomColor' && node.fields.palette.length === 0) {
-    return [
-      {
-        severity: 'error',
-        kind: 'emptyPalette',
-        message: 'Random Color: the palette is empty. Add at least one swatch.',
-        nodeId: node.id,
-      },
-    ]
+  if (node.type === 'randomColor') {
+    const { palette } = node.fields
+    if (!Array.isArray(palette) || palette.length === 0) {
+      return [
+        {
+          severity: 'error',
+          kind: 'emptyPalette',
+          message: 'Random Color: the palette is empty. Add at least one swatch.',
+          nodeId: node.id,
+        },
+      ]
+    }
+    return palette.flatMap((swatch, index): Problem[] =>
+      isColor(swatch)
+        ? []
+        : [
+            {
+              severity: 'error',
+              kind: 'valueOutOfRange',
+              message: `Random Color: swatch ${index + 1} of the palette must ${colorDescribed}.`,
+              nodeId: node.id,
+            },
+          ],
+    )
   }
   return []
 }
 
 /**
- * Every number a field can end up with must be one it accepts. A typed value
- * is checked on its own. A Random Number is checked against each field it is
- * wired into, since one can feed fields with different limits: the error
- * belongs to the field it does not fit, and marks the Random Number too.
+ * Everything a field can end up with must be something it accepts
+ * (`limits.ts`). A typed value is checked on its own; an empty field has its
+ * own error. A Random Number is checked against each field it is wired into,
+ * since one can feed fields with different limits: the error belongs to the
+ * field it does not fit, and marks the Random Number too.
  */
-function valuesOutOfRange(node: ScriptNode, script: Script): Problem[] {
+function unacceptedValues(node: ScriptNode, script: Script): Problem[] {
   const definition = definitionOf(node.type)
   const fields = node.fields as Record<string, unknown>
   const problems: Problem[] = []
+  const unaccepted = (field: { label: string }, mustBe: string): Problem => ({
+    severity: 'error',
+    kind: 'valueOutOfRange',
+    message: `${definition.label}: "${field.label}" must ${mustBe}.`,
+    nodeId: node.id,
+  })
   for (const field of definition.fields) {
-    const limits = limitsOf(field)
+    const typed = fields[field.name]
+    const empty = typed === null || typed === undefined
+    if (field.kind === 'easing' && !empty && !isEasing(typed)) {
+      problems.push(unaccepted(field, `be one of ${Object.values(easingLabels).join(', ')}`))
+    }
+    if (field.kind === 'color' && !empty && !valueNodeInto(script, node, field) && !isColor(typed)) {
+      problems.push(unaccepted(field, colorDescribed))
+    }
+    const limits = acceptedBy(field)
     if (!limits) continue
     const source = valueNodeInto(script, node, field)
     if (source) {
@@ -231,29 +298,7 @@ function valuesOutOfRange(node: ScriptNode, script: Script): Problem[] {
       })
       continue
     }
-    const typed = fields[field.name]
-    if (typeof typed !== 'number' || limits.fits(typed)) continue
-    problems.push({
-      severity: 'error',
-      kind: 'valueOutOfRange',
-      message: `${definition.label}: "${field.label}" must be ${limits.described}.`,
-      nodeId: node.id,
-    })
+    if (!empty && !limits.fits(typed)) problems.push(unaccepted(field, `be ${limits.described}`))
   }
   return problems
-}
-
-/** What numbers a field accepts, or `null` for a field that does not hold a number. */
-function limitsOf(field: FieldDefinition): { fits(value: number): boolean; described: string } | null {
-  switch (field.kind) {
-    case 'number':
-      return {
-        fits: (value) => Number.isInteger(value) && value >= field.min && value <= field.max,
-        described: `a whole number from ${field.min} to ${field.max}`,
-      }
-    case 'seconds':
-      return { fits: (value) => value >= 0, described: '0 seconds or more' }
-    default:
-      return null
-  }
 }
