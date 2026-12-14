@@ -1,0 +1,357 @@
+import { describe, expect, it } from 'vitest'
+import { unoR3 } from '../boards/profiles'
+import { BODY, DONE, IN } from '../script/catalog'
+import type { Wire } from '../script/types'
+import { analyse } from './analyse'
+import { dataWire, node, script, wire } from './testing'
+
+const analysisOf = (s: Parameters<typeof analyse>[0]) => analyse(s, unoR3)
+
+/** A wire from a Repeat's Body output: each pass begins `to`. */
+const body = (repeat: string, to: string): Wire => ({ from: { nodeId: repeat, output: BODY }, to: { nodeId: to, input: IN } })
+/** A wire from a Repeat's Done output: `to` begins once the count is reached. */
+const done = (repeat: string, to: string): Wire => ({ from: { nodeId: repeat, output: DONE }, to: { nodeId: to, input: IN } })
+
+const repeat = (id: string, count: number | null) => node(id, 'repeat', { count })
+const wait = (id: string, seconds: number) => node(id, 'wait', { duration: seconds })
+
+describe('exporting a Repeat', () => {
+  it('exports the count, where Body starts and where Done starts, as indexes', () => {
+    const { animation } = analysisOf(
+      script({
+        nodes: [node('start', 'start', {}), repeat('again', 3), wait('pass', 1), wait('after', 2)],
+        wires: [wire('start', 'again'), body('again', 'pass'), done('again', 'after')],
+      }),
+    )
+
+    expect(animation?.nodes).toEqual([
+      { type: 'start', next: [1] },
+      { type: 'repeat', count: 3, body: [2], done: [3] },
+      { type: 'wait', duration: 1000, next: [] },
+      { type: 'wait', duration: 2000, next: [] },
+    ])
+  })
+
+  it('inlines a Random Number wired into the count as a {min, max} range, and does not export it as a Node', () => {
+    const { animation } = analysisOf(
+      script({
+        nodes: [
+          node('start', 'start', {}),
+          repeat('again', 3),
+          node('passes', 'randomNumber', { min: 2, max: 5 }),
+          wait('pass', 1),
+        ],
+        wires: [wire('start', 'again'), dataWire('passes', 'again', 'count'), body('again', 'pass')],
+      }),
+    )
+
+    expect(animation?.nodes).toEqual([
+      { type: 'start', next: [1] },
+      { type: 'repeat', count: { min: 2, max: 5 }, body: [2], done: [] },
+      { type: 'wait', duration: 1000, next: [] },
+    ])
+  })
+
+  it('lists every Node wired to Body, and every Node wired to Done, as parallel Paths in wire order', () => {
+    const { animation } = analysisOf(
+      script({
+        nodes: [
+          node('start', 'start', {}),
+          repeat('again', 2),
+          wait('spin', 1),
+          wait('glow', 2),
+          wait('afterA', 3),
+          wait('afterB', 4),
+        ],
+        wires: [
+          wire('start', 'again'),
+          done('again', 'afterA'),
+          body('again', 'spin'),
+          done('again', 'afterB'),
+          body('again', 'glow'),
+        ],
+      }),
+    )
+
+    // Indexes follow the wires breadth-first from Start: afterA, spin, afterB, glow.
+    expect(animation?.nodes).toEqual([
+      { type: 'start', next: [1] },
+      { type: 'repeat', count: 2, body: [3, 5], done: [2, 4] },
+      { type: 'wait', duration: 3000, next: [] },
+      { type: 'wait', duration: 1000, next: [] },
+      { type: 'wait', duration: 4000, next: [] },
+      { type: 'wait', duration: 2000, next: [] },
+    ])
+  })
+
+  it('exports a Repeat with nothing wired to Body or Done with both empty', () => {
+    const { animation } = analysisOf(
+      script({ nodes: [node('start', 'start', {}), repeat('again', 1)], wires: [wire('start', 'again')] }),
+    )
+
+    expect(animation?.nodes[1]).toEqual({ type: 'repeat', count: 1, body: [], done: [] })
+  })
+
+  it('exports a Repeat inside the Body of another by index, like any Node', () => {
+    const { animation } = analysisOf(
+      script({
+        nodes: [node('start', 'start', {}), repeat('outer', 2), repeat('inner', 3), wait('pass', 1)],
+        wires: [wire('start', 'outer'), body('outer', 'inner'), body('inner', 'pass')],
+      }),
+    )
+
+    expect(animation?.nodes).toEqual([
+      { type: 'start', next: [1] },
+      { type: 'repeat', count: 2, body: [2], done: [] },
+      { type: 'repeat', count: 3, body: [3], done: [] },
+      { type: 'wait', duration: 1000, next: [] },
+    ])
+  })
+})
+
+describe('Nodes wired on from a Repeat', () => {
+  it('count as reachable through Body and through Done: no warning, and both are exported', () => {
+    const { animation, problems } = analysisOf(
+      script({
+        nodes: [node('start', 'start', {}), repeat('again', 2), wait('pass', 1), wait('after', 2), wait('stray', 9)],
+        wires: [wire('start', 'again'), body('again', 'pass'), done('again', 'after')],
+      }),
+    )
+
+    expect(problems).toEqual([expect.objectContaining({ severity: 'warning', kind: 'unreachable', nodeId: 'stray' })])
+    expect(animation?.nodes).toHaveLength(4)
+  })
+
+  it('must be complete: an empty field in Body or after Done is an error', () => {
+    const { animation, problems } = analysisOf(
+      script({
+        nodes: [
+          node('start', 'start', {}),
+          repeat('again', 2),
+          node('pass', 'wait', { duration: null }),
+          node('after', 'wait', { duration: null }),
+        ],
+        wires: [wire('start', 'again'), body('again', 'pass'), done('again', 'after')],
+      }),
+    )
+
+    expect(problems.map((problem) => [problem.kind, problem.nodeId])).toEqual([
+      ['emptyField', 'pass'],
+      ['emptyField', 'after'],
+    ])
+    expect(animation).toBeNull()
+  })
+})
+
+describe('the count of a Repeat', () => {
+  const withCount = (count: number | null, passes?: { min: number | null; max: number | null }) =>
+    analysisOf(
+      script({
+        nodes: [
+          node('start', 'start', {}),
+          repeat('again', count),
+          wait('pass', 1),
+          ...(passes ? [node('passes', 'randomNumber', passes)] : []),
+        ],
+        wires: [
+          wire('start', 'again'),
+          body('again', 'pass'),
+          ...(passes ? [dataWire('passes', 'again', 'count')] : []),
+        ],
+      }),
+    )
+
+  it('is an error on the Repeat when left empty, and blocks export', () => {
+    const { animation, problems } = withCount(null)
+
+    expect(problems).toEqual([
+      { severity: 'error', kind: 'emptyField', message: 'Repeat: "Count" is empty.', nodeId: 'again' },
+    ])
+    expect(animation).toBeNull()
+  })
+
+  it('is an error when typed as less than one pass, more than 255 or not a whole number', () => {
+    for (const count of [0, -2, 256, 2.5]) {
+      const { animation, problems } = withCount(count)
+
+      expect(problems).toEqual([
+        {
+          severity: 'error',
+          kind: 'valueOutOfRange',
+          message: 'Repeat: "Count" must be a whole number from 1 to 255.',
+          nodeId: 'again',
+        },
+      ])
+      expect(animation).toBeNull()
+    }
+  })
+
+  it('is no problem at either limit', () => {
+    expect(withCount(1).problems).toEqual([])
+    expect(withCount(255).problems).toEqual([])
+  })
+
+  it('is an error naming the Random Number and the field when the range wired in is not whole numbers', () => {
+    const { animation, problems } = withCount(3, { min: 1.5, max: 4 })
+
+    expect(problems).toEqual([
+      {
+        severity: 'error',
+        kind: 'rangeDoesNotFit',
+        message: 'Random Number (1.5 to 4) does not fit "Count" of Repeat, which takes a whole number from 1 to 255.',
+        nodeId: 'again',
+        relatedNodeIds: ['passes'],
+      },
+    ])
+    expect(animation).toBeNull()
+  })
+
+  it('is an error when the range wired in can be less than one pass or more than 255', () => {
+    expect(withCount(3, { min: 0, max: 4 }).problems.map((problem) => problem.kind)).toEqual(['rangeDoesNotFit'])
+    expect(withCount(3, { min: 1, max: 256 }).problems.map((problem) => problem.kind)).toEqual(['rangeDoesNotFit'])
+  })
+
+  it('is no problem when the range wired in is whole numbers within the limits, whatever was typed before', () => {
+    const { animation, problems } = withCount(null, { min: 1, max: 255 })
+
+    expect(problems).toEqual([])
+    expect(animation?.nodes[1]).toEqual({ type: 'repeat', count: { min: 1, max: 255 }, body: [2], done: [] })
+  })
+})
+
+describe('the Loop Length of a Repeat', () => {
+  it('is the count times the length of Body, plus whatever follows Done', () => {
+    const { loopLength } = analysisOf(
+      script({
+        nodes: [node('start', 'start', {}), repeat('again', 3), wait('pass', 1.5), wait('after', 2)],
+        wires: [wire('start', 'again'), body('again', 'pass'), done('again', 'after')],
+      }),
+    )
+
+    // 3 × 1.5 s, then 2 s.
+    expect(loopLength).toEqual({ shortest: 6500, longest: 6500, typical: 6500 })
+  })
+
+  it('uses the minimum count for shortest, the maximum for longest and the midpoint for typical', () => {
+    const { loopLength } = analysisOf(
+      script({
+        nodes: [
+          node('start', 'start', {}),
+          repeat('again', 1),
+          node('passes', 'randomNumber', { min: 2, max: 5 }),
+          wait('pass', 2),
+          wait('after', 1),
+        ],
+        wires: [
+          wire('start', 'again'),
+          dataWire('passes', 'again', 'count'),
+          body('again', 'pass'),
+          done('again', 'after'),
+        ],
+      }),
+    )
+
+    // 2, 5 and 3.5 passes of 2 s, then 1 s.
+    expect(loopLength).toEqual({ shortest: 5000, longest: 11000, typical: 8000 })
+  })
+
+  it('pairs the minimum count with the shortest Body and the maximum count with the longest', () => {
+    const { loopLength } = analysisOf(
+      script({
+        nodes: [
+          node('start', 'start', {}),
+          repeat('again', 1),
+          node('passes', 'randomNumber', { min: 2, max: 4 }),
+          node('pause', 'randomNumber', { min: 1, max: 3 }),
+          node('pass', 'wait', { duration: null }),
+        ],
+        wires: [
+          wire('start', 'again'),
+          dataWire('passes', 'again', 'count'),
+          dataWire('pause', 'pass', 'duration'),
+          body('again', 'pass'),
+        ],
+      }),
+    )
+
+    // 2 × 1 s, 4 × 3 s, and 3 × 2 s.
+    expect(loopLength).toEqual({ shortest: 2000, longest: 12000, typical: 6000 })
+  })
+
+  it('takes one pass of parallel Paths inside Body as the longest of them, and Done likewise', () => {
+    const { loopLength } = analysisOf(
+      script({
+        nodes: [
+          node('start', 'start', {}),
+          repeat('again', 3),
+          wait('spin', 1),
+          wait('spinMore', 3),
+          wait('glow', 2),
+          wait('afterShort', 1),
+          wait('afterLong', 5),
+        ],
+        wires: [
+          wire('start', 'again'),
+          // Two Paths in Body: 1 s + 3 s against 2 s.
+          body('again', 'spin'),
+          wire('spin', 'spinMore'),
+          body('again', 'glow'),
+          done('again', 'afterShort'),
+          done('again', 'afterLong'),
+        ],
+      }),
+    )
+
+    // 3 × 4 s, then 5 s.
+    expect(loopLength).toEqual({ shortest: 17000, longest: 17000, typical: 17000 })
+  })
+
+  it('multiplies through a Repeat inside the Body of another', () => {
+    const { loopLength } = analysisOf(
+      script({
+        nodes: [node('start', 'start', {}), repeat('outer', 2), repeat('inner', 3), wait('pass', 1), wait('rest', 4)],
+        wires: [wire('start', 'outer'), body('outer', 'inner'), body('inner', 'pass'), done('inner', 'rest')],
+      }),
+    )
+
+    // 2 × (3 × 1 s + 4 s).
+    expect(loopLength).toEqual({ shortest: 14000, longest: 14000, typical: 14000 })
+  })
+
+  it('is only what follows Done when nothing is wired to Body', () => {
+    const { loopLength } = analysisOf(
+      script({
+        nodes: [node('start', 'start', {}), repeat('again', 7), wait('after', 2)],
+        wires: [wire('start', 'again'), done('again', 'after')],
+      }),
+    )
+
+    expect(loopLength).toEqual({ shortest: 2000, longest: 2000, typical: 2000 })
+  })
+
+  it('is unknown while the count is empty, not one the field accepts, or a range that does not fit', () => {
+    const withCount = (count: number | null, passes?: { min: number; max: number }) =>
+      analysisOf(
+        script({
+          nodes: [
+            node('start', 'start', {}),
+            repeat('again', count),
+            wait('pass', 1),
+            ...(passes ? [node('passes', 'randomNumber', passes)] : []),
+          ],
+          wires: [
+            wire('start', 'again'),
+            body('again', 'pass'),
+            ...(passes ? [dataWire('passes', 'again', 'count')] : []),
+          ],
+        }),
+      ).loopLength
+
+    expect(withCount(null)).toBeNull()
+    expect(withCount(0)).toBeNull()
+    expect(withCount(2.5)).toBeNull()
+    expect(withCount(2, { min: 1.5, max: 4 })).toBeNull()
+    expect(withCount(2, { min: 5, max: 3 })).toBeNull()
+    expect(withCount(2)).toEqual({ shortest: 2000, longest: 2000, typical: 2000 })
+  })
+})

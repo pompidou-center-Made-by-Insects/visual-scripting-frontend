@@ -1,0 +1,29 @@
+import { catalogByCategory, categoryLabels, type NodeType } from '../script'
+
+/** The Node catalog, grouped by category. Start is not offered: every Script already has its one. */
+export function CatalogPanel(props: { onAdd: (type: NodeType) => void }) {
+  return (
+    <aside className="catalog">
+      <h2>Nodes</h2>
+      {catalogByCategory().map(({ category, definitions }) => {
+        const addable = definitions.filter((definition) => definition.userManaged)
+        return (
+          <section key={category}>
+            <h3>{categoryLabels[category]}</h3>
+            {addable.map((definition) => (
+              <button key={definition.type} type="button" onClick={() => props.onAdd(definition.type)}>
+                {definition.label}
+              </button>
+            ))}
+            {addable.length === 0 && <p className="empty">Nothing here yet</p>}
+          </section>
+        )
+      })}
+      <p className="hint">
+        Drag from a Node's output to the next Node's input to wire them. Drag from a Value Node's square socket to the
+        square socket of a field to make that field random. Select a Node and press Delete to remove it. Ctrl+click
+        selects several; Ctrl+C and Ctrl+V copy and paste them.
+      </p>
+    </aside>
+  )
+}

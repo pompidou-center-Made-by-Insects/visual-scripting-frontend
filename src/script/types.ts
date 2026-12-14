@@ -1,0 +1,173 @@
+/**
+ * The Script model: a Script as plain data.
+ *
+ * Nothing in `src/script` may import Rete, React or any browser API. This is
+ * what is saved, opened and handed to the Analyser.
+ */
+
+// --- Mobile Setup ----------------------------------------------------------
+
+/** Cocoons and Branches have stable ids so a Target survives renaming and reordering. */
+export interface Cocoon {
+  id: string
+  name: string
+}
+
+export interface Branch {
+  id: string
+  name: string
+  cocoonIds: string[]
+}
+
+export interface MobileSetup {
+  cocoons: Cocoon[]
+  branches: Branch[]
+}
+
+/** What a Node acts on: one Cocoon, one Branch, or the whole Mobile. */
+export type Target =
+  | { kind: 'cocoon'; cocoonId: string }
+  | { kind: 'branch'; branchId: string }
+  | { kind: 'mobile' }
+
+/** The red, green and blue light of a Cocoon, each 0–255. */
+export interface Color {
+  r: number
+  g: number
+  b: number
+}
+
+/** A span of numbers, both ends included. */
+export interface NumberRange {
+  min: number
+  max: number
+}
+
+/** How a Ramp moves from the old value to the new one. */
+export type Easing = 'linear' | 'easeIn' | 'easeOut' | 'easeInOut'
+
+/** One output of a Random Choice, and how likely it is to be the one taken. */
+export interface ChoiceOption {
+  /**
+   * Names the option within its Node, and is the name of its output port: a
+   * wire leaving by this option has it as `from.output`. It stays the same
+   * when other options are added or removed.
+   */
+  id: string
+  /** The option's share of the chance, against the other options' weights. A whole number, 1–255. */
+  weight: number | null
+}
+
+// --- Nodes -----------------------------------------------------------------
+
+/** A Set: an instant change of one property of a Target to an absolute value. */
+export interface SetFields<Value> {
+  target: Target | null
+  /** The typed value. A Value Node wired into the field takes its place. */
+  value: Value | null
+  /**
+   * "Vary per Cocoon": when the value is random, every Cocoon in the Target
+   * draws its own instead of all sharing one. Left out means off.
+   */
+  perCocoon?: boolean
+}
+
+/** A Ramp: a gradual change of one property of a Target to an absolute value. */
+export interface RampFields<Value> extends SetFields<Value> {
+  /** In seconds, as the artist types it. A Value Node wired into the field takes its place. */
+  duration: number | null
+  easing: Easing
+}
+
+/**
+ * The fields of every Node type. Adding a Node type starts here: add an entry,
+ * then the compiler asks for its catalog definition (`catalog.ts`) and its
+ * Analyser encoder (`src/analyser/encoders.ts`).
+ *
+ * A field is `null` while the artist has left it empty.
+ */
+export interface NodeFields {
+  start: Record<string, never>
+  /** White Level, 0–255. */
+  setWhiteLevel: SetFields<number>
+  wait: {
+    /** In seconds, as the artist types it. */
+    duration: number | null
+  }
+  /** Continues down exactly one of its options, picked by weighted chance each time it runs. */
+  randomChoice: {
+    options: ChoiceOption[]
+  }
+  /** Motor Speed, 0–255. */
+  setMotorSpeed: SetFields<number>
+  rampMotorSpeed: RampFields<number>
+  rampWhiteLevel: RampFields<number>
+  setColor: SetFields<Color>
+  rampColor: RampFields<Color>
+  /** Brightness, 0–255. */
+  setBrightness: SetFields<number>
+  rampBrightness: RampFields<number>
+  /** Runs everything wired to its Body output `count` times, then continues from Done. */
+  repeat: {
+    /** How many passes of Body, a whole number. A Random Number wired into the field takes its place. */
+    count: number | null
+  }
+  /** Continues only once every wire into it has delivered a Path. It has nothing to fill in. */
+  waitForAll: Record<string, never>
+  /** A Value Node: a number drawn between `min` and `max`, both included, by each Node it is wired into. */
+  randomNumber: {
+    min: number | null
+    max: number | null
+  }
+  /** A Value Node: a Color drawn from `palette` by each Node it is wired into. */
+  randomColor: {
+    palette: Color[]
+  }
+}
+
+export type NodeType = keyof NodeFields
+
+export interface Position {
+  x: number
+  y: number
+}
+
+export type NodeOf<T extends NodeType> = {
+  [K in T]: {
+    id: string
+    type: K
+    /** Where the Node sits on the canvas. Ignored by the Analyser. */
+    position: Position
+    fields: NodeFields[K]
+  }
+}[T]
+
+export type ScriptNode = NodeOf<NodeType>
+
+/** Anything a field can hold. */
+export type FieldValue = number | boolean | Target | Color | Color[] | ChoiceOption[] | Easing | null
+
+// --- Wires -----------------------------------------------------------------
+
+/**
+ * A wire from one Node's output port to another Node's input port.
+ * Port names come from the Node catalog (`outputsOf` for outputs).
+ *
+ * There are two kinds, told apart by where they start. A control-flow wire
+ * runs from a control-flow output to a control-flow input: when the first Node
+ * finishes, the second begins. A data wire runs from a Value Node's output to
+ * a field of another Node, and `to.input` is that field's name: the field
+ * draws its value from the Value Node instead of holding a typed one.
+ */
+export interface Wire {
+  from: { nodeId: string; output: string }
+  to: { nodeId: string; input: string }
+}
+
+// --- Script ----------------------------------------------------------------
+
+export interface Script {
+  mobile: MobileSetup
+  nodes: ScriptNode[]
+  wires: Wire[]
+}

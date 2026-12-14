@@ -1,0 +1,560 @@
+:root {
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 14px;
+  color: #1f2430;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 16px;
+  border-bottom: 1px solid #d9dce3;
+  background: #fff;
+}
+
+.toolbar h1 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.toolbar .history {
+  display: flex;
+  gap: 6px;
+  margin-left: 24px;
+}
+
+.workspace {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.catalog {
+  width: 200px;
+  padding: 12px;
+  overflow-y: auto;
+  border-right: 1px solid #d9dce3;
+  background: #f6f7f9;
+}
+
+.catalog h2 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+
+.catalog h3 {
+  margin: 12px 0 6px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #6b7280;
+}
+
+.catalog button {
+  display: block;
+  width: 100%;
+  margin-bottom: 6px;
+  padding: 6px 8px;
+  text-align: left;
+}
+
+.catalog .empty {
+  margin: 0 0 6px;
+  font-size: 12px;
+  color: #9aa0ad;
+}
+
+.catalog .hint {
+  margin-top: 16px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #6b7280;
+}
+
+.problems {
+  width: 260px;
+  padding: 12px;
+  overflow-y: auto;
+  border-left: 1px solid #d9dce3;
+  background: #f6f7f9;
+}
+
+.problems h2 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+
+.problems h3 {
+  margin: 12px 0 2px;
+  font-size: 12px;
+}
+
+.problems .hint {
+  margin: 0 0 6px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #6b7280;
+}
+
+.problems ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.problems li {
+  margin-bottom: 6px;
+  padding: 6px 8px;
+  border-left: 4px solid;
+  border-radius: 4px;
+  background: #fff;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.problem-group.error h3 {
+  color: #b3261e;
+}
+
+.problem-group.error li {
+  border-left-color: #d93025;
+}
+
+.problem-group.warning h3 {
+  color: #8a5a00;
+}
+
+.problem-group.warning li {
+  border-left-color: #f2a600;
+}
+
+/* A Node with a problem, marked by the canvas (`markProblems`). */
+.canvas [data-problem='error'] [data-testid='node'] {
+  outline: 4px solid #d93025;
+  outline-offset: 2px;
+}
+
+.canvas [data-problem='warning'] [data-testid='node'] {
+  outline: 4px dashed #f2a600;
+  outline-offset: 2px;
+}
+
+button {
+  font: inherit;
+  padding: 6px 12px;
+  border: 1px solid #c4c8d2;
+  border-radius: 6px;
+  background: #fff;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  border-color: #6b7fd7;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+button.primary {
+  border-color: #3f51b5;
+  background: #3f51b5;
+  color: #fff;
+}
+
+.canvas {
+  /* The minimap sits in the canvas's bottom right corner. */
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  background-color: #eceef2;
+  background-image: radial-gradient(#cfd3dc 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+/* A Node's field, inside Rete's Node. */
+.field {
+  display: block;
+  font-size: 12px;
+}
+
+.field-label {
+  display: block;
+  margin-bottom: 2px;
+  color: #fff;
+}
+
+.field input,
+.field select {
+  width: 100%;
+  padding: 4px 6px;
+  font: inherit;
+  border: 1px solid #9aa3c7;
+  border-radius: 4px;
+  background: #fff;
+  color: #1f2430;
+}
+
+.field input[type='color'] {
+  height: 28px;
+  padding: 2px;
+  cursor: pointer;
+}
+
+.field input[type='checkbox'] {
+  width: auto;
+  margin: 0;
+  cursor: pointer;
+}
+
+/* Shown in place of a field's typed value while a Value Node is wired into it. */
+.field-wired {
+  display: block;
+  padding: 4px 6px;
+  border: 1px dashed #cfd6f5;
+  border-radius: 4px;
+  color: #fff;
+  font-style: italic;
+}
+
+/* The socket of a data wire: square, where Rete's control-flow socket is round. Same box, so both line up. */
+.value-socket {
+  display: inline-block;
+  width: 24px;
+  height: 24px;
+  margin: 6px;
+  vertical-align: middle;
+  box-sizing: border-box;
+  border: 1px solid #fff;
+  border-radius: 5px;
+  background: #f2c14e;
+  cursor: pointer;
+  z-index: 2;
+}
+
+.value-socket.color {
+  background: conic-gradient(#f25f5c, #f2c14e, #70c1b3, #5b8def, #f25f5c);
+}
+
+.value-socket:hover {
+  border-width: 4px;
+}
+
+/* The swatches of a Random Color. */
+.palette {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.palette .swatch {
+  display: flex;
+}
+
+.palette input[type='color'] {
+  width: 34px;
+  border-radius: 4px 0 0 4px;
+}
+
+.palette button {
+  padding: 0 6px;
+  font: inherit;
+  border: 1px solid #9aa3c7;
+  border-radius: 4px;
+  background: #fff;
+  color: #1f2430;
+  cursor: pointer;
+}
+
+.palette .swatch button {
+  border-left: 0;
+  border-radius: 0 4px 4px 0;
+}
+
+/* The options of a Random Choice: one row each, then the button that adds one. */
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.options .option {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.options .option-name,
+.options .option-chance {
+  color: #fff;
+}
+
+.options .option-name {
+  flex: 1;
+  white-space: nowrap;
+}
+
+.options .option input {
+  width: 56px;
+}
+
+.options .option-chance {
+  width: 34px;
+  text-align: right;
+  opacity: 0.8;
+}
+
+.options button {
+  padding: 0 6px;
+  font: inherit;
+  border: 1px solid #9aa3c7;
+  border-radius: 4px;
+  background: #fff;
+  color: #1f2430;
+  cursor: pointer;
+}
+
+.options button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* New, Open and Save, in the toolbar. */
+.script-file {
+  display: flex;
+  gap: 6px;
+  margin: 0 auto 0 24px;
+}
+
+.script-file-problem {
+  position: fixed;
+  top: 56px;
+  left: 50%;
+  z-index: 10;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: min(560px, calc(100vw - 32px));
+  padding: 10px 12px;
+  transform: translateX(-50%);
+  border: 1px solid #d98a8a;
+  border-radius: 6px;
+  background: #fdecec;
+  color: #7a1f1f;
+  line-height: 1.4;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 12%);
+}
+
+.script-file-problem button {
+  flex: none;
+}
+
+/* The right-hand column: Mobile Setup above the problems list. */
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  width: 280px;
+  border-left: 1px solid #d9dce3;
+  background: #f6f7f9;
+}
+
+.sidebar .problems {
+  flex: 1;
+  width: auto;
+  min-height: 120px;
+  border-left: 0;
+}
+
+/* Mobile Setup: Cocoons, Branches and their names. */
+.mobile-setup {
+  flex: none;
+  max-height: 60%;
+  padding: 12px;
+  overflow-y: auto;
+  border-bottom: 1px solid #d9dce3;
+}
+
+.mobile-setup h2 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+
+.mobile-setup-heading {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 10px 0 6px;
+}
+
+.mobile-setup-heading h3 {
+  flex: 1;
+  margin: 0;
+  font-size: 12px;
+}
+
+.mobile-setup button {
+  padding: 2px 8px;
+  font-size: 12px;
+}
+
+.mobile-setup input[type='text'] {
+  flex: 1;
+  min-width: 0;
+  padding: 3px 6px;
+  font: inherit;
+  font-size: 12px;
+  border: 1px solid #c4c8d2;
+  border-radius: 4px;
+  background: #fff;
+}
+
+.mobile-setup-names {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mobile-setup-names li,
+.mobile-setup-branch-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.mobile-setup-number {
+  width: 14px;
+  font-size: 11px;
+  text-align: right;
+  color: #6b7280;
+}
+
+.mobile-setup-branch {
+  margin-bottom: 8px;
+  padding: 6px;
+  border: 1px solid #d9dce3;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.mobile-setup-holds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  font-size: 12px;
+}
+
+.mobile-setup-holds label {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.mobile-setup-holds label.elsewhere {
+  color: #8b93a3;
+}
+
+.mobile-setup .hint {
+  margin: 0;
+  font-size: 12px;
+  color: #6b7280;
+}
+
+/* Loop Length: shortest, longest and typical, between Mobile Setup and the problems list. */
+.loop-length {
+  flex: none;
+  padding: 12px;
+  border-bottom: 1px solid #d9dce3;
+}
+
+.loop-length h2 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+
+.loop-length dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+  margin: 0;
+  font-size: 12px;
+}
+
+.loop-length dt {
+  color: #4b5563;
+}
+
+.loop-length dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.loop-length .hint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #6b7280;
+}
+
+/* Board budget: estimated flash use and the most Paths at once, each against the board's limit. */
+.board-budget {
+  flex: none;
+  padding: 12px;
+  border-bottom: 1px solid #d9dce3;
+}
+
+.board-budget h2 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+
+.board-budget dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+  margin: 0;
+  font-size: 12px;
+}
+
+.board-budget dt {
+  color: #4b5563;
+}
+
+.board-budget dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.board-budget .hint {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #6b7280;
+}
+
+.board-budget dd.over {
+  color: #b91c1c;
+  font-weight: 600;
+}

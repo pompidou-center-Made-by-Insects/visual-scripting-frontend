@@ -1,0 +1,155 @@
+import { definitionOf, outputsOf, VALUE, wiredValueKind } from './catalog'
+import { jsonCopy } from './jsonCopy'
+import { defaultMobileSetup } from './mobile'
+import type { ChoiceOption, FieldValue, NodeType, Position, Script, ScriptNode, Wire } from './types'
+
+/**
+ * Edits to a Script. Each takes a Script and returns a new one; none mutates.
+ * An edit that is not allowed returns the Script it was given, unchanged, so
+ * callers can compare by identity.
+ */
+
+/** A new Script: one Start, and the Mobile Setup of the Mobile as built. */
+export function newScript(): Script {
+  return {
+    mobile: defaultMobileSetup(),
+    nodes: [{ id: 'n1', type: 'start', position: { x: 80, y: 160 }, fields: {} }],
+    wires: [],
+  }
+}
+
+/** Adds a Node with its default fields. Start cannot be added: a Script has exactly one. */
+export function addNode(script: Script, type: NodeType, position: Position): Script {
+  const definition = definitionOf(type)
+  if (!definition.userManaged) return script
+  const node = {
+    id: nextNodeId(script),
+    type,
+    position,
+    fields: jsonCopy(definition.defaults),
+  } as ScriptNode
+  return { ...script, nodes: [...script.nodes, node] }
+}
+
+/** Removes a Node and its wires. Start cannot be removed. */
+export function removeNode(script: Script, nodeId: string): Script {
+  const node = script.nodes.find((n) => n.id === nodeId)
+  if (!node || !definitionOf(node.type).userManaged) return script
+  return {
+    ...script,
+    nodes: script.nodes.filter((n) => n.id !== nodeId),
+    wires: script.wires.filter((w) => w.from.nodeId !== nodeId && w.to.nodeId !== nodeId),
+  }
+}
+
+export function moveNode(script: Script, nodeId: string, position: Position): Script {
+  const node = script.nodes.find((n) => n.id === nodeId)
+  if (!node || (node.position.x === position.x && node.position.y === position.y)) return script
+  return { ...script, nodes: script.nodes.map((n) => (n.id === nodeId ? { ...n, position } : n)) }
+}
+
+/**
+ * Sets one field of a Node. `null` empties the field.
+ *
+ * The options of a Random Choice are its outputs, so setting them also removes
+ * the wires that left by an option that is no longer there.
+ */
+export function setField(script: Script, nodeId: string, field: string, value: FieldValue): Script {
+  const node = script.nodes.find((n) => n.id === nodeId)
+  const definition = node && definitionOf(node.type).fields.find((f) => f.name === field)
+  if (!node || !definition) return script
+  const changed = { ...node, fields: { ...node.fields, [field]: value } } as ScriptNode
+  const nodes = script.nodes.map((n) => (n.id === nodeId ? changed : n))
+  if (definition.kind !== 'options') return { ...script, nodes }
+  const outputs = new Set(outputsOf(changed).map((port) => port.name))
+  return { ...script, nodes, wires: script.wires.filter((w) => w.from.nodeId !== nodeId || outputs.has(w.from.output)) }
+}
+
+/** A new option to add to those a Random Choice has, under an id none of them uses. Ids are `o1`, `o2`, …. */
+export function newChoiceOption(options: readonly ChoiceOption[]): ChoiceOption {
+  const highest = options.reduce((max, option) => {
+    const n = Number(option.id.slice(1))
+    return Number.isInteger(n) && n > max ? n : max
+  }, 0)
+  return { id: `o${highest + 1}`, weight: 1 }
+}
+
+/**
+ * Whether a wire may be added. Rules about what may be wired to what belong here.
+ *
+ * A data wire runs from a Value Node to a field that accepts what it supplies;
+ * a control-flow wire from a control-flow output to a control-flow input. The
+ * two never join: a Value Node has no control-flow ports, and a field is not one.
+ */
+export function canConnect(script: Script, wire: Wire): boolean {
+  const from = script.nodes.find((n) => n.id === wire.from.nodeId)
+  const to = script.nodes.find((n) => n.id === wire.to.nodeId)
+  if (!from || !to || from.id === to.id) return false
+  if (script.wires.some((w) => sameWire(w, wire))) return false
+  const supplies = definitionOf(from.type).supplies
+  if (supplies) {
+    const field = definitionOf(to.type).fields.find((f) => f.name === wire.to.input)
+    return wire.from.output === VALUE && field !== undefined && wiredValueKind(field) === supplies
+  }
+  if (!outputsOf(from).some((p) => p.name === wire.from.output)) return false
+  if (!definitionOf(to.type).inputs.some((p) => p.name === wire.to.input)) return false
+  // The graph stays acyclic: no wire may lead back to a Node that already leads here.
+  return !leadsTo(script, to.id, from.id)
+}
+
+/** Whether following wires forward from `fromId` arrives at `toId`. */
+function leadsTo(script: Script, fromId: string, toId: string): boolean {
+  const seen = new Set([fromId])
+  const pending = [fromId]
+  for (const id of pending) {
+    if (id === toId) return true
+    for (const wire of script.wires) {
+      if (wire.from.nodeId !== id || seen.has(wire.to.nodeId)) continue
+      seen.add(wire.to.nodeId)
+      pending.push(wire.to.nodeId)
+    }
+  }
+  return false
+}
+
+/** Adds a wire. A field draws from one Value Node, so a data wire takes the place of one already into its field. */
+export function connect(script: Script, wire: Wire): Script {
+  if (!canConnect(script, wire)) return script
+  const kept = isDataWire(script, wire)
+    ? script.wires.filter((w) => !(isDataWire(script, w) && sameEnd(w, wire)))
+    : script.wires
+  return { ...script, wires: [...kept, wire] }
+}
+
+/** Whether a wire carries a value from a Value Node into a field, rather than control flow. */
+export function isDataWire(script: Script, wire: Wire): boolean {
+  const from = script.nodes.find((n) => n.id === wire.from.nodeId)
+  return from !== undefined && definitionOf(from.type).supplies !== undefined
+}
+
+function sameEnd(a: Wire, b: Wire): boolean {
+  return a.to.nodeId === b.to.nodeId && a.to.input === b.to.input
+}
+
+export function disconnect(script: Script, wire: Wire): Script {
+  if (!script.wires.some((w) => sameWire(w, wire))) return script
+  return { ...script, wires: script.wires.filter((w) => !sameWire(w, wire)) }
+}
+
+export function sameWire(a: Wire, b: Wire): boolean {
+  return (
+    a.from.nodeId === b.from.nodeId &&
+    a.from.output === b.from.output &&
+    a.to.nodeId === b.to.nodeId &&
+    a.to.input === b.to.input
+  )
+}
+
+/** Ids are `n1`, `n2`, …: the next one is past the highest in use. */
+export function nextNodeId(script: Script): string {
+  const highest = script.nodes.reduce((max, node) => {
+    const n = Number(node.id.slice(1))
+    return Number.isInteger(n) && n > max ? n : max
+  }, 0)
+  return `n${highest + 1}`
+}

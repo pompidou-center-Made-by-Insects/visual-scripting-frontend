@@ -11,3 +11,11 @@ The five default triage labels are used as-is: `needs-triage`, `needs-info`, `re
 ### Domain docs
 
 Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+
+## Code
+
+Module layout, commands and how to add a Node type are in `README.md`. Only the Analyser (`src/analyser/`) has automated tests; `src/script/` must not import Rete, React or browser APIs.
+
+### Animation JSON format
+
+`docs/animation-format.md` is the single reference for the exported Animation JSON. Any change to what the editor exports must update it in the same PR.
