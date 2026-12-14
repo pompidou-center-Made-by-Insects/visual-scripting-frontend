@@ -144,3 +144,33 @@ button.primary {
   padding: 2px;
   cursor: pointer;
 }
+
+/* New, Open and Save, in the toolbar. */
+.script-file {
+  display: flex;
+  gap: 6px;
+  margin: 0 auto 0 24px;
+}
+
+.script-file-problem {
+  position: fixed;
+  top: 56px;
+  left: 50%;
+  z-index: 10;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: min(560px, calc(100vw - 32px));
+  padding: 10px 12px;
+  transform: translateX(-50%);
+  border: 1px solid #d98a8a;
+  border-radius: 6px;
+  background: #fdecec;
+  color: #7a1f1f;
+  line-height: 1.4;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 12%);
+}
+
+.script-file-problem button {
+  flex: none;
+}
