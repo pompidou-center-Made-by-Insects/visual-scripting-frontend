@@ -30,7 +30,30 @@ export type Target =
   | { kind: 'branch'; branchId: string }
   | { kind: 'mobile' }
 
+/** The red, green and blue light of a Cocoon, each 0–255. */
+export interface Color {
+  r: number
+  g: number
+  b: number
+}
+
+/** How a Ramp moves from the old value to the new one. */
+export type Easing = 'linear' | 'easeIn' | 'easeOut' | 'easeInOut'
+
 // --- Nodes -----------------------------------------------------------------
+
+/** A Set: an instant change of one property of a Target to an absolute value. */
+export interface SetFields<Value> {
+  target: Target | null
+  value: Value | null
+}
+
+/** A Ramp: a gradual change of one property of a Target to an absolute value. */
+export interface RampFields<Value> extends SetFields<Value> {
+  /** In seconds, as the artist types it. */
+  duration: number | null
+  easing: Easing
+}
 
 /**
  * The fields of every Node type. Adding a Node type starts here: add an entry,
@@ -41,15 +64,21 @@ export type Target =
  */
 export interface NodeFields {
   start: Record<string, never>
-  setWhiteLevel: {
-    target: Target | null
-    /** White Level, 0–255. */
-    value: number | null
-  }
+  /** White Level, 0–255. */
+  setWhiteLevel: SetFields<number>
   wait: {
     /** In seconds, as the artist types it. */
     duration: number | null
   }
+  /** Motor Speed, 0–255. */
+  setMotorSpeed: SetFields<number>
+  rampMotorSpeed: RampFields<number>
+  rampWhiteLevel: RampFields<number>
+  setColor: SetFields<Color>
+  rampColor: RampFields<Color>
+  /** Brightness, 0–255. */
+  setBrightness: SetFields<number>
+  rampBrightness: RampFields<number>
 }
 
 export type NodeType = keyof NodeFields
@@ -72,7 +101,7 @@ export type NodeOf<T extends NodeType> = {
 export type ScriptNode = NodeOf<NodeType>
 
 /** Anything a field can hold. */
-export type FieldValue = number | Target | null
+export type FieldValue = number | Target | Color | Easing | null
 
 // --- Wires -----------------------------------------------------------------
 
