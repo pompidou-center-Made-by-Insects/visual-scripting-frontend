@@ -34,7 +34,7 @@ A test states a Script as plain data and asserts on what `analyse` returns. It n
 3. Add its encoder to `src/analyser/encoders.ts` and its Animation form to `src/analyser/animation.ts`, test-first.
 4. Describe its Animation form in [`docs/animation-format.md`](docs/animation-format.md).
 
-The compiler points at steps 2 and 3 once step 1 is done. A new kind of field (beyond Target, number and seconds) also needs a case in `src/editor/canvas/fields.tsx`.
+The compiler points at steps 2 and 3 once step 1 is done. A new kind of field (beyond Target, number, seconds, Color and easing) also needs a case in `src/editor/canvas/fields.tsx`.
 
 ## The Animation JSON
 
