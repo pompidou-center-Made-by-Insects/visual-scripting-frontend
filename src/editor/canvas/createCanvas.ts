@@ -11,6 +11,7 @@ import {
   moveNode,
   removeNode,
   sameWire,
+  type NodeType,
   type Position,
   type Script,
   type ScriptNode,
@@ -32,7 +33,10 @@ import { FieldControl, FieldControlView } from './fields'
  * replaces the Script (opening a file, undo) needs no canvas code.
  */
 
-class CanvasNode extends ClassicPreset.Node {}
+class CanvasNode extends ClassicPreset.Node {
+  /** The type of the Script Node this was built for. */
+  scriptType?: NodeType
+}
 class CanvasConnection extends ClassicPreset.Connection<CanvasNode, CanvasNode> {}
 type Schemes = GetSchemes<CanvasNode, CanvasConnection>
 type AreaExtra = ReactArea2D<Schemes>
@@ -129,13 +133,25 @@ export function createCanvas(container: HTMLElement, store: ScriptStore): Canvas
     if (destroyed) return
     reconciling = true
     try {
+      // A Node on the canvas is stale if the Script no longer has it, or has a Node of
+      // another type under its id, as happens when the whole Script is replaced (Open, New).
+      const stale = new Set(
+        editor
+          .getNodes()
+          .filter((existing) => !script.nodes.some((n) => n.id === existing.id && n.type === existing.scriptType))
+          .map((existing) => existing.id),
+      )
       for (const existing of editor.getConnections()) {
-        if (!script.wires.some((wire) => sameWire(wire, wireOf(existing)))) {
+        if (
+          stale.has(existing.source) ||
+          stale.has(existing.target) ||
+          !script.wires.some((wire) => sameWire(wire, wireOf(existing)))
+        ) {
           await editor.removeConnection(existing.id)
         }
       }
       for (const existing of editor.getNodes()) {
-        if (!script.nodes.some((node) => node.id === existing.id)) {
+        if (stale.has(existing.id)) {
           await selector.remove({ id: existing.id, label: 'node' })
           await editor.removeNode(existing.id)
         }
@@ -191,6 +207,7 @@ function buildNode(node: ScriptNode, store: ScriptStore): CanvasNode {
   const definition = definitionOf(node.type)
   const canvasNode = new CanvasNode(definition.label)
   canvasNode.id = node.id
+  canvasNode.scriptType = node.type
   for (const port of definition.inputs) {
     // Several Paths may arrive at one input.
     canvasNode.addInput(port.name, new ClassicPreset.Input(flowSocket, port.label, true))
