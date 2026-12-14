@@ -41,9 +41,10 @@ A test states a Script as plain data and asserts on what `analyse` returns. It n
 2. Describe it in the catalog, `src/script/catalog.ts`: label, category, ports, fields. The canvas renders it from this. A Node's outputs are read with `outputsOf(node)`, not from its definition, because a Random Choice has one output per option.
 3. Add its encoder to `src/analyser/encoders.ts` and its Animation form to `src/analyser/animation.ts`, test-first.
 4. Add its Loop Length rule to `src/analyser/loopLength.ts`, test-first: how long it is from the moment a Path begins the Node until every Path that continues from it has ended.
-5. Describe its Animation form in [`docs/animation-format.md`](docs/animation-format.md).
+5. Say which property of a Cocoon it acts on, if any, in `propertyOf` in `src/analyser/collisions.ts`, so the collision warning knows it.
+6. Describe its Animation form in [`docs/animation-format.md`](docs/animation-format.md).
 
-The compiler points at steps 2, 3 and 4 once step 1 is done. A new kind of field (beyond those in `FieldDefinition`) also needs a case in `src/editor/canvas/fields.tsx`.
+The compiler points at steps 2, 3, 4 and 5 once step 1 is done. A new kind of field (beyond those in `FieldDefinition`) also needs a case in `src/editor/canvas/fields.tsx`.
 
 ### Value Nodes and data wires
 
@@ -54,6 +55,10 @@ A Value Node (Random Number, Random Color) is a catalog entry with `supplies` se
 `src/analyser/flow.ts` is the control flow of a Script: the Nodes wired on from Start and the wires that carry Paths between them (`flowOf`), with each Node's exits and the wires into it. Its header says how each Node type fires its exits. Any rule about Paths (where they split, where they join, what runs at once) starts from it.
 
 `src/analyser/waitForAll.ts` is the never-completes check. For each Wait for All it follows the flow from Start and works out every way the wires into it can turn out: how many Paths each brings, given every Random Choice. The Wait for All is accepted only if they always bring exactly one Path each or none at all, in the whole Animation or in every pass of one Repeat Body that encloses it. The check is strict on purpose: it may refuse a Script that would have worked, never accept one that hangs.
+
+`src/analyser/parallel.ts` says which Nodes can run at the same time (`parallelIn(flow).together(a, b)`), from the flow alone and with no durations compared. It builds up the pairs of places two Paths can be at once: wires begun together start such a pair, a Path stays alongside whatever another Path moves on to, and a Wait for All only lets a Path be alongside what follows it if that Path can be alongside every Path waiting at it. Exits are taken one at a time, so the options of a Random Choice, and a Repeat's Body and Done, are never alongside each other. It errs towards "together".
+
+`src/analyser/collisions.ts` is the collision warning, built on it: one warning for every two Nodes that may run at the same time and act on the same property of a Cocoon their Targets share, by the Mobile Setup. It is a warning because the Mobile's rule is predictable (the later command wins). A Node that parallel Paths both lead to is warned about on its own, since it may run twice at once. A new Node type says which property it acts on, if any, in `propertyOf` there; the compiler asks for it.
 
 ### Loop Length
 
