@@ -6,11 +6,12 @@ import { CanvasView } from './canvas/CanvasView'
 import type { Canvas } from './canvas/createCanvas'
 import { CatalogPanel } from './CatalogPanel'
 import { downloadJson } from './download'
-import { createScriptStore, useScript } from './store'
+import { createScriptStore, useHistory, useScript } from './store'
 
 export function App() {
   const store = useMemo(() => createScriptStore(newScript()), [])
   const script = useScript(store)
+  const { canUndo, canRedo } = useHistory(store)
   const canvas = useRef<Canvas | null>(null)
 
   // Everything the editor shows about the Script comes from this one call.
@@ -26,6 +27,14 @@ export function App() {
     <div className="app">
       <header className="toolbar">
         <h1>Mobile Script Editor</h1>
+        <div className="history">
+          <button type="button" disabled={!canUndo} title="Undo (Ctrl+Z)" onClick={store.undo}>
+            Undo
+          </button>
+          <button type="button" disabled={!canRedo} title="Redo (Ctrl+Shift+Z or Ctrl+Y)" onClick={store.redo}>
+            Redo
+          </button>
+        </div>
         <button
           type="button"
           className="primary"
