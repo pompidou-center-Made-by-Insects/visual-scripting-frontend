@@ -1,2 +1,41 @@
 # visual-scripting-frontend
-this project hold the frontend page that we will use to generate the light effect for the pompidou piece
+
+The editor artists use to choreograph the light and motion of the Mobile, the piece for the Pompidou. An artist builds a Script on a canvas and exports an Animation: a JSON file the firmware repo converts and the Mobile plays on a loop.
+
+Vocabulary is defined in [`GLOSSARY.md`](GLOSSARY.md); decisions are recorded in [`docs/adr/`](docs/adr/).
+
+## Running it
+
+Needs Node 20 or later.
+
+```sh
+npm install
+npm run dev        # the editor, served locally
+npm test           # the Analyser's tests
+npm run typecheck
+npm run build      # typecheck, then a static site in dist/
+```
+
+## How the code is organised
+
+| Folder          | What it holds |
+| --------------- | ------------- |
+| `src/script/`   | The **Script model**: a Script as plain data (Nodes, wires, Mobile Setup), the Node catalog, and the operations that edit a Script. No dependency on Rete, React or the browser. |
+| `src/analyser/` | The **Analyser**: `analyse(script, board)`, one pure function from a Script and a board profile to everything the editor knows about it (for now, the Animation JSON). Every rule of the language lives here, and it is the only module with automated tests. |
+| `src/boards/`   | **Board profiles**: the known boards. |
+| `src/editor/`   | The React app. `canvas/` is a thin Rete v2 layer that shows the Script and turns what the artist does into Script model operations. |
+
+A test states a Script as plain data and asserts on what `analyse` returns. It never involves Rete or a browser. See `src/analyser/export.test.ts` for the pattern.
+
+### Adding a Node type
+
+1. Add its fields to `NodeFields` in `src/script/types.ts`.
+2. Describe it in the catalog, `src/script/catalog.ts`: label, category, ports, fields. The canvas renders it from this.
+3. Add its encoder to `src/analyser/encoders.ts` and its Animation form to `src/analyser/animation.ts`, test-first.
+4. Describe its Animation form in [`docs/animation-format.md`](docs/animation-format.md).
+
+The compiler points at steps 2 and 3 once step 1 is done. A new kind of field (beyond Target, number and seconds) also needs a case in `src/editor/canvas/fields.tsx`.
+
+## The Animation JSON
+
+[`docs/animation-format.md`](docs/animation-format.md) is the reference for the exported file, written for the firmware developer. Any change to what the editor exports updates that document in the same PR.

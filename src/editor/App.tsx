@@ -1,0 +1,45 @@
+import { useMemo, useRef } from 'react'
+import { analyse } from '../analyser/analyse'
+import { unoR3 } from '../boards/profiles'
+import { addNode, newScript, type NodeType } from '../script'
+import { CanvasView } from './canvas/CanvasView'
+import type { Canvas } from './canvas/createCanvas'
+import { CatalogPanel } from './CatalogPanel'
+import { downloadJson } from './download'
+import { createScriptStore, useScript } from './store'
+
+export function App() {
+  const store = useMemo(() => createScriptStore(newScript()), [])
+  const script = useScript(store)
+  const canvas = useRef<Canvas | null>(null)
+
+  // Everything the editor shows about the Script comes from this one call.
+  const analysis = useMemo(() => analyse(script, unoR3), [script])
+  const { animation } = analysis
+
+  const add = (type: NodeType) => {
+    const position = canvas.current?.placeForNewNode() ?? { x: 0, y: 0 }
+    store.update((s) => addNode(s, type, position))
+  }
+
+  return (
+    <div className="app">
+      <header className="toolbar">
+        <h1>Mobile Script Editor</h1>
+        <button
+          type="button"
+          className="primary"
+          disabled={!animation}
+          title={animation ? 'Download the Animation JSON' : 'Fill in every field before exporting'}
+          onClick={() => animation && downloadJson('animation.json', animation)}
+        >
+          Export Animation
+        </button>
+      </header>
+      <div className="workspace">
+        <CatalogPanel onAdd={add} />
+        <CanvasView store={store} canvasRef={canvas} />
+      </div>
+    </div>
+  )
+}

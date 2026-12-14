@@ -1,0 +1,138 @@
+import type { ReactNode } from 'react'
+import { ClassicPreset } from 'rete'
+import {
+  setField,
+  targetKey,
+  targetOptions,
+  type FieldDefinition,
+  type FieldValue,
+  type MobileSetup,
+  type Target,
+} from '../../script'
+import { useScript, type ScriptStore } from '../store'
+
+/**
+ * A field of a Node, shown on the canvas.
+ *
+ * Rete only knows that a field exists. Its value is read from, and written
+ * to, the Script in the store, so there is nothing to keep in sync.
+ */
+export class FieldControl extends ClassicPreset.Control {
+  constructor(
+    readonly store: ScriptStore,
+    readonly nodeId: string,
+    readonly field: FieldDefinition,
+  ) {
+    super()
+  }
+}
+
+export function FieldControlView({ data }: { data: ClassicPreset.Control }) {
+  return data instanceof FieldControl ? <Field control={data} /> : null
+}
+
+function Field({ control }: { control: FieldControl }) {
+  const { store, nodeId, field } = control
+  const script = useScript(store)
+  const node = script.nodes.find((n) => n.id === nodeId)
+  if (!node) return null
+
+  const value = (node.fields as Record<string, FieldValue>)[field.name] ?? null
+  const change = (next: FieldValue) => store.update((s) => setField(s, nodeId, field.name, next))
+
+  return (
+    // Keep presses inside a field from dragging the Node or zooming the canvas.
+    <label
+      className="field"
+      onPointerDown={(event) => event.stopPropagation()}
+      onDoubleClick={(event) => event.stopPropagation()}
+    >
+      <span className="field-label">{field.label}</span>
+      {renderField(field, value, change, script.mobile)}
+    </label>
+  )
+}
+
+/** One case per kind of field. A new kind of field is added here and to `FieldDefinition`. */
+function renderField(
+  field: FieldDefinition,
+  value: FieldValue,
+  change: (value: FieldValue) => void,
+  mobile: MobileSetup,
+): ReactNode {
+  switch (field.kind) {
+    case 'target':
+      return <TargetField value={isTarget(value) ? value : null} onChange={change} mobile={mobile} />
+    case 'number':
+      return (
+        <NumberField
+          value={typeof value === 'number' ? value : null}
+          onChange={change}
+          min={field.min}
+          max={field.max}
+          step={1}
+        />
+      )
+    case 'seconds':
+      return <NumberField value={typeof value === 'number' ? value : null} onChange={change} min={0} step={0.1} />
+  }
+}
+
+function isTarget(value: FieldValue): value is Target {
+  return typeof value === 'object' && value !== null
+}
+
+function TargetField(props: { value: Target | null; onChange: (value: Target | null) => void; mobile: MobileSetup }) {
+  const options = targetOptions(props.mobile)
+  const selected = props.value ? targetKey(props.value) : ''
+  const known = options.some((option) => targetKey(option.target) === selected)
+  const ofKind = (kind: Target['kind']) =>
+    options
+      .filter((option) => option.target.kind === kind)
+      .map((option) => (
+        <option key={targetKey(option.target)} value={targetKey(option.target)}>
+          {option.label}
+        </option>
+      ))
+
+  return (
+    <select
+      value={selected}
+      onChange={(event) =>
+        props.onChange(options.find((o) => targetKey(o.target) === event.target.value)?.target ?? null)
+      }
+    >
+      {!known && <option value={selected}>{selected === '' ? 'Choose…' : 'No longer in the Mobile'}</option>}
+      {ofKind('mobile')}
+      <optgroup label="Branches">{ofKind('branch')}</optgroup>
+      <optgroup label="Cocoons">{ofKind('cocoon')}</optgroup>
+    </select>
+  )
+}
+
+function NumberField(props: {
+  value: number | null
+  onChange: (value: number | null) => void
+  min: number
+  max?: number
+  step: number
+}) {
+  const parse = (text: string): number | null => {
+    if (text.trim() === '') return null
+    const number = Number(text)
+    if (!Number.isFinite(number)) return null
+    const whole = props.step >= 1 ? Math.round(number) : number
+    return Math.min(props.max ?? Infinity, Math.max(props.min, whole))
+  }
+
+  return (
+    <input
+      type="number"
+      value={props.value ?? ''}
+      min={props.min}
+      max={props.max}
+      step={props.step}
+      onChange={(event) => props.onChange(parse(event.target.value))}
+    />
+  )
+}
