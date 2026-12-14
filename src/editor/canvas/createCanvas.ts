@@ -14,12 +14,14 @@ import {
   pasteNodes,
   removeNode,
   sameWire,
+  type NodeType,
   type Position,
   type Script,
   type ScriptFragment,
   type ScriptNode,
   type Wire,
 } from '../../script'
+import type { Problem } from '../../analyser/problems'
 import type { ScriptStore } from '../store'
 import { FieldControl, FieldControlView } from './fields'
 
@@ -37,7 +39,10 @@ import { FieldControl, FieldControlView } from './fields'
  * beyond the shortcut that asks for it.
  */
 
-class CanvasNode extends ClassicPreset.Node {}
+class CanvasNode extends ClassicPreset.Node {
+  /** The type of the Script Node this was built for. */
+  scriptType?: NodeType
+}
 class CanvasConnection extends ClassicPreset.Connection<CanvasNode, CanvasNode> {}
 type Schemes = GetSchemes<CanvasNode, CanvasConnection>
 type AreaExtra = ReactArea2D<Schemes> | MinimapExtra
@@ -53,6 +58,8 @@ export interface Canvas {
   copySelection(): void
   /** Adds what was last copied to the Script as new Nodes, and selects them. */
   paste(): void
+  /** Marks the Nodes these problems belong to, and unmarks every other Node. */
+  markProblems(problems: Problem[]): void
   destroy(): void
 }
 
@@ -193,19 +200,49 @@ export function createCanvas(container: HTMLElement, store: ScriptStore): Canvas
   }
   window.addEventListener('keydown', onKeyDown)
 
+  // --- Nodes with problems are marked ----------------------------------------
+
+  let problems: Problem[] = []
+
+  /** Puts the marks on the Nodes' elements; `styles.css` draws them. An error outranks a warning. */
+  function applyMarks() {
+    for (const [nodeId, view] of area.nodeViews) {
+      const own = problems.filter((problem) => problem.nodeId === nodeId)
+      if (own.length === 0) {
+        delete view.element.dataset.problem
+        view.element.removeAttribute('title')
+        continue
+      }
+      view.element.dataset.problem = own.some((problem) => problem.severity === 'error') ? 'error' : 'warning'
+      view.element.title = own.map((problem) => problem.message).join('\n')
+    }
+  }
+
   // --- The Script becomes what is on the canvas ------------------------------
 
   async function reconcile(script: Script) {
     if (destroyed) return
     reconciling = true
     try {
+      // A Node on the canvas is stale if the Script no longer has it, or has a Node of
+      // another type under its id, as happens when the whole Script is replaced (Open, New).
+      const stale = new Set(
+        editor
+          .getNodes()
+          .filter((existing) => !script.nodes.some((n) => n.id === existing.id && n.type === existing.scriptType))
+          .map((existing) => existing.id),
+      )
       for (const existing of editor.getConnections()) {
-        if (!script.wires.some((wire) => sameWire(wire, wireOf(existing)))) {
+        if (
+          stale.has(existing.source) ||
+          stale.has(existing.target) ||
+          !script.wires.some((wire) => sameWire(wire, wireOf(existing)))
+        ) {
           await editor.removeConnection(existing.id)
         }
       }
       for (const existing of editor.getNodes()) {
-        if (!script.nodes.some((node) => node.id === existing.id)) {
+        if (stale.has(existing.id)) {
           await selector.remove({ id: existing.id, label: 'node' })
           await editor.removeNode(existing.id)
         }
@@ -232,6 +269,8 @@ export function createCanvas(container: HTMLElement, store: ScriptStore): Canvas
     requestAnimationFrame(() => {
       if (!destroyed) refreshMinimap()
     })
+    // Nodes added just now have their elements only from here on.
+    applyMarks()
   }
 
   // Rete's changes are asynchronous, so reconciles run one after another, each against the latest Script.
@@ -253,6 +292,10 @@ export function createCanvas(container: HTMLElement, store: ScriptStore): Canvas
     deleteSelection,
     copySelection,
     paste,
+    markProblems(next) {
+      problems = next
+      applyMarks()
+    },
     destroy() {
       destroyed = true
       unsubscribe()
@@ -267,6 +310,7 @@ function buildNode(node: ScriptNode, store: ScriptStore): CanvasNode {
   const definition = definitionOf(node.type)
   const canvasNode = new CanvasNode(definition.label)
   canvasNode.id = node.id
+  canvasNode.scriptType = node.type
   for (const port of definition.inputs) {
     // Several Paths may arrive at one input.
     canvasNode.addInput(port.name, new ClassicPreset.Input(flowSocket, port.label, true))

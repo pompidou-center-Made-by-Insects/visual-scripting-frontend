@@ -69,7 +69,7 @@ The layout is in the file so that a Branch Target can be resolved to its Cocoons
 
 Every Node is an object with a `type` string that says which fields it has.
 
-- **Only Nodes reachable from Start are present.** Nodes the artist left unconnected are dropped, and indexes are assigned after dropping them, so every index from `0` to `nodes.length - 1` is in use and every Node is reachable.
+- **Only Nodes reachable from Start are present.** A Node is reachable when wires lead to it from Start, directly or through other Nodes. Nodes the artist left unconnected to Start are omitted, along with the wires between them; the editor warns the artist about each, but still exports. Indexes are assigned after omitting them, so there are no gaps: every index from `0` to `nodes.length - 1` is in use, every `next` entry points at a Node that is present, and every Node in the file is reachable from `start`. A converter never sees a Node that cannot run.
 - **The order of `nodes` carries no meaning.** Today the editor places Start at index 0 and the rest breadth-first along the wires, but a converter must rely only on `start` and the indexes in `next`.
 - **Nodes that only supply values do not appear.** (None exist yet; when Value Nodes arrive they are inlined into the Nodes that use them, see ADR 2.)
 

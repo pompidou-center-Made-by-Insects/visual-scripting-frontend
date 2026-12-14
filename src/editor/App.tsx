@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { analyse } from '../analyser/analyse'
 import { unoR3 } from '../boards/profiles'
 import { addNode, newScript, type NodeType } from '../script'
@@ -6,17 +6,23 @@ import { CanvasView } from './canvas/CanvasView'
 import type { Canvas } from './canvas/createCanvas'
 import { CatalogPanel } from './CatalogPanel'
 import { downloadJson } from './download'
+import { loadAutosave, startAutosave } from './autosave'
+import { ScriptFileControls } from './ScriptFileControls'
+import { ProblemsPanel } from './ProblemsPanel'
 import { createScriptStore, useHistory, useScript } from './store'
 
 export function App() {
-  const store = useMemo(() => createScriptStore(newScript()), [])
+  // The editor opens on the Script the artist left in this browser, if there is one.
+  const store = useMemo(() => createScriptStore(loadAutosave() ?? newScript()), [])
+  useEffect(() => startAutosave(store), [store])
   const script = useScript(store)
   const { canUndo, canRedo } = useHistory(store)
   const canvas = useRef<Canvas | null>(null)
 
   // Everything the editor shows about the Script comes from this one call.
   const analysis = useMemo(() => analyse(script, unoR3), [script])
-  const { animation } = analysis
+  const { animation, problems } = analysis
+  const hasErrors = problems.some((problem) => problem.severity === 'error')
 
   const add = (type: NodeType) => {
     const position = canvas.current?.placeForNewNode() ?? { x: 0, y: 0 }
@@ -35,11 +41,18 @@ export function App() {
             Redo
           </button>
         </div>
+        <ScriptFileControls store={store} />
         <button
           type="button"
           className="primary"
           disabled={!animation}
-          title={animation ? 'Download the Animation JSON' : 'Fill in every field before exporting'}
+          title={
+            animation
+              ? 'Download the Animation JSON'
+              : hasErrors
+                ? 'Fix the errors in the problems list before exporting'
+                : 'Fill in every field before exporting'
+          }
           onClick={() => animation && downloadJson('animation.json', animation)}
         >
           Export Animation
@@ -47,7 +60,8 @@ export function App() {
       </header>
       <div className="workspace">
         <CatalogPanel onAdd={add} />
-        <CanvasView store={store} canvasRef={canvas} />
+        <CanvasView store={store} canvasRef={canvas} problems={problems} />
+        <ProblemsPanel problems={problems} />
       </div>
     </div>
   )
