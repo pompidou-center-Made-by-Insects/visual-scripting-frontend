@@ -86,10 +86,11 @@ describe('the problems list', () => {
       ])
     })
 
-    it('raise no warning once they are wired on from Start', () => {
+    it('raise no such warning once they are wired on from Start', () => {
       const connected = { ...withStrays, wires: [...withStrays.wires, wire('start', 'stray')] }
 
-      expect(problemsOf(connected)).toEqual([])
+      // Wired on, the two lights now run on parallel Paths, which has a warning of its own.
+      expect(problemsOf(connected).filter((problem) => problem.kind === 'unreachable')).toEqual([])
     })
 
     it('are left out of the Animation, which is still exported with the rest indexed without gaps', () => {

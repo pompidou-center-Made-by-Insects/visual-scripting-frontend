@@ -1,6 +1,7 @@
 import { definitionOf, optionLabel, WEIGHT_MAX, WEIGHT_MIN, type FieldDefinition } from '../script/catalog'
 import { targetExists } from '../script/mobile'
 import type { MobileSetup, Script, ScriptNode, Target } from '../script/types'
+import { collisionProblems } from './collisions'
 import { isWeight } from './encoders'
 import { flowOf } from './flow'
 import { isValueNode, rangeOf, valueNodeInto } from './values'
@@ -25,6 +26,8 @@ export type ProblemKind =
   | 'noOptions'
   /** A Wait for All that cannot be sure of one Path from every wire into it, so it could wait for ever. */
   | 'waitForAllMightNotComplete'
+  /** Two Nodes on parallel Paths that may act on the same property of the same Cocoon. A warning: the later command wins. */
+  | 'collision'
 
 /**
  * Something wrong with the Script, for the artist to read.
@@ -82,6 +85,7 @@ export function findProblems(script: Script): Problem[] {
     ...reachable.flatMap(unusableOptions),
     ...waitForAllProblems(flow),
     ...[...drawnFrom].flatMap((node) => [...emptyFields(node, script), ...unusableValueNode(node)]),
+    ...collisionProblems(flow, script.mobile),
     ...unreachable.map(notConnected),
   ]
 }
