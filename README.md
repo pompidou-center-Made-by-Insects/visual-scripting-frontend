@@ -38,7 +38,7 @@ A test states a Script as plain data and asserts on what `analyse` returns. It n
 ### Adding a Node type
 
 1. Add its fields to `NodeFields` in `src/script/types.ts`.
-2. Describe it in the catalog, `src/script/catalog.ts`: label, category, ports, fields. The canvas renders it from this.
+2. Describe it in the catalog, `src/script/catalog.ts`: label, category, ports, fields. The canvas renders it from this. A Node's outputs are read with `outputsOf(node)`, not from its definition, because a Random Choice has one output per option.
 3. Add its encoder to `src/analyser/encoders.ts` and its Animation form to `src/analyser/animation.ts`, test-first.
 4. Add its Loop Length rule to `src/analyser/loopLength.ts`, test-first: how long it is from the moment a Path begins the Node until every Path that continues from it has ended.
 5. Describe its Animation form in [`docs/animation-format.md`](docs/animation-format.md).

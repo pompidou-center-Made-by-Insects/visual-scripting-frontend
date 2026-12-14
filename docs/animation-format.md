@@ -91,7 +91,9 @@ Every Node is an object with a `type` string that says which fields it has.
 - one index: the Path continues with that Node.
 - several indexes: each begins at the same moment, as parallel Paths.
 
-There is no fork Node: an artist starts parallel Paths by wiring one output to several Nodes, and the file says so only by `next` holding several indexes. Any Node's `next` can, including Start's. The entries are in the order the artist drew the wires; the order carries no meaning, because all of them begin together.
+There is no fork Node: an artist starts parallel Paths by wiring one output to several Nodes, and the file says so only by `next` holding several indexes. Any Node's `next` can, including Start's.
+
+Every Node has exactly one `next`, except [`randomChoice`](#randomchoice), which has none of its own: each of its options has a `next` instead, of this same form. The entries are in the order the artist drew the wires; the order carries no meaning, because all of them begin together.
 
 Here a Ramp of the motors finishes, and then a Set Color, a Set Brightness and a Wait all begin at once:
 
@@ -134,6 +136,44 @@ Wait: holds its Path for a duration, changing nothing.
 | ---------- | ---------------- | ------- |
 | `duration` | integer ≥ 0, or a [range](#random-values) of them | How long to wait, in milliseconds. |
 | `next`     | array of integer | See [`next`](#next). |
+
+#### `randomChoice`
+
+Random Choice: continues down exactly one of its options, picked by weighted chance. It changes nothing and takes no time: the Nodes of the option taken begin at the moment the Random Choice runs.
+
+```json
+{ "type": "randomChoice", "options": [{ "weight": 3, "next": [4] }, { "weight": 1, "next": [5] }] }
+```
+
+| Field     | Type            | Meaning |
+| --------- | --------------- | ------- |
+| `options` | array of option | What can be taken. One or more entries; it is never empty. |
+
+Each option is an object with exactly two keys:
+
+| Field    | Type             | Meaning |
+| -------- | ---------------- | ------- |
+| `weight` | integer, 1–255   | The option's share of the chance. |
+| `next`   | array of integer | The Nodes to begin when this option is the one taken. See [`next`](#next). |
+
+- **The choice.** An option is taken with probability `weight` divided by the sum of all the options' weights. Above, the first option is taken 3 times in 4. Exactly one option is taken each time; a weight is never 0, so every option can be.
+- **It is drawn by the Mobile, afresh every time the Node runs**, like every [random value](#random-values): on every loop of the Animation, and again each time within a loop if the Node runs more than once.
+- **There is no `next` on the Node itself.** The Path continues only through the option taken. The Nodes in the other options' `next` are not begun by this run (they may still be begun by another Node that names them).
+- **An option's `next` is always an array, exactly like [`next`](#next) on every other Node**, with the same three cases:
+  - `[]`: nothing is wired to the option. If it is taken, the Path ends here.
+  - one index: the Path continues with that Node.
+  - several indexes: the artist wired the option to several Nodes. If it is taken, all of them begin at the same moment, as parallel Paths. There is no fork Node in between.
+
+  It is an array even when it holds one index, so that a converter reads one form everywhere a Node is referred to, and so that an option wired to nothing needs no special value.
+- Two options may name the same index, and an option may name a Node that other Nodes also lead to.
+- The sum of the weights can be more than 255: the editor does not limit how many options there are. Weights are not normalised; `[{ "weight": 2, … }, { "weight": 2, … }]` and two weights of `1` mean the same.
+- The order of `options` is the order the artist sees them in. It carries no meaning.
+
+An option wired to several Nodes, and one wired to nothing. Three times in ten, Nodes 2 and 3 begin together; otherwise the Path ends:
+
+```json
+{ "type": "randomChoice", "options": [{ "weight": 3, "next": [2, 3] }, { "weight": 7, "next": [] }] }
+```
 
 #### The Set and Ramp Nodes
 
@@ -219,7 +259,7 @@ The Animation is a program the Mobile interprets, and its random values are draw
 
 In the editor a random value comes from a Value Node, a Random Number or a Random Color, which the artist wires into a field of another Node. **Value Nodes are not in the file.** Each is inlined into every field it feeds: the field holds the range or the list of Colors itself, in place of the single value it would otherwise hold. One Value Node wired into three Nodes becomes three separate copies, and each of those Nodes draws its own value: nothing is shared between Nodes, and the Mobile keeps no random state between them (ADR 2).
 
-Three kinds of field can be random: a level, a duration and a Color.
+Three kinds of field can be random: a level, a duration and a Color. (Which Path is taken can be random too, but that is a Node, not a value: see [`randomChoice`](#randomchoice).)
 
 ### Ranges
 
