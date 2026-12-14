@@ -2,7 +2,7 @@ import { definitionOf, optionLabel, WEIGHT_MAX, WEIGHT_MIN, type FieldDefinition
 import { targetExists } from '../script/mobile'
 import type { MobileSetup, Script, ScriptNode, Target } from '../script/types'
 import { isWeight } from './encoders'
-import { reachableFrom } from './exportAnimation'
+import { reachableFrom } from './flow'
 import { isValueNode, rangeOf, valueNodeInto } from './values'
 
 /** Which rule a problem comes from. One entry per rule of the language. */

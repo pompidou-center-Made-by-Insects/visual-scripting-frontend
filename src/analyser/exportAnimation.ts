@@ -2,6 +2,7 @@ import type { MobileSetup, NodeType, Script, ScriptNode, Target } from '../scrip
 import type { Animation, AnimationNode, AnimationTarget } from './animation'
 import { definitionOf } from '../script/catalog'
 import { encoders, type EncodeContext, type Encoder } from './encoders'
+import { flowOf } from './flow'
 import { valueNodeInto } from './values'
 
 /**
@@ -16,17 +17,19 @@ export function exportAnimation(script: Script): Animation | null {
   const start = starts[0]
   if (!start || starts.length > 1) return null
 
-  const ordered = reachableFrom(start, script)
+  const flow = flowOf(script, start)
+  const ordered = flow.nodes
   const indexOf = new Map(ordered.map((node, index) => [node.id, index]))
 
   const nodes: AnimationNode[] = []
   for (const node of ordered) {
     const context: EncodeContext = {
       next: (output) =>
-        script.wires
-          .filter((wire) => wire.from.nodeId === node.id && wire.from.output === output)
-          .map((wire) => indexOf.get(wire.to.nodeId))
+        flow
+          .wiresFrom(node, output)
+          .map((wire) => indexOf.get(wire.to.id))
           .filter((index) => index !== undefined),
+      arrivals: () => flow.wiresInto(node).length,
       target: (target) => encodeTarget(target, script.mobile),
       valueNode: (fieldName) => {
         const field = definitionOf(node.type).fields.find((f) => f.name === fieldName)
@@ -49,23 +52,6 @@ export function exportAnimation(script: Script): Animation | null {
 function encode<T extends NodeType>(node: ScriptNode & { type: T }, context: EncodeContext) {
   const encoder = encoders[node.type] as unknown as Encoder<T>
   return encoder(node as never, context)
-}
-
-/** Start first, then every Node a wire leads to, breadth-first in wire order. */
-export function reachableFrom(start: ScriptNode, script: Script): ScriptNode[] {
-  const byId = new Map(script.nodes.map((node) => [node.id, node]))
-  const ordered = [start]
-  const seen = new Set([start.id])
-  for (const node of ordered) {
-    for (const wire of script.wires) {
-      if (wire.from.nodeId !== node.id || seen.has(wire.to.nodeId)) continue
-      const next = byId.get(wire.to.nodeId)
-      if (!next) continue
-      seen.add(next.id)
-      ordered.push(next)
-    }
-  }
-  return ordered
 }
 
 function encodeMobile(mobile: MobileSetup): Animation['mobile'] {
