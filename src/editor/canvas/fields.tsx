@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { ClassicPreset } from 'rete'
 import {
+  definitionOf,
   easingLabels,
   setField,
   targetKey,
@@ -12,6 +13,7 @@ import {
   type MobileSetup,
   type Target,
 } from '../../script'
+import { valueNodeInto } from '../../analyser/values'
 import { useScript, type ScriptStore } from '../store'
 
 /**
@@ -42,18 +44,31 @@ function Field({ control }: { control: FieldControl }) {
 
   const value = (node.fields as Record<string, FieldValue>)[field.name] ?? null
   const change = (next: FieldValue) => store.update((s) => setField(s, nodeId, field.name, next))
+  // A Value Node wired into the field takes the place of the typed value, which is kept for when the wire goes.
+  const source = valueNodeInto(script, node, field)
+  // A palette holds several inputs, which a single <label> cannot label.
+  const Wrapper = field.kind === 'palette' ? 'div' : 'label'
 
   return (
     // Keep presses inside a field from dragging the Node or zooming the canvas.
-    <label
+    <Wrapper
       className="field"
       onPointerDown={(event) => event.stopPropagation()}
       onDoubleClick={(event) => event.stopPropagation()}
     >
       <span className="field-label">{field.label}</span>
-      {renderField(field, value, change, script.mobile)}
-    </label>
+      {source ? (
+        <span className="field-wired">from {definitionOf(source.type).label}</span>
+      ) : (
+        renderField(field, value, change, script.mobile)
+      )}
+    </Wrapper>
   )
+}
+
+/** The socket of a data wire: a square, where a control-flow socket is round. */
+export function ValueSocketView({ data }: { data: ClassicPreset.Socket }) {
+  return <div className={`value-socket ${data.name}`} title={data.name === 'color' ? 'Color' : 'Number'} />
 }
 
 /** One case per kind of field. A new kind of field is added here and to `FieldDefinition`. */
@@ -82,6 +97,12 @@ function renderField(
       return <ColorField value={isColor(value) ? value : null} onChange={change} />
     case 'easing':
       return <EasingField value={typeof value === 'string' ? value : 'linear'} onChange={change} />
+    case 'toggle':
+      return <input type="checkbox" checked={value === true} onChange={(event) => change(event.target.checked)} />
+    case 'bound':
+      return <NumberField value={typeof value === 'number' ? value : null} onChange={change} step="any" />
+    case 'palette':
+      return <PaletteField value={Array.isArray(value) ? value : []} onChange={change} />
   }
 }
 
@@ -124,16 +145,17 @@ function TargetField(props: { value: Target | null; onChange: (value: Target | n
 function NumberField(props: {
   value: number | null
   onChange: (value: number | null) => void
-  min: number
+  min?: number
   max?: number
-  step: number
+  /** `1` keeps to whole numbers. */
+  step: number | 'any'
 }) {
   const parse = (text: string): number | null => {
     if (text.trim() === '') return null
     const number = Number(text)
     if (!Number.isFinite(number)) return null
-    const whole = props.step >= 1 ? Math.round(number) : number
-    return Math.min(props.max ?? Infinity, Math.max(props.min, whole))
+    const whole = typeof props.step === 'number' && props.step >= 1 ? Math.round(number) : number
+    return Math.min(props.max ?? Infinity, Math.max(props.min ?? -Infinity, whole))
   }
 
   return (
@@ -159,6 +181,37 @@ function ColorField(props: { value: Color | null; onChange: (value: Color) => vo
   })
 
   return <input type="color" value={hex} onChange={(event) => props.onChange(parse(event.target.value))} />
+}
+
+/** The swatches of a Random Color: each can be changed or removed, and one more added. */
+function PaletteField(props: { value: Color[]; onChange: (value: Color[]) => void }) {
+  const palette = props.value
+  return (
+    <span className="palette">
+      {palette.map((swatch, index) => (
+        <span className="swatch" key={index}>
+          <ColorField
+            value={swatch}
+            onChange={(next) => props.onChange(palette.map((old, i) => (i === index ? next : old)))}
+          />
+          <button
+            type="button"
+            title="Remove this swatch"
+            onClick={() => props.onChange(palette.filter((_, i) => i !== index))}
+          >
+            ×
+          </button>
+        </span>
+      ))}
+      <button
+        type="button"
+        title="Add a swatch"
+        onClick={() => props.onChange([...palette, palette[palette.length - 1] ?? { r: 255, g: 255, b: 255 }])}
+      >
+        +
+      </button>
+    </span>
+  )
 }
 
 function EasingField(props: { value: Easing; onChange: (value: Easing) => void }) {
