@@ -63,6 +63,14 @@ The version goes up when a file could be misread by a converter written for the 
 
 The layout is in the file so that a Branch Target can be resolved to its Cocoons. The example above is this piece: Branch 0 holds Cocoons 0–2, Branch 1 holds Cocoons 3–4.
 
+The layout is whatever the artist set in the editor's Mobile Setup, so a converter must read it from the file and not assume this piece's:
+
+- `cocoons` may be any whole number from 0 up, and `branches` may have any number of entries, including none.
+- A Branch may hold no Cocoons (`[]`). A Target naming it acts on nothing.
+- A Cocoon is listed in at most one Branch when the layout is set in the editor, and may be in none. It is still part of the whole Mobile and can be a Target on its own.
+- Every number in `branches` is a valid Cocoon number, less than `cocoons`. Within a Branch they are in ascending order when the layout is set in the editor; the order carries no meaning.
+- Every Target in `nodes` names a Cocoon or Branch that is in the layout. The editor does not export while a Node's Target has been removed.
+
 ## Nodes
 
 `nodes` is a flat array. A Node is referred to by its position in the array, and nowhere else: there are no ids. Every reference to a Node, in `start` and in every `next`, is such an index.
