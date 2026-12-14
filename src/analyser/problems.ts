@@ -1,5 +1,6 @@
 import { definitionOf, type FieldDefinition } from '../script/catalog'
-import type { Script, ScriptNode } from '../script/types'
+import { targetExists } from '../script/mobile'
+import type { MobileSetup, Script, ScriptNode, Target } from '../script/types'
 import { reachableFrom } from './exportAnimation'
 import { isValueNode, rangeOf, valueNodeInto } from './values'
 
@@ -8,6 +9,7 @@ export type ProblemKind =
   | 'noStart'
   | 'severalStarts'
   | 'emptyField'
+  | 'missingTarget'
   | 'unreachable'
   /** A typed value beyond what its field accepts. */
   | 'valueOutOfRange'
@@ -69,6 +71,7 @@ export function findProblems(script: Script): Problem[] {
   }
   return [
     ...reachable.flatMap((node) => [...emptyFields(node, script), ...valuesOutOfRange(node, script)]),
+    ...reachable.flatMap((node) => missingTargets(node, script.mobile)),
     ...[...drawnFrom].flatMap((node) => [...emptyFields(node, script), ...unusableValueNode(node)]),
     ...unreachable.map(notConnected),
   ]
@@ -98,6 +101,23 @@ function emptyFields(node: ScriptNode, script: Script): Problem[] {
       severity: 'error',
       kind: 'emptyField',
       message: `${definition.label}: "${field.label}" is empty.`,
+      nodeId: node.id,
+    }))
+}
+
+/** A Target must be in the Mobile Setup: one error for each Target field whose Cocoon or Branch has been removed. */
+function missingTargets(node: ScriptNode, mobile: MobileSetup): Problem[] {
+  const definition = definitionOf(node.type)
+  const fields = node.fields as Record<string, unknown>
+  return definition.fields
+    .filter((field) => {
+      const target = fields[field.name] as Target | null | undefined
+      return field.kind === 'target' && target != null && !targetExists(mobile, target)
+    })
+    .map(() => ({
+      severity: 'error',
+      kind: 'missingTarget',
+      message: `${definition.label}: Target no longer exists. Pick another Target.`,
       nodeId: node.id,
     }))
 }

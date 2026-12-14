@@ -43,7 +43,9 @@ function Field({ control }: { control: FieldControl }) {
   if (!node) return null
 
   const value = (node.fields as Record<string, FieldValue>)[field.name] ?? null
-  const change = (next: FieldValue) => store.update((s) => setField(s, nodeId, field.name, next))
+  // Keystrokes in one field undo together, not one character at a time.
+  const change = (next: FieldValue) =>
+    store.update((s) => setField(s, nodeId, field.name, next), `field:${nodeId}:${field.name}`)
   // A Value Node wired into the field takes the place of the typed value, which is kept for when the wire goes.
   const source = valueNodeInto(script, node, field)
   // A palette holds several inputs, which a single <label> cannot label.
