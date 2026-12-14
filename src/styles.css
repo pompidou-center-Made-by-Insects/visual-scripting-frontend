@@ -516,3 +516,45 @@ button.primary {
   line-height: 1.4;
   color: #6b7280;
 }
+
+/* Board budget: estimated flash use and the most Paths at once, each against the board's limit. */
+.board-budget {
+  flex: none;
+  padding: 12px;
+  border-bottom: 1px solid #d9dce3;
+}
+
+.board-budget h2 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+
+.board-budget dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+  margin: 0;
+  font-size: 12px;
+}
+
+.board-budget dt {
+  color: #4b5563;
+}
+
+.board-budget dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.board-budget .hint {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #6b7280;
+}
+
+.board-budget dd.over {
+  color: #b91c1c;
+  font-weight: 600;
+}

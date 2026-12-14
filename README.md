@@ -29,8 +29,8 @@ npm run build      # typecheck, then a static site in dist/
 | Folder          | What it holds |
 | --------------- | ------------- |
 | `src/script/`   | The **Script model**: a Script as plain data (Nodes, wires, Mobile Setup), the Node catalog, and the operations that edit a Script. No dependency on Rete, React or the browser. |
-| `src/analyser/` | The **Analyser**: `analyse(script, board)`, one pure function from a Script and a board profile to everything the editor knows about it (for now, the Animation JSON, the problems list and the Loop Length). Every rule of the language lives here, and it is the only module with automated tests. |
-| `src/boards/`   | **Board profiles**: the known boards. |
+| `src/analyser/` | The **Analyser**: `analyse(script, board)`, one pure function from a Script and a board profile to everything the editor knows about it (the Animation JSON, the problems list, the Loop Length and the board budget). Every rule of the language lives here, and it is the only module with automated tests. |
+| `src/boards/`   | **Board profiles**: the known boards and their limits, which the board budget is measured against. Moving to another board is a new profile here. |
 | `src/editor/`   | The React app. `canvas/` is a thin Rete v2 layer that shows the Script and turns what the artist does into Script model operations. `MobileSetupPanel.tsx` edits the Mobile Setup through the operations in `src/script/mobile.ts`. |
 
 A test states a Script as plain data and asserts on what `analyse` returns. It never involves Rete or a browser. See `src/analyser/export.test.ts` for the pattern.
@@ -63,6 +63,15 @@ A Value Node (Random Number, Random Color) is a catalog entry with `supplies` se
 ### Loop Length
 
 The Loop Length is calculated from the graph, with no simulation (ADR 3), in `src/analyser/loopLength.ts`. It is in milliseconds, like the Animation's durations; the panel shows seconds. Each Node type has one rule in `loopLengthRules`, which answers for that Node and everything after it by asking the calculation for `ctx.after(output)` (parallel Paths already taken as the longest) and combining lengths with `inSequence`, `longestOf` and `oneOf` (a Random Choice's options). A rule reads a field that a Random Number may feed through the context, never from the Node: `ctx.duration(field)` for seconds, `ctx.number(field)` for a whole number such as a Repeat count. Shortest, longest and typical are worked out side by side, so a rule states each of the three. The Loop Length is `null` while it cannot be known: there is not exactly one Start, a duration, count or weight on the way from Start is empty or invalid, or a Wait for All might never complete. A Wait for All needs no arithmetic of its own: each Path into it already counts what follows it, and parallel Paths take the longest, which is the latest arrival plus what follows.
+
+### Board budget
+
+The board budget (`src/analyser/boardBudget.ts`) says whether the Script fits on the board: two figures, each beside its limit from the board profile (`src/boards/profiles.ts`). Going over either is an error, so it blocks export. Only Nodes wired on from Start count. There is no budget while there is not exactly one Start.
+
+- **Estimated flash use** is the number of exported Nodes times the profile's `flashBytesPerNode`, against `animationFlashBytes`. It is an estimate because the real byte layout belongs to the firmware repo (ADR 2).
+- **The most Paths at once** is worked out from the flow in `src/analyser/pathCount.ts`, against `maxPaths`. Wires begun together add up, a Random Choice counts its busiest option, a Repeat counts the busier of Body and Done, and what follows a Wait for All is counted beside only the Paths that were never on their way to it. It takes no account of how long anything lasts, so it may say more than can really happen, never fewer. A Node type that begins its exits in a new way needs a case there.
+
+The Uno R3's three limits are conservative choices explained in the profile, not measurements; the firmware developer should confirm them.
 
 ## Script files and autosave
 

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { analyse } from '../analyser/analyse'
 import { unoR3 } from '../boards/profiles'
 import { addNode, newScript, type NodeType } from '../script'
+import { BoardBudgetPanel } from './BoardBudgetPanel'
 import { CanvasView } from './canvas/CanvasView'
 import type { Canvas } from './canvas/createCanvas'
 import { CatalogPanel } from './CatalogPanel'
@@ -23,7 +24,7 @@ export function App() {
 
   // Everything the editor shows about the Script comes from this one call.
   const analysis = useMemo(() => analyse(script, unoR3), [script])
-  const { animation, problems, loopLength } = analysis
+  const { animation, problems, loopLength, boardBudget } = analysis
   const hasErrors = problems.some((problem) => problem.severity === 'error')
 
   const add = (type: NodeType) => {
@@ -66,6 +67,7 @@ export function App() {
         <div className="sidebar">
           <MobileSetupPanel store={store} />
           <LoopLengthPanel loopLength={loopLength} />
+          <BoardBudgetPanel board={unoR3} boardBudget={boardBudget} />
           <ProblemsPanel problems={problems} />
         </div>
       </div>
