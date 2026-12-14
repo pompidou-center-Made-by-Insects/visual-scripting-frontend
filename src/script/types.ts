@@ -106,6 +106,8 @@ export interface NodeFields {
     /** How many passes of Body, a whole number. A Random Number wired into the field takes its place. */
     count: number | null
   }
+  /** Continues only once every wire into it has delivered a Path. It has nothing to fill in. */
+  waitForAll: Record<string, never>
   /** A Value Node: a number drawn between `min` and `max`, both included, by each Node it is wired into. */
   randomNumber: {
     min: number | null

@@ -170,6 +170,17 @@ export const catalog: { [T in NodeType]: NodeDefinition<T> } = {
     defaults: { count: 2 },
     userManaged: true,
   },
+  waitForAll: {
+    type: 'waitForAll',
+    label: 'Wait for All',
+    category: 'flow',
+    // The one input takes several wires: the Node waits for a Path from each.
+    inputs: [{ name: IN }],
+    outputs: [{ name: NEXT }],
+    fields: [],
+    defaults: {},
+    userManaged: true,
+  },
   setWhiteLevel: {
     type: 'setWhiteLevel',
     label: 'Set White Level',

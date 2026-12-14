@@ -17,6 +17,8 @@ export interface EncodeContext {
   next(output: string): number[]
   /** A Target in Animation numbering, or `null` if it is not in the Mobile Setup. */
   target(target: Target): AnimationTarget | null
+  /** How many wires bring a Path to this Node: the number of times its index is referred to in the Animation. */
+  arrivals(): number
   /** The Value Node wired into the named field of this Node, or `null` if the field holds a typed value. */
   valueNode(field: string): ScriptNode | null
 }
@@ -55,6 +57,8 @@ export const encoders: { [T in NodeType]: Encoder<T> } = {
     if (count === null) return null
     return { type: 'repeat', count, body: ctx.next(BODY), done: ctx.next(DONE) }
   },
+
+  waitForAll: (_node, ctx) => ({ type: 'waitForAll', arrivals: ctx.arrivals(), next: ctx.next(NEXT) }),
 
   setMotorSpeed: set('setMotor', level),
   rampMotorSpeed: ramp('rampMotor', level),

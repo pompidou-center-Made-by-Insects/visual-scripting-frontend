@@ -69,11 +69,23 @@ export interface AnimationRepeat {
   done: number[]
 }
 
+/**
+ * A Wait for All: every Path that begins it ends there, and once `arrivals`
+ * of them have, it begins the Nodes in `next`.
+ */
+export interface AnimationWaitForAll {
+  type: 'waitForAll'
+  /** How many Paths to wait for: one for each reference to this Node in the file. */
+  arrivals: number
+  next: number[]
+}
+
 export type AnimationNode =
   | { type: 'start'; next: number[] }
   | { type: 'wait'; duration: AnimationNumber; next: number[] }
   | { type: 'randomChoice'; options: AnimationOption[] }
   | AnimationRepeat
+  | AnimationWaitForAll
   | AnimationSet<'setMotor' | 'setWhite' | 'setBrightness', AnimationNumber>
   | AnimationRamp<'rampMotor' | 'rampWhite' | 'rampBrightness', AnimationNumber>
   | AnimationSet<'setColor', AnimationColorValue>

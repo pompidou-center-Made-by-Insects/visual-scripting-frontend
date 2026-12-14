@@ -132,6 +132,11 @@ export const loopLengthRules: { [T in NodeType]: LoopLengthRule<T> } = {
       ),
     ),
 
+  // Continues at the time of the latest of its incoming Paths. Each of those Paths is as long as its
+  // own Nodes plus what follows here, and they are parallel, so the longest of them is already the
+  // latest arrival plus what follows: the rule itself only has to answer for what follows.
+  waitForAll: instant,
+
   setMotorSpeed: instant,
   rampMotorSpeed: timed,
   setWhiteLevel: instant,

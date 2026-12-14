@@ -26,6 +26,7 @@ export function analyse(script: Script, _board: BoardProfile): Analysis {
   return {
     animation: blocked ? null : exportAnimation(script),
     problems,
-    loopLength: loopLengthOf(script),
+    // A pass that may never end has no length.
+    loopLength: problems.some((problem) => problem.kind === 'waitForAllMightNotComplete') ? null : loopLengthOf(script),
   }
 }
