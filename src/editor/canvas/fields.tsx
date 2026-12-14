@@ -1,9 +1,12 @@
 import type { ReactNode } from 'react'
 import { ClassicPreset } from 'rete'
 import {
+  easingLabels,
   setField,
   targetKey,
   targetOptions,
+  type Color,
+  type Easing,
   type FieldDefinition,
   type FieldValue,
   type MobileSetup,
@@ -75,11 +78,19 @@ function renderField(
       )
     case 'seconds':
       return <NumberField value={typeof value === 'number' ? value : null} onChange={change} min={0} step={0.1} />
+    case 'color':
+      return <ColorField value={isColor(value) ? value : null} onChange={change} />
+    case 'easing':
+      return <EasingField value={typeof value === 'string' ? value : 'linear'} onChange={change} />
   }
 }
 
 function isTarget(value: FieldValue): value is Target {
-  return typeof value === 'object' && value !== null
+  return typeof value === 'object' && value !== null && 'kind' in value
+}
+
+function isColor(value: FieldValue): value is Color {
+  return typeof value === 'object' && value !== null && 'r' in value
 }
 
 function TargetField(props: { value: Target | null; onChange: (value: Target | null) => void; mobile: MobileSetup }) {
@@ -134,5 +145,30 @@ function NumberField(props: {
       step={props.step}
       onChange={(event) => props.onChange(parse(event.target.value))}
     />
+  )
+}
+
+/** The browser's colour picker, which speaks `#rrggbb`. */
+function ColorField(props: { value: Color | null; onChange: (value: Color) => void }) {
+  const { r, g, b } = props.value ?? { r: 0, g: 0, b: 0 }
+  const hex = '#' + [r, g, b].map((channel) => channel.toString(16).padStart(2, '0')).join('')
+  const parse = (text: string): Color => ({
+    r: parseInt(text.slice(1, 3), 16),
+    g: parseInt(text.slice(3, 5), 16),
+    b: parseInt(text.slice(5, 7), 16),
+  })
+
+  return <input type="color" value={hex} onChange={(event) => props.onChange(parse(event.target.value))} />
+}
+
+function EasingField(props: { value: Easing; onChange: (value: Easing) => void }) {
+  return (
+    <select value={props.value} onChange={(event) => props.onChange(event.target.value as Easing)}>
+      {(Object.keys(easingLabels) as Easing[]).map((easing) => (
+        <option key={easing} value={easing}>
+          {easingLabels[easing]}
+        </option>
+      ))}
+    </select>
   )
 }

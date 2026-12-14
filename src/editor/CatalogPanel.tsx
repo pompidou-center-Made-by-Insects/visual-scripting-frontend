@@ -7,7 +7,6 @@ export function CatalogPanel(props: { onAdd: (type: NodeType) => void }) {
       <h2>Nodes</h2>
       {catalogByCategory().map(({ category, definitions }) => {
         const addable = definitions.filter((definition) => definition.userManaged)
-        if (addable.length === 0) return null
         return (
           <section key={category}>
             <h3>{categoryLabels[category]}</h3>
@@ -16,6 +15,7 @@ export function CatalogPanel(props: { onAdd: (type: NodeType) => void }) {
                 {definition.label}
               </button>
             ))}
+            {addable.length === 0 && <p className="empty">Nothing here yet</p>}
           </section>
         )
       })}
