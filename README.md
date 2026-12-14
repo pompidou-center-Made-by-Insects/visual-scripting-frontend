@@ -21,7 +21,7 @@ npm run build      # typecheck, then a static site in dist/
 | Folder          | What it holds |
 | --------------- | ------------- |
 | `src/script/`   | The **Script model**: a Script as plain data (Nodes, wires, Mobile Setup), the Node catalog, and the operations that edit a Script. No dependency on Rete, React or the browser. |
-| `src/analyser/` | The **Analyser**: `analyse(script, board)`, one pure function from a Script and a board profile to everything the editor knows about it (for now, the Animation JSON). Every rule of the language lives here, and it is the only module with automated tests. |
+| `src/analyser/` | The **Analyser**: `analyse(script, board)`, one pure function from a Script and a board profile to everything the editor knows about it (for now, the Animation JSON and the problems list). Every rule of the language lives here, and it is the only module with automated tests. |
 | `src/boards/`   | **Board profiles**: the known boards. |
 | `src/editor/`   | The React app. `canvas/` is a thin Rete v2 layer that shows the Script and turns what the artist does into Script model operations. |
 

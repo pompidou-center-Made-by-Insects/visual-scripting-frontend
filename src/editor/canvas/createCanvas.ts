@@ -16,6 +16,7 @@ import {
   type ScriptNode,
   type Wire,
 } from '../../script'
+import type { Problem } from '../../analyser/problems'
 import type { ScriptStore } from '../store'
 import { FieldControl, FieldControlView } from './fields'
 
@@ -42,6 +43,8 @@ export interface Canvas {
   placeForNewNode(): Position
   /** Removes the selected Nodes from the Script (Start stays). */
   deleteSelection(): void
+  /** Marks the Nodes these problems belong to, and unmarks every other Node. */
+  markProblems(problems: Problem[]): void
   destroy(): void
 }
 
@@ -123,6 +126,24 @@ export function createCanvas(container: HTMLElement, store: ScriptStore): Canvas
   }
   window.addEventListener('keydown', onKeyDown)
 
+  // --- Nodes with problems are marked ----------------------------------------
+
+  let problems: Problem[] = []
+
+  /** Puts the marks on the Nodes' elements; `styles.css` draws them. An error outranks a warning. */
+  function applyMarks() {
+    for (const [nodeId, view] of area.nodeViews) {
+      const own = problems.filter((problem) => problem.nodeId === nodeId)
+      if (own.length === 0) {
+        delete view.element.dataset.problem
+        view.element.removeAttribute('title')
+        continue
+      }
+      view.element.dataset.problem = own.some((problem) => problem.severity === 'error') ? 'error' : 'warning'
+      view.element.title = own.map((problem) => problem.message).join('\n')
+    }
+  }
+
   // --- The Script becomes what is on the canvas ------------------------------
 
   async function reconcile(script: Script) {
@@ -158,6 +179,8 @@ export function createCanvas(container: HTMLElement, store: ScriptStore): Canvas
     } finally {
       reconciling = false
     }
+    // Nodes added just now have their elements only from here on.
+    applyMarks()
   }
 
   // Rete's changes are asynchronous, so reconciles run one after another, each against the latest Script.
@@ -177,6 +200,10 @@ export function createCanvas(container: HTMLElement, store: ScriptStore): Canvas
       return { x: Math.round(centre.x - 90 + step), y: Math.round(centre.y - 60 + step) }
     },
     deleteSelection,
+    markProblems(next) {
+      problems = next
+      applyMarks()
+    },
     destroy() {
       destroyed = true
       unsubscribe()
