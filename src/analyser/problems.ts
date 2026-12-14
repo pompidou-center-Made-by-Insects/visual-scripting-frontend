@@ -2,8 +2,9 @@ import { definitionOf, optionLabel, WEIGHT_MAX, WEIGHT_MIN, type FieldDefinition
 import { targetExists } from '../script/mobile'
 import type { MobileSetup, Script, ScriptNode, Target } from '../script/types'
 import { isWeight } from './encoders'
-import { reachableFrom } from './flow'
+import { flowOf } from './flow'
 import { isValueNode, rangeOf, valueNodeInto } from './values'
+import { waitForAllProblems } from './waitForAll'
 
 /** Which rule a problem comes from. One entry per rule of the language. */
 export type ProblemKind =
@@ -22,6 +23,8 @@ export type ProblemKind =
   | 'rangeDoesNotFit'
   /** A Random Choice with no options. */
   | 'noOptions'
+  /** A Wait for All that cannot be sure of one Path from every wire into it, so it could wait for ever. */
+  | 'waitForAllMightNotComplete'
 
 /**
  * Something wrong with the Script, for the artist to read.
@@ -59,7 +62,8 @@ export function findProblems(script: Script): Problem[] {
     }))
   }
   // Only the Nodes wired on from Start are exported, so only they must be complete.
-  const reachable = reachableFrom(starts[0]!, script)
+  const flow = flowOf(script, starts[0]!)
+  const reachable = flow.nodes
   const reached = new Set(reachable.map((node) => node.id))
   // A Value Node is never wired on from Start. It is exported, inlined, when a Node that is draws from it.
   const unreachable = script.nodes.filter((node) => !reached.has(node.id) && !isValueNode(node))
@@ -76,6 +80,7 @@ export function findProblems(script: Script): Problem[] {
     ...reachable.flatMap((node) => [...emptyFields(node, script), ...valuesOutOfRange(node, script)]),
     ...reachable.flatMap((node) => missingTargets(node, script.mobile)),
     ...reachable.flatMap(unusableOptions),
+    ...waitForAllProblems(flow),
     ...[...drawnFrom].flatMap((node) => [...emptyFields(node, script), ...unusableValueNode(node)]),
     ...unreachable.map(notConnected),
   ]

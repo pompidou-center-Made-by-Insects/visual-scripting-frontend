@@ -75,7 +75,7 @@ The layout is whatever the artist set in the editor's Mobile Setup, so a convert
 
 ## Nodes
 
-`nodes` is a flat array. A Node is referred to by its position in the array, and nowhere else: there are no ids. Every reference to a Node, in `start`, in every `next` and in the `body` and `done` of a [`repeat`](#repeat), is such an index.
+`nodes` is a flat array. A Node is referred to by its position in the array, and nowhere else: there are no ids. Every reference to a Node, in `start`, in every `next` and in the `body` and `done` of a [`repeat`](#repeat), is such an index. A [`waitForAll`](#waitforall) says how many such references there are to it.
 
 Every Node is an object with a `type` string that says which fields it has.
 
@@ -85,7 +85,7 @@ Every Node is an object with a `type` string that says which fields it has.
 
 ### `next`
 
-`next` is an array of Node indexes: the Nodes to begin when this Node finishes. Every Node has one except two. [`repeat`](#repeat) has `body` and `done` in its place, and [`randomChoice`](#randomchoice) has a `next` on each of its options instead of one of its own. All of these are arrays of the same kind and read the same way.
+`next` is an array of Node indexes: the Nodes to begin when this Node finishes (for a [`waitForAll`](#waitforall), when the last Path it waits for arrives). Every Node has one except two. [`repeat`](#repeat) has `body` and `done` in its place, and [`randomChoice`](#randomchoice) has a `next` on each of its options instead of one of its own. All of these are arrays of the same kind and read the same way.
 
 - `[]`: the Path ends here.
 - one index: the Path continues with that Node.
@@ -99,7 +99,7 @@ Here a Ramp of the motors finishes, and then a Set Color, a Set Brightness and a
 { "type": "rampMotor", "target": { "mobile": true }, "value": 120, "duration": 3000, "easing": "easeIn", "next": [2, 3, 4] }
 ```
 
-Paths may also meet again: two Nodes can name the same index in their `next`. The Node at that index is in the array once.
+Paths may also meet again: two Nodes can name the same index in their `next`. The Node at that index is in the array once. It runs once for every Path that begins it, each run on its own; only a [`waitForAll`](#waitforall) makes several Paths into one.
 
 The wires never form a cycle: following `next`, `body` and `done` from any Node never leads back to it. The only repetition inside one loop of the Animation is a [`repeat`](#repeat).
 
@@ -205,6 +205,48 @@ So with `"count": 3` the Nodes in `body` are begun three times, one pass after a
 - A `repeat` may be among the Nodes reached from the `body` of another. The inner one runs all its passes, and its `done` Paths, within each pass of the outer one: the Paths started from an inner `done` are still Paths started from the outer `body`.
 - Nothing is reset between passes. Every property carries over from one pass to the next, as it does from one loop of the Animation to the next.
 - The file does not mark which Nodes belong to a Body. They are the Nodes the Paths begun from `body` run through, and nothing stops a Node from also being pointed at from elsewhere; what counts towards a pass is the Paths begun from `body`, not the Nodes.
+
+#### `waitForAll`
+
+Wait for All: lets something happen only once several parallel Paths have finished. Every Path that begins it ends there; when enough have, it begins its `next`.
+
+```json
+{ "type": "waitForAll", "arrivals": 2, "next": [6] }
+```
+
+| Field      | Type             | Meaning |
+| ---------- | ---------------- | ------- |
+| `arrivals` | integer ≥ 1      | How many Paths to wait for. |
+| `next`     | array of integer | The Nodes to begin once the last of them has arrived. See [`next`](#next); `[]` ends the Path here. |
+
+There is no list of the Nodes it waits for. A `waitForAll` is referred to like any other Node, by its index in the `next`, `body`, `done` or option `next` of the Nodes that lead to it, and **`arrivals` is the number of those references in the file**: one for each wire the artist drew into it. Here Node 0 starts two Paths, and Node 3 continues to Node 4 once both have arrived, 3 seconds in:
+
+```json
+"nodes": [
+  { "type": "start", "next": [1, 2] },
+  { "type": "wait", "duration": 1000, "next": [3] },
+  { "type": "wait", "duration": 3000, "next": [3] },
+  { "type": "waitForAll", "arrivals": 2, "next": [4] },
+  { "type": "setWhite", "target": { "mobile": true }, "value": 255, "next": [] }
+]
+```
+
+What the Mobile does when a Path begins a `waitForAll`:
+
+1. That Path ends. The Mobile counts it as one arrival at this Node.
+2. If fewer than `arrivals` Paths have arrived, nothing more happens.
+3. Otherwise the count goes back to 0 and every Node in `next` begins, at that moment, as with any other [`next`](#next). So it continues at the time of the latest arrival.
+
+A counter per `waitForAll` is all the Mobile needs: it does not have to know which reference a Path came by. The editor guarantees what makes a bare count safe, and refuses to export a Script that breaks any of it:
+
+- **It always completes.** From one start of the Animation to its restart, either a Path arrives by every reference exactly once, or none arrives by any. A [`randomChoice`](#randomchoice) never leaves it with some arrivals and not the rest, and no reference brings two Paths. The count is therefore 0 whenever the Animation restarts and never needs resetting.
+- **Inside a `repeat` it completes within every pass.** If any Path begun from a `body` can reach a `waitForAll`, every arrival at it comes from within that `body`, and the same holds for each pass on its own: all of them arrive, or none. A Path that has arrived has ended, as far as the end of the pass is concerned; the Paths begun from the `waitForAll`'s `next` belong to the pass like any others. A pass therefore never ends with a `waitForAll` part-way through its count, and the count is 0 at the start of each pass.
+- **It is never in use twice at once.** Two sets of Paths never head for the same `waitForAll` at the same time.
+
+- `arrivals` may be 1: one wire in. It then continues at once, like a Node that does nothing.
+- A `waitForAll` changes nothing and takes no time itself: the time it occupies is the wait for the last arrival.
+- It may be among the Nodes another `waitForAll` waits for. Its `next` then brings that one a single arrival.
+- When a `randomChoice` before it can take the Animation another way entirely, no Path arrives and the count stays 0 for that loop.
 
 #### The Set and Ramp Nodes
 
