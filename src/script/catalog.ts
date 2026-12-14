@@ -25,7 +25,7 @@ export interface PortDefinition {
 
 export type FieldDefinition<Name extends string = string> =
   | { kind: 'target'; name: Name; label: string }
-  | { kind: 'number'; name: Name; label: string; min: number; max: number }
+  | ({ kind: 'number'; name: Name; label: string } & NumberRange)
   | { kind: 'seconds'; name: Name; label: string }
   | { kind: 'color'; name: Name; label: string }
   | { kind: 'easing'; name: Name; label: string }
