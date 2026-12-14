@@ -1,6 +1,6 @@
-import { definitionOf, VALUE, wiredValueKind } from './catalog'
+import { definitionOf, outputsOf, VALUE, wiredValueKind } from './catalog'
 import { pieceMobileSetup } from './mobile'
-import type { FieldValue, NodeType, Position, Script, ScriptNode, Wire } from './types'
+import type { ChoiceOption, FieldValue, NodeType, Position, Script, ScriptNode, Wire } from './types'
 
 /**
  * Edits to a Script. Each takes a Script and returns a new one; none mutates.
@@ -47,16 +47,30 @@ export function moveNode(script: Script, nodeId: string, position: Position): Sc
   return { ...script, nodes: script.nodes.map((n) => (n.id === nodeId ? { ...n, position } : n)) }
 }
 
-/** Sets one field of a Node. `null` empties the field. */
+/**
+ * Sets one field of a Node. `null` empties the field.
+ *
+ * The options of a Random Choice are its outputs, so setting them also removes
+ * the wires that left by an option that is no longer there.
+ */
 export function setField(script: Script, nodeId: string, field: string, value: FieldValue): Script {
   const node = script.nodes.find((n) => n.id === nodeId)
-  if (!node || !definitionOf(node.type).fields.some((f) => f.name === field)) return script
-  return {
-    ...script,
-    nodes: script.nodes.map((n) =>
-      n.id === nodeId ? ({ ...n, fields: { ...n.fields, [field]: value } } as ScriptNode) : n,
-    ),
-  }
+  const definition = node && definitionOf(node.type).fields.find((f) => f.name === field)
+  if (!node || !definition) return script
+  const changed = { ...node, fields: { ...node.fields, [field]: value } } as ScriptNode
+  const nodes = script.nodes.map((n) => (n.id === nodeId ? changed : n))
+  if (definition.kind !== 'options') return { ...script, nodes }
+  const outputs = new Set(outputsOf(changed).map((port) => port.name))
+  return { ...script, nodes, wires: script.wires.filter((w) => w.from.nodeId !== nodeId || outputs.has(w.from.output)) }
+}
+
+/** A new option to add to those a Random Choice has, under an id none of them uses. Ids are `o1`, `o2`, …. */
+export function newChoiceOption(options: readonly ChoiceOption[]): ChoiceOption {
+  const highest = options.reduce((max, option) => {
+    const n = Number(option.id.slice(1))
+    return Number.isInteger(n) && n > max ? n : max
+  }, 0)
+  return { id: `o${highest + 1}`, weight: 1 }
 }
 
 /**
@@ -76,7 +90,7 @@ export function canConnect(script: Script, wire: Wire): boolean {
     const field = definitionOf(to.type).fields.find((f) => f.name === wire.to.input)
     return wire.from.output === VALUE && field !== undefined && wiredValueKind(field) === supplies
   }
-  if (!definitionOf(from.type).outputs.some((p) => p.name === wire.from.output)) return false
+  if (!outputsOf(from).some((p) => p.name === wire.from.output)) return false
   if (!definitionOf(to.type).inputs.some((p) => p.name === wire.to.input)) return false
   // The graph stays acyclic: no wire may lead back to a Node that already leads here.
   return !leadsTo(script, to.id, from.id)

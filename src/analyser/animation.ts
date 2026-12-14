@@ -49,6 +49,14 @@ export interface AnimationRamp<Type extends string, Value> {
   next: number[]
 }
 
+/** One option of a Random Choice. */
+export interface AnimationOption {
+  /** The option's share of the chance: it is taken `weight` times out of the sum of all the options' weights. */
+  weight: number
+  /** The Nodes to begin when this option is the one taken: several are parallel Paths, none ends the Path. */
+  next: number[]
+}
+
 /**
  * A Repeat: begins the Nodes in `body`, and again each time every Path started
  * from them has ended, `count` times in all; then begins the Nodes in `done`.
@@ -64,6 +72,7 @@ export interface AnimationRepeat {
 export type AnimationNode =
   | { type: 'start'; next: number[] }
   | { type: 'wait'; duration: AnimationNumber; next: number[] }
+  | { type: 'randomChoice'; options: AnimationOption[] }
   | AnimationRepeat
   | AnimationSet<'setMotor' | 'setWhite' | 'setBrightness', AnimationNumber>
   | AnimationRamp<'rampMotor' | 'rampWhite' | 'rampBrightness', AnimationNumber>

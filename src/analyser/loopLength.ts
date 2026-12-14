@@ -1,6 +1,6 @@
 import { BODY, definitionOf, DONE, NEXT } from '../script/catalog'
 import type { NodeOf, NodeType, Script, ScriptNode } from '../script/types'
-import { milliseconds, wholeNumber } from './encoders'
+import { isWeight, milliseconds, wholeNumber } from './encoders'
 import { valueNodeInto } from './values'
 
 /**
@@ -79,6 +79,20 @@ export function longestOf(lengths: LoopLength[]): LoopLength {
   )
 }
 
+/**
+ * Exactly one of several, picked by weighted chance: as short as the shortest,
+ * as long as the longest, and typically their weighted average.
+ */
+export function oneOf(choices: { weight: number; length: LoopLength }[]): LoopLength {
+  if (choices.length === 0) return NO_TIME
+  const totalWeight = choices.reduce((total, choice) => total + choice.weight, 0)
+  return {
+    shortest: Math.min(...choices.map((choice) => choice.length.shortest)),
+    longest: Math.max(...choices.map((choice) => choice.length.longest)),
+    typical: choices.reduce((total, choice) => total + choice.weight * choice.length.typical, 0) / totalWeight,
+  }
+}
+
 /** A Set takes no time: only what follows it counts. */
 const instant = (_node: ScriptNode, ctx: LoopLengthContext) => ctx.after(NEXT)
 
@@ -109,6 +123,14 @@ export const loopLengthRules: { [T in NodeType]: LoopLengthRule<T> } = {
   start: instant,
   wait: timed,
   repeat: repeated,
+
+  // Takes no time itself, then runs one option: what is wired to that option's output.
+  randomChoice: (node, ctx) =>
+    oneOf(
+      node.fields.options.map((option) =>
+        isWeight(option.weight) ? { weight: option.weight, length: ctx.after(option.id) } : ctx.unknown(),
+      ),
+    ),
 
   setMotorSpeed: instant,
   rampMotorSpeed: timed,

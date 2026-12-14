@@ -1,6 +1,7 @@
-import { definitionOf, type FieldDefinition } from '../script/catalog'
+import { definitionOf, optionLabel, WEIGHT_MAX, WEIGHT_MIN, type FieldDefinition } from '../script/catalog'
 import { targetExists } from '../script/mobile'
 import type { MobileSetup, Script, ScriptNode, Target } from '../script/types'
+import { isWeight } from './encoders'
 import { reachableFrom } from './exportAnimation'
 import { isValueNode, rangeOf, valueNodeInto } from './values'
 
@@ -19,6 +20,8 @@ export type ProblemKind =
   | 'emptyPalette'
   /** A Random Number whose range goes beyond what a field it is wired into accepts. */
   | 'rangeDoesNotFit'
+  /** A Random Choice with no options. */
+  | 'noOptions'
 
 /**
  * Something wrong with the Script, for the artist to read.
@@ -72,6 +75,7 @@ export function findProblems(script: Script): Problem[] {
   return [
     ...reachable.flatMap((node) => [...emptyFields(node, script), ...valuesOutOfRange(node, script)]),
     ...reachable.flatMap((node) => missingTargets(node, script.mobile)),
+    ...reachable.flatMap(unusableOptions),
     ...[...drawnFrom].flatMap((node) => [...emptyFields(node, script), ...unusableValueNode(node)]),
     ...unreachable.map(notConnected),
   ]
@@ -120,6 +124,44 @@ function missingTargets(node: ScriptNode, mobile: MobileSetup): Problem[] {
       message: `${definition.label}: Target no longer exists. Pick another Target.`,
       nodeId: node.id,
     }))
+}
+
+/**
+ * A Random Choice needs something to choose from, and a weight the Mobile can
+ * use on every option: one error for each option whose weight is empty or is
+ * not a whole number in range, or one for having no options.
+ */
+function unusableOptions(node: ScriptNode): Problem[] {
+  if (node.type !== 'randomChoice') return []
+  const { label } = definitionOf(node.type)
+  if (node.fields.options.length === 0) {
+    return [
+      {
+        severity: 'error',
+        kind: 'noOptions',
+        message: `${label} has no options. Add at least one.`,
+        nodeId: node.id,
+      },
+    ]
+  }
+  return node.fields.options.flatMap((option, index): Problem[] => {
+    if (isWeight(option.weight)) return []
+    return [
+      option.weight === null || option.weight === undefined
+        ? {
+            severity: 'error',
+            kind: 'emptyField',
+            message: `${label}: the weight of ${optionLabel(index)} is empty.`,
+            nodeId: node.id,
+          }
+        : {
+            severity: 'error',
+            kind: 'valueOutOfRange',
+            message: `${label}: the weight of ${optionLabel(index)} must be a whole number from ${WEIGHT_MIN} to ${WEIGHT_MAX}.`,
+            nodeId: node.id,
+          },
+    ]
+  })
 }
 
 /** What makes a Value Node unable to supply a value at all, whatever it is wired into. */

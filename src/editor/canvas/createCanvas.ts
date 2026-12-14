@@ -11,6 +11,7 @@ import {
   definitionOf,
   disconnect,
   moveNode,
+  outputsOf,
   pasteNodes,
   removeNode,
   sameWire,
@@ -264,7 +265,10 @@ export function createCanvas(container: HTMLElement, store: ScriptStore): Canvas
         }
       }
       for (const node of script.nodes) {
-        if (!editor.getNode(node.id)) await editor.addNode(buildNode(node, store))
+        const existing = editor.getNode(node.id)
+        if (!existing) await editor.addNode(buildNode(node, store))
+        // Wires from an output that has gone were removed above, and wires from a new one are added below.
+        else if (showOutputs(existing, node)) await area.update('node', node.id)
         const view = area.nodeViews.get(node.id)
         if (view && (view.position.x !== node.position.x || view.position.y !== node.position.y)) {
           await area.translate(node.id, node.position)
@@ -331,10 +335,7 @@ function buildNode(node: ScriptNode, store: ScriptStore): CanvasNode {
     // Several Paths may arrive at one input.
     canvasNode.addInput(port.name, new ClassicPreset.Input(flowSocket, port.label, true))
   }
-  for (const port of definition.outputs) {
-    // Several wires from one output start parallel Paths.
-    canvasNode.addOutput(port.name, new ClassicPreset.Output(flowSocket, port.label, true))
-  }
+  showOutputs(canvasNode, node)
   if (definition.supplies) {
     // One Value Node can feed many fields.
     canvasNode.addOutput(VALUE, new ClassicPreset.Output(valueSockets[definition.supplies], undefined, true))
@@ -353,6 +354,37 @@ function buildNode(node: ScriptNode, store: ScriptStore): CanvasNode {
     canvasNode.addInput(field.name, input)
   }
   return canvasNode
+}
+
+/**
+ * Gives a Rete Node the control-flow outputs its Script Node has, in order,
+ * and says whether that changed anything. The outputs of most Nodes never
+ * change; those of a Random Choice follow its options.
+ */
+function showOutputs(canvasNode: CanvasNode, node: ScriptNode): boolean {
+  if (definitionOf(node.type).supplies) return false
+  const ports = outputsOf(node)
+  let changed = false
+  for (const name of Object.keys(canvasNode.outputs)) {
+    if (ports.some((port) => port.name === name)) continue
+    canvasNode.removeOutput(name)
+    changed = true
+  }
+  ports.forEach((port, index) => {
+    const output = canvasNode.outputs[port.name]
+    if (!output) {
+      // Several wires from one output start parallel Paths.
+      const added = new ClassicPreset.Output(flowSocket, port.label, true)
+      added.index = index
+      canvasNode.addOutput(port.name, added)
+      changed = true
+    } else if (output.label !== port.label || output.index !== index) {
+      output.label = port.label
+      output.index = index
+      changed = true
+    }
+  })
+  return changed
 }
 
 /**

@@ -1,4 +1,4 @@
-import type { Color, Easing, NodeFields, NodeType, Target } from './types'
+import type { Color, Easing, NodeFields, NodeType, ScriptNode, Target } from './types'
 
 /**
  * The Node catalog: what each Node type is called, where it is found, which
@@ -35,6 +35,8 @@ export type FieldDefinition<Name extends string = string> =
   | { kind: 'bound'; name: Name; label: string }
   /** The swatches of a Random Color. */
   | { kind: 'palette'; name: Name; label: string }
+  /** The options of a Random Choice, each with its weight. Every option is also an output of the Node. */
+  | { kind: 'options'; name: Name; label: string }
 
 /** What a data wire carries. */
 export type ValueKind = 'number' | 'color'
@@ -62,7 +64,10 @@ export interface NodeDefinition<T extends NodeType = NodeType> {
   category: NodeCategory
   /** Control-flow inputs: a Path arriving here begins the Node. */
   inputs: PortDefinition[]
-  /** Control-flow outputs: fired when the Node finishes. */
+  /**
+   * Control-flow outputs: fired when the Node finishes. A Random Choice has
+   * one per option instead, so ask `outputsOf` for the outputs of a Node.
+   */
   outputs: PortDefinition[]
   /**
    * Set on a Value Node: what its one data output, named `VALUE`, supplies.
@@ -91,6 +96,10 @@ export const DONE = 'done'
  * firing Body, and at most what fits in one byte on the board.
  */
 export const repeatCountLimits = { min: 1, max: 255 } as const
+
+/** What the weight of a Random Choice option may be: a whole number in this range. */
+export const WEIGHT_MIN = 1
+export const WEIGHT_MAX = 255
 
 /** The four easings a Ramp can have, as the artist reads them. */
 export const easingLabels: Record<Easing, string> = {
@@ -130,6 +139,22 @@ export const catalog: { [T in NodeType]: NodeDefinition<T> } = {
     outputs: [{ name: NEXT }],
     fields: [{ kind: 'seconds', name: 'duration', label: 'Seconds' }],
     defaults: { duration: 1 },
+    userManaged: true,
+  },
+  randomChoice: {
+    type: 'randomChoice',
+    label: 'Random Choice',
+    category: 'flow',
+    inputs: [{ name: IN }],
+    // One output per option: see `outputsOf`.
+    outputs: [],
+    fields: [{ kind: 'options', name: 'options', label: 'Weights' }],
+    defaults: {
+      options: [
+        { id: 'o1', weight: 1 },
+        { id: 'o2', weight: 1 },
+      ],
+    },
     userManaged: true,
   },
   repeat: {
@@ -263,6 +288,23 @@ export const catalog: { [T in NodeType]: NodeDefinition<T> } = {
 
 export function definitionOf(type: NodeType): NodeDefinition {
   return catalog[type] as NodeDefinition
+}
+
+/**
+ * The control-flow outputs of a Node. They are the ones its catalog definition
+ * lists, except on a Random Choice, which has one output per option, named by
+ * the option's id.
+ */
+export function outputsOf(node: ScriptNode): PortDefinition[] {
+  if (node.type === 'randomChoice') {
+    return node.fields.options.map((option, index) => ({ name: option.id, label: optionLabel(index) }))
+  }
+  return definitionOf(node.type).outputs
+}
+
+/** What the artist calls an option of a Random Choice: by its place, counted from 1. */
+export function optionLabel(index: number): string {
+  return `Option ${index + 1}`
 }
 
 /** The catalog as the artist browses it: every category, each with its Nodes in catalog order. */
