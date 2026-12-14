@@ -25,6 +25,10 @@ export type ProblemKind =
   | 'noOptions'
   /** A Wait for All that cannot be sure of one Path from every wire into it, so it could wait for ever. */
   | 'waitForAllMightNotComplete'
+  /** The Animation is estimated to take more flash than the board has room for. */
+  | 'overFlashBudget'
+  /** More Paths can run at once than the board can keep going. */
+  | 'overPathBudget'
 
 /**
  * Something wrong with the Script, for the artist to read.
