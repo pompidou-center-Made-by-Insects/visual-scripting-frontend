@@ -69,7 +69,7 @@ export function MobileSetupPanel(props: { store: ScriptStore }) {
               aria-label={`Name of Cocoon ${index + 1}`}
               value={cocoon.name}
               placeholder={defaultCocoonName(index)}
-              onChange={(event) => store.update((script) => renameCocoon(script, cocoon.id, event.target.value))}
+              onChange={(event) => store.update((script) => renameCocoon(script, cocoon.id, event.target.value), `rename:${cocoon.id}`)}
             />
           </li>
         ))}
@@ -90,7 +90,7 @@ export function MobileSetupPanel(props: { store: ScriptStore }) {
               aria-label={`Name of Branch ${index + 1}`}
               value={branch.name}
               placeholder={defaultBranchName(index)}
-              onChange={(event) => store.update((script) => renameBranch(script, branch.id, event.target.value))}
+              onChange={(event) => store.update((script) => renameBranch(script, branch.id, event.target.value), `rename:${branch.id}`)}
             />
             <button type="button" title={`Remove ${branchLabel(index)}`} onClick={() => removeBranchAt(index)}>
               Remove

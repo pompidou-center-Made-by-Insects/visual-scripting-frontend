@@ -10,13 +10,14 @@ import { loadAutosave, startAutosave } from './autosave'
 import { ScriptFileControls } from './ScriptFileControls'
 import { MobileSetupPanel } from './MobileSetupPanel'
 import { ProblemsPanel } from './ProblemsPanel'
-import { createScriptStore, useScript } from './store'
+import { createScriptStore, useHistory, useScript } from './store'
 
 export function App() {
   // The editor opens on the Script the artist left in this browser, if there is one.
   const store = useMemo(() => createScriptStore(loadAutosave() ?? newScript()), [])
   useEffect(() => startAutosave(store), [store])
   const script = useScript(store)
+  const { canUndo, canRedo } = useHistory(store)
   const canvas = useRef<Canvas | null>(null)
 
   // Everything the editor shows about the Script comes from this one call.
@@ -33,6 +34,14 @@ export function App() {
     <div className="app">
       <header className="toolbar">
         <h1>Mobile Script Editor</h1>
+        <div className="history">
+          <button type="button" disabled={!canUndo} title="Undo (Ctrl+Z)" onClick={store.undo}>
+            Undo
+          </button>
+          <button type="button" disabled={!canRedo} title="Redo (Ctrl+Shift+Z or Ctrl+Y)" onClick={store.redo}>
+            Redo
+          </button>
+        </div>
         <ScriptFileControls store={store} />
         <button
           type="button"

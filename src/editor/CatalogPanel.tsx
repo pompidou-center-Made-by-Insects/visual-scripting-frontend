@@ -21,6 +21,7 @@ export function CatalogPanel(props: { onAdd: (type: NodeType) => void }) {
       })}
       <p className="hint">
         Drag from a Node's output to the next Node's input to wire them. Select a Node and press Delete to remove it.
+        Ctrl+click selects several; Ctrl+C and Ctrl+V copy and paste them.
       </p>
     </aside>
   )

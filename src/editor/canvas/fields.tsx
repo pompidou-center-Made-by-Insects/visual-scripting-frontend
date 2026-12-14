@@ -41,7 +41,9 @@ function Field({ control }: { control: FieldControl }) {
   if (!node) return null
 
   const value = (node.fields as Record<string, FieldValue>)[field.name] ?? null
-  const change = (next: FieldValue) => store.update((s) => setField(s, nodeId, field.name, next))
+  // Keystrokes in one field undo together, not one character at a time.
+  const change = (next: FieldValue) =>
+    store.update((s) => setField(s, nodeId, field.name, next), `field:${nodeId}:${field.name}`)
 
   return (
     // Keep presses inside a field from dragging the Node or zooming the canvas.
