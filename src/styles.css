@@ -431,3 +431,40 @@ button.primary {
   font-size: 12px;
   color: #6b7280;
 }
+
+/* Loop Length: shortest, longest and typical, between Mobile Setup and the problems list. */
+.loop-length {
+  flex: none;
+  padding: 12px;
+  border-bottom: 1px solid #d9dce3;
+}
+
+.loop-length h2 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+
+.loop-length dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+  margin: 0;
+  font-size: 12px;
+}
+
+.loop-length dt {
+  color: #4b5563;
+}
+
+.loop-length dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.loop-length .hint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #6b7280;
+}

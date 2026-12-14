@@ -29,7 +29,7 @@ npm run build      # typecheck, then a static site in dist/
 | Folder          | What it holds |
 | --------------- | ------------- |
 | `src/script/`   | The **Script model**: a Script as plain data (Nodes, wires, Mobile Setup), the Node catalog, and the operations that edit a Script. No dependency on Rete, React or the browser. |
-| `src/analyser/` | The **Analyser**: `analyse(script, board)`, one pure function from a Script and a board profile to everything the editor knows about it (for now, the Animation JSON and the problems list). Every rule of the language lives here, and it is the only module with automated tests. |
+| `src/analyser/` | The **Analyser**: `analyse(script, board)`, one pure function from a Script and a board profile to everything the editor knows about it (for now, the Animation JSON, the problems list and the Loop Length). Every rule of the language lives here, and it is the only module with automated tests. |
 | `src/boards/`   | **Board profiles**: the known boards. |
 | `src/editor/`   | The React app. `canvas/` is a thin Rete v2 layer that shows the Script and turns what the artist does into Script model operations. `MobileSetupPanel.tsx` edits the Mobile Setup through the operations in `src/script/mobile.ts`. |
 
@@ -40,13 +40,18 @@ A test states a Script as plain data and asserts on what `analyse` returns. It n
 1. Add its fields to `NodeFields` in `src/script/types.ts`.
 2. Describe it in the catalog, `src/script/catalog.ts`: label, category, ports, fields. The canvas renders it from this.
 3. Add its encoder to `src/analyser/encoders.ts` and its Animation form to `src/analyser/animation.ts`, test-first.
-4. Describe its Animation form in [`docs/animation-format.md`](docs/animation-format.md).
+4. Add its Loop Length rule to `src/analyser/loopLength.ts`, test-first: how long it is from the moment a Path begins the Node until every Path that continues from it has ended.
+5. Describe its Animation form in [`docs/animation-format.md`](docs/animation-format.md).
 
-The compiler points at steps 2 and 3 once step 1 is done. A new kind of field (beyond those in `FieldDefinition`) also needs a case in `src/editor/canvas/fields.tsx`.
+The compiler points at steps 2, 3 and 4 once step 1 is done. A new kind of field (beyond those in `FieldDefinition`) also needs a case in `src/editor/canvas/fields.tsx`.
 
 ### Value Nodes and data wires
 
 A Value Node (Random Number, Random Color) is a catalog entry with `supplies` set and no control-flow ports. A data wire is an ordinary `Wire` from a Value Node's `value` output to a field of another Node, with the field's name as `to.input`; it is told apart from a control-flow wire by starting at a Value Node. Number, seconds and Color fields accept one (`wiredValueKind`), and `canConnect` is the one place that decides what may be wired to what. A wired field keeps its typed value, which the wire overrides. The Analyser inlines the Value Node into each field it feeds and never exports it as a Node.
+
+### Loop Length
+
+The Loop Length is calculated from the graph, with no simulation (ADR 3), in `src/analyser/loopLength.ts`. It is in milliseconds, like the Animation's durations; the panel shows seconds. Each Node type has one rule in `loopLengthRules`, which answers for that Node and everything after it by asking the calculation for `ctx.after(output)` (parallel Paths already taken as the longest) and combining lengths with `inSequence` and `longestOf`. Shortest, longest and typical are worked out side by side, so a rule states each of the three. The Loop Length is `null` while it cannot be known: there is not exactly one Start, or a duration on the way from Start is empty or invalid.
 
 ## Script files and autosave
 

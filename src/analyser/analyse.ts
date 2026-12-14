@@ -2,14 +2,17 @@ import type { BoardProfile } from '../boards/profiles'
 import type { Script } from '../script/types'
 import type { Animation } from './animation'
 import { exportAnimation } from './exportAnimation'
+import { loopLengthOf, type LoopLength } from './loopLength'
 import { findProblems, type Problem } from './problems'
 
-/** Everything the editor knows about a Script. Later results (Loop Length, board budget) join here. */
+/** Everything the editor knows about a Script. Later results (board budget) join here. */
 export interface Analysis {
   /** The Animation to export, or `null` while the Script cannot be exported. */
   animation: Animation | null
   /** What is wrong with the Script: errors first, then warnings. Any error blocks export. */
   problems: Problem[]
+  /** How long one pass of the Animation takes, or `null` while that cannot be known. */
+  loopLength: LoopLength | null
 }
 
 /**
@@ -20,5 +23,9 @@ export interface Analysis {
 export function analyse(script: Script, _board: BoardProfile): Analysis {
   const problems = findProblems(script)
   const blocked = problems.some((problem) => problem.severity === 'error')
-  return { animation: blocked ? null : exportAnimation(script), problems }
+  return {
+    animation: blocked ? null : exportAnimation(script),
+    problems,
+    loopLength: loopLengthOf(script),
+  }
 }
