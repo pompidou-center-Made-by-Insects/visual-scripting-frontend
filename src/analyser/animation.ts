@@ -49,9 +49,18 @@ export interface AnimationRamp<Type extends string, Value> {
   next: number[]
 }
 
+/** One option of a Random Choice. */
+export interface AnimationOption {
+  /** The option's share of the chance: it is taken `weight` times out of the sum of all the options' weights. */
+  weight: number
+  /** The Nodes to begin when this option is the one taken: several are parallel Paths, none ends the Path. */
+  next: number[]
+}
+
 export type AnimationNode =
   | { type: 'start'; next: number[] }
   | { type: 'wait'; duration: AnimationNumber; next: number[] }
+  | { type: 'randomChoice'; options: AnimationOption[] }
   | AnimationSet<'setMotor' | 'setWhite' | 'setBrightness', AnimationNumber>
   | AnimationRamp<'rampMotor' | 'rampWhite' | 'rampBrightness', AnimationNumber>
   | AnimationSet<'setColor', AnimationColorValue>

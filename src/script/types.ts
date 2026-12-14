@@ -40,6 +40,18 @@ export interface Color {
 /** How a Ramp moves from the old value to the new one. */
 export type Easing = 'linear' | 'easeIn' | 'easeOut' | 'easeInOut'
 
+/** One output of a Random Choice, and how likely it is to be the one taken. */
+export interface ChoiceOption {
+  /**
+   * Names the option within its Node, and is the name of its output port: a
+   * wire leaving by this option has it as `from.output`. It stays the same
+   * when other options are added or removed.
+   */
+  id: string
+  /** The option's share of the chance, against the other options' weights. A whole number, 1–255. */
+  weight: number | null
+}
+
 // --- Nodes -----------------------------------------------------------------
 
 /** A Set: an instant change of one property of a Target to an absolute value. */
@@ -75,6 +87,10 @@ export interface NodeFields {
   wait: {
     /** In seconds, as the artist types it. */
     duration: number | null
+  }
+  /** Continues down exactly one of its options, picked by weighted chance each time it runs. */
+  randomChoice: {
+    options: ChoiceOption[]
   }
   /** Motor Speed, 0–255. */
   setMotorSpeed: SetFields<number>
@@ -116,13 +132,13 @@ export type NodeOf<T extends NodeType> = {
 export type ScriptNode = NodeOf<NodeType>
 
 /** Anything a field can hold. */
-export type FieldValue = number | boolean | Target | Color | Color[] | Easing | null
+export type FieldValue = number | boolean | Target | Color | Color[] | ChoiceOption[] | Easing | null
 
 // --- Wires -----------------------------------------------------------------
 
 /**
  * A wire from one Node's output port to another Node's input port.
- * Port names come from the Node catalog.
+ * Port names come from the Node catalog (`outputsOf` for outputs).
  *
  * There are two kinds, told apart by where they start. A control-flow wire
  * runs from a control-flow output to a control-flow input: when the first Node

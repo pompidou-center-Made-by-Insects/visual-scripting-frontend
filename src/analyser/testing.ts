@@ -26,9 +26,9 @@ export function node<T extends NodeType>(id: string, type: T, fields: NodeFields
   return { id, type, position: { x: 0, y: 0 }, fields } as NodeOf<T> as ScriptNode
 }
 
-/** A control-flow wire: when `from` finishes, begin `to`. */
-export function wire(from: string, to: string): Wire {
-  return { from: { nodeId: from, output: NEXT }, to: { nodeId: to, input: IN } }
+/** A control-flow wire: when `from` finishes, begin `to`. `output` names the output of `from` it leaves by, for a Node with several. */
+export function wire(from: string, to: string, output: string = NEXT): Wire {
+  return { from: { nodeId: from, output }, to: { nodeId: to, input: IN } }
 }
 
 /** A data wire: the field `field` of `to` draws its value from the Value Node `from`. */

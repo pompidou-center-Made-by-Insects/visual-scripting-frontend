@@ -1,4 +1,4 @@
-import { NEXT } from '../script/catalog'
+import { NEXT, WEIGHT_MAX, WEIGHT_MIN } from '../script/catalog'
 import type { Color, NodeOf, NodeType, RampFields, ScriptNode, SetFields, Target } from '../script/types'
 import type {
   AnimationColor,
@@ -6,6 +6,7 @@ import type {
   AnimationEasing,
   AnimationNode,
   AnimationNumber,
+  AnimationOption,
   AnimationTarget,
 } from './animation'
 import { rangeOf } from './values'
@@ -37,6 +38,16 @@ export const encoders: { [T in NodeType]: Encoder<T> } = {
     const duration = milliseconds(node.fields.duration, ctx.valueNode('duration'))
     if (duration === null) return null
     return { type: 'wait', duration, next: ctx.next(NEXT) }
+  },
+
+  randomChoice: (node, ctx) => {
+    const options: AnimationOption[] = []
+    for (const option of node.fields.options) {
+      if (!isWeight(option.weight)) return null
+      // An option has its own `next`, in the place of the Node's: the Nodes wired to its output.
+      options.push({ weight: option.weight, next: ctx.next(option.id) })
+    }
+    return { type: 'randomChoice', options }
   },
 
   setMotorSpeed: set('setMotor', level),
@@ -105,6 +116,11 @@ function level(typed: number | null, source: ScriptNode | null): AnimationNumber
 
 function isLevel(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 255
+}
+
+/** The weight of a Random Choice option: a whole number, at least 1 so that every option can be taken. */
+export function isWeight(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= WEIGHT_MIN && value <= WEIGHT_MAX
 }
 
 /** A Color, or the palette of the Random Color wired in. An empty palette is not a value. */

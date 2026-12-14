@@ -1,4 +1,4 @@
-import { catalog } from './catalog'
+import { catalog, outputsOf, VALUE } from './catalog'
 import type { Branch, Cocoon, MobileSetup, NodeType, Script, ScriptNode, Wire } from './types'
 
 /**
@@ -155,7 +155,7 @@ function readNodes(data: unknown): ScriptNode[] {
     }
     if (!isRecord(item.fields)) throw new InvalidScript(`${where} has no fields`)
     const type = item.type as NodeType
-    return {
+    const node = {
       id: item.id,
       type,
       position: { x: position.x, y: position.y },
@@ -163,6 +163,11 @@ function readNodes(data: unknown): ScriptNode[] {
       // What each field holds is not checked here: the Analyser reports fields it cannot use.
       fields: { ...copyOf(catalog[type].defaults), ...item.fields },
     } as ScriptNode
+    // Except the options of a Random Choice, which are its outputs: wires and the canvas rely on their shape.
+    if (node.type === 'randomChoice' && !areOptions(node.fields.options)) {
+      throw new InvalidScript(`${where} has options that are not valid`)
+    }
+    return node
   })
   if (hasDuplicates(nodes.map((node) => node.id))) throw new InvalidScript('two Nodes share an id')
   return nodes
@@ -184,8 +189,15 @@ function readWires(data: unknown, nodes: ScriptNode[]): Wire[] {
     ) {
       throw new InvalidScript(`wire ${index + 1} is not valid`)
     }
-    if (!nodeIds.has(from.nodeId) || !nodeIds.has(to.nodeId)) {
+    const source = nodes.find((node) => node.id === from.nodeId)
+    if (!source || !nodeIds.has(to.nodeId)) {
       throw new InvalidScript(`wire ${index + 1} joins a Node that is not in the file`)
+    }
+    // A Node's outputs can depend on its fields (the options of a Random Choice), so each wire is checked
+    // against the Node it leaves: one from an output that is not there would be followed but never run.
+    const outputs = catalog[source.type].supplies ? [VALUE] : outputsOf(source).map((port) => port.name)
+    if (!outputs.includes(from.output)) {
+      throw new InvalidScript(`wire ${index + 1} leaves its Node by an output the Node does not have`)
     }
     return { from: { nodeId: from.nodeId, output: from.output }, to: { nodeId: to.nodeId, input: to.input } }
   })
@@ -195,6 +207,18 @@ function readWires(data: unknown, nodes: ScriptNode[]): Wire[] {
 
 function invalid(message: string): ParsedScriptFile {
   return { ok: false, message }
+}
+
+/** Whether a value is a list of Random Choice options: each with an id of its own, and a weight or none yet. */
+function areOptions(value: unknown): boolean {
+  return (
+    Array.isArray(value) &&
+    value.every(
+      (option) =>
+        isRecord(option) && typeof option.id === 'string' && (option.weight === null || isFiniteNumber(option.weight)),
+    ) &&
+    !hasDuplicates(value.map((option: { id: string }) => option.id))
+  )
 }
 
 function looksLikeAnimation(data: Record<string, unknown>): boolean {
