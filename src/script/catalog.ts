@@ -82,6 +82,15 @@ export const IN = 'in'
 export const NEXT = 'next'
 /** The data output of every Value Node. */
 export const VALUE = 'value'
+/** The two control-flow outputs of a Repeat: Body begins every pass, Done begins once the count is reached. */
+export const BODY = 'body'
+export const DONE = 'done'
+
+/**
+ * What a Repeat count may be: at least one pass, since a Repeat begins by
+ * firing Body, and at most what fits in one byte on the board.
+ */
+export const repeatCountLimits = { min: 1, max: 255 } as const
 
 /** The four easings a Ramp can have, as the artist reads them. */
 export const easingLabels: Record<Easing, string> = {
@@ -121,6 +130,19 @@ export const catalog: { [T in NodeType]: NodeDefinition<T> } = {
     outputs: [{ name: NEXT }],
     fields: [{ kind: 'seconds', name: 'duration', label: 'Seconds' }],
     defaults: { duration: 1 },
+    userManaged: true,
+  },
+  repeat: {
+    type: 'repeat',
+    label: 'Repeat',
+    category: 'flow',
+    inputs: [{ name: IN }],
+    outputs: [
+      { name: BODY, label: 'Body' },
+      { name: DONE, label: 'Done' },
+    ],
+    fields: [{ kind: 'number', name: 'count', label: 'Count', ...repeatCountLimits }],
+    defaults: { count: 2 },
     userManaged: true,
   },
   setWhiteLevel: {

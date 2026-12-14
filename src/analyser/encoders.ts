@@ -1,4 +1,4 @@
-import { NEXT } from '../script/catalog'
+import { BODY, DONE, NEXT, repeatCountLimits } from '../script/catalog'
 import type { Color, NodeOf, NodeType, RampFields, ScriptNode, SetFields, Target } from '../script/types'
 import type {
   AnimationColor,
@@ -37,6 +37,12 @@ export const encoders: { [T in NodeType]: Encoder<T> } = {
     const duration = milliseconds(node.fields.duration, ctx.valueNode('duration'))
     if (duration === null) return null
     return { type: 'wait', duration, next: ctx.next(NEXT) }
+  },
+
+  repeat: (node, ctx) => {
+    const count = wholeNumber(node.fields.count, ctx.valueNode('count'), repeatCountLimits)
+    if (count === null) return null
+    return { type: 'repeat', count, body: ctx.next(BODY), done: ctx.next(DONE) }
   },
 
   setMotorSpeed: set('setMotor', level),
@@ -105,6 +111,24 @@ function level(typed: number | null, source: ScriptNode | null): AnimationNumber
 
 function isLevel(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 255
+}
+
+/**
+ * A whole number within the limits of its field, or the range of the Random
+ * Number wired in, which must lie within them and be whole numbers too.
+ */
+export function wholeNumber(
+  typed: number | null,
+  source: ScriptNode | null,
+  limits: { min: number; max: number },
+): AnimationNumber | null {
+  const fits = (value: unknown): value is number =>
+    typeof value === 'number' && Number.isInteger(value) && value >= limits.min && value <= limits.max
+  if (source) {
+    const range = rangeOf(source)
+    return range && fits(range.min) && fits(range.max) ? range : null
+  }
+  return fits(typed) ? typed : null
 }
 
 /** A Color, or the palette of the Random Color wired in. An empty palette is not a value. */

@@ -1,6 +1,6 @@
-import { definitionOf, NEXT } from '../script/catalog'
+import { BODY, definitionOf, DONE, NEXT } from '../script/catalog'
 import type { NodeOf, NodeType, Script, ScriptNode } from '../script/types'
-import { milliseconds } from './encoders'
+import { milliseconds, wholeNumber } from './encoders'
 import { valueNodeInto } from './values'
 
 /**
@@ -23,6 +23,12 @@ export interface LoopLengthContext {
   after(output: string): LoopLength
   /** The named duration field of this Node: typed, or the range of the Random Number wired into it. */
   duration(field: string): LoopLength
+  /**
+   * The named whole-number field of this Node, as the least and the most it can be: the typed number
+   * as both, or the range of the Random Number wired into it. Gives up, like `duration`, while the
+   * field is empty or holds what it does not accept.
+   */
+  number(field: string): { min: number; max: number }
   /**
    * Gives up: the Loop Length of the whole Script cannot be known, because a field it depends on is
    * empty or invalid. `duration` calls this itself; the problems list says what to fix.
@@ -79,6 +85,22 @@ const instant = (_node: ScriptNode, ctx: LoopLengthContext) => ctx.after(NEXT)
 /** A Wait or Ramp occupies its Path for its duration, then what follows begins. */
 const timed = (_node: ScriptNode, ctx: LoopLengthContext) => inSequence(ctx.duration('duration'), ctx.after(NEXT))
 
+/**
+ * A Repeat runs Body once per pass, each pass beginning when the last has ended, then what follows
+ * Done. Shortest takes the least count and the shortest Body, longest the most and the longest,
+ * typical the midpoint count and the typical Body.
+ */
+const repeated = (_node: ScriptNode, ctx: LoopLengthContext) => {
+  const count = ctx.number('count')
+  const body = ctx.after(BODY)
+  const passes: LoopLength = {
+    shortest: count.min * body.shortest,
+    longest: count.max * body.longest,
+    typical: ((count.min + count.max) / 2) * body.typical,
+  }
+  return inSequence(passes, ctx.after(DONE))
+}
+
 /** A Value Node is never run, so it takes no time. */
 const neverRun = () => NO_TIME
 
@@ -86,6 +108,7 @@ const neverRun = () => NO_TIME
 export const loopLengthRules: { [T in NodeType]: LoopLengthRule<T> } = {
   start: instant,
   wait: timed,
+  repeat: repeated,
 
   setMotorSpeed: instant,
   rampMotorSpeed: timed,
@@ -145,6 +168,14 @@ export function loopLengthOf(script: Script): LoopLength | null {
         )
         if (duration === null) return unknown()
         return typeof duration === 'number' ? exactly(duration) : between(duration.min, duration.max)
+      },
+      number: (fieldName) => {
+        const field = definitionOf(node.type).fields.find((f) => f.name === fieldName)
+        if (field?.kind !== 'number') return unknown()
+        const typed = (node.fields as Record<string, unknown>)[fieldName]
+        const number = wholeNumber(typeof typed === 'number' ? typed : null, valueNodeInto(script, node, field), field)
+        if (number === null) return unknown()
+        return typeof number === 'number' ? { min: number, max: number } : number
       },
       unknown,
     }
