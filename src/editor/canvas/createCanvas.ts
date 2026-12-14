@@ -14,16 +14,19 @@ import {
   pasteNodes,
   removeNode,
   sameWire,
+  VALUE,
+  wiredValueKind,
   type NodeType,
   type Position,
   type Script,
   type ScriptFragment,
   type ScriptNode,
+  type ValueKind,
   type Wire,
 } from '../../script'
 import type { Problem } from '../../analyser/problems'
 import type { ScriptStore } from '../store'
-import { FieldControl, FieldControlView } from './fields'
+import { FieldControl, FieldControlView, ValueSocketView } from './fields'
 
 /**
  * The editor canvas: a thin Rete layer over the Script model.
@@ -66,6 +69,16 @@ export interface Canvas {
 /** Control-flow wires all carry the same thing, so one socket type. */
 const flowSocket = new ClassicPreset.Socket('flow')
 
+/**
+ * Data wires carry a number or a Color, and their sockets look unlike a
+ * control-flow socket. What may be wired to what is decided by the Script
+ * model (`canConnect`), not by the sockets.
+ */
+const valueSockets: Record<ValueKind, ClassicPreset.Socket> = {
+  number: new ClassicPreset.Socket('number'),
+  color: new ClassicPreset.Socket('color'),
+}
+
 export function createCanvas(container: HTMLElement, store: ScriptStore): Canvas {
   const editor = new NodeEditor<Schemes>()
   const area = new AreaPlugin<Schemes, AreaExtra>(container)
@@ -78,6 +91,7 @@ export function createCanvas(container: HTMLElement, store: ScriptStore): Canvas
     ReactPresets.classic.setup({
       customize: {
         control: (data) => (data.payload instanceof FieldControl ? FieldControlView : null),
+        socket: (data) => (data.payload === flowSocket ? ReactPresets.classic.Socket : ValueSocketView),
       },
     }),
   )
@@ -207,7 +221,9 @@ export function createCanvas(container: HTMLElement, store: ScriptStore): Canvas
   /** Puts the marks on the Nodes' elements; `styles.css` draws them. An error outranks a warning. */
   function applyMarks() {
     for (const [nodeId, view] of area.nodeViews) {
-      const own = problems.filter((problem) => problem.nodeId === nodeId)
+      const own = problems.filter(
+        (problem) => problem.nodeId === nodeId || problem.relatedNodeIds?.includes(nodeId),
+      )
       if (own.length === 0) {
         delete view.element.dataset.problem
         view.element.removeAttribute('title')
@@ -319,8 +335,22 @@ function buildNode(node: ScriptNode, store: ScriptStore): CanvasNode {
     // Several wires from one output start parallel Paths.
     canvasNode.addOutput(port.name, new ClassicPreset.Output(flowSocket, port.label, true))
   }
+  if (definition.supplies) {
+    // One Value Node can feed many fields.
+    canvasNode.addOutput(VALUE, new ClassicPreset.Output(valueSockets[definition.supplies], undefined, true))
+  }
   for (const field of definition.fields) {
-    canvasNode.addControl(field.name, new FieldControl(store, node.id, field))
+    const control = new FieldControl(store, node.id, field)
+    const accepts = wiredValueKind(field)
+    if (!accepts) {
+      canvasNode.addControl(field.name, control)
+      continue
+    }
+    // A field a Value Node can be wired into has a socket beside it, named after the field. Rete is told
+    // it takes several wires so that it leaves replacing the wire already there to the Script model.
+    const input = new ClassicPreset.Input(valueSockets[accepts], undefined, true)
+    input.addControl(control)
+    canvasNode.addInput(field.name, input)
   }
   return canvasNode
 }

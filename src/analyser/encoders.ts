@@ -1,6 +1,14 @@
 import { NEXT } from '../script/catalog'
-import type { Color, NodeOf, NodeType, RampFields, SetFields, Target } from '../script/types'
-import type { AnimationColor, AnimationEasing, AnimationNode, AnimationTarget } from './animation'
+import type { Color, NodeOf, NodeType, RampFields, ScriptNode, SetFields, Target } from '../script/types'
+import type {
+  AnimationColor,
+  AnimationColorValue,
+  AnimationEasing,
+  AnimationNode,
+  AnimationNumber,
+  AnimationTarget,
+} from './animation'
+import { rangeOf } from './values'
 
 /** What an encoder can ask of the export while turning one Node into its Animation form. */
 export interface EncodeContext {
@@ -8,6 +16,8 @@ export interface EncodeContext {
   next(output: string): number[]
   /** A Target in Animation numbering, or `null` if it is not in the Mobile Setup. */
   target(target: Target): AnimationTarget | null
+  /** The Value Node wired into the named field of this Node, or `null` if the field holds a typed value. */
+  valueNode(field: string): ScriptNode | null
 }
 
 /**
@@ -16,13 +26,17 @@ export interface EncodeContext {
  */
 export type Encoder<T extends NodeType> = (node: NodeOf<T>, ctx: EncodeContext) => AnimationNode | null
 
+/** A Value Node is never encoded: it is inlined into the Nodes it is wired into, and is not reachable from Start. */
+const inlined = () => null
+
 /** One encoder per Node type. The compiler insists on an entry for each. */
 export const encoders: { [T in NodeType]: Encoder<T> } = {
   start: (_node, ctx) => ({ type: 'start', next: ctx.next(NEXT) }),
 
   wait: (node, ctx) => {
-    if (node.fields.duration === null) return null
-    return { type: 'wait', duration: milliseconds(node.fields.duration), next: ctx.next(NEXT) }
+    const duration = milliseconds(node.fields.duration, ctx.valueNode('duration'))
+    if (duration === null) return null
+    return { type: 'wait', duration, next: ctx.next(NEXT) }
   },
 
   setMotorSpeed: set('setMotor', level),
@@ -33,14 +47,23 @@ export const encoders: { [T in NodeType]: Encoder<T> } = {
   rampBrightness: ramp('rampBrightness', level),
   setColor: set('setColor', color),
   rampColor: ramp('rampColor', color),
+
+  randomNumber: inlined,
+  randomColor: inlined,
 }
 
 type SetNode = Extract<AnimationNode, { target: AnimationTarget; value: unknown }>
-type RampNode = Extract<SetNode, { duration: number }>
+type RampNode = Extract<SetNode, { duration: unknown }>
 type InstantNode = Exclude<SetNode, RampNode>
 
-/** The encoder of a Set: `value` turns the field into its Animation form, or `null` if it is not a valid value. */
-function set<N extends InstantNode, V>(type: N['type'], value: (field: V) => N['value'] | null) {
+/**
+ * Turns a field into its Animation form: the typed value, or what the Value
+ * Node wired into the field supplies. `null` if that is not a valid value.
+ */
+type EncodeValue<V, E> = (typed: V | null, source: ScriptNode | null) => E | null
+
+/** The encoder of a Set. */
+function set<N extends InstantNode, V>(type: N['type'], value: EncodeValue<V, N['value']>) {
   return (node: { fields: SetFields<V> }, ctx: EncodeContext): AnimationNode | null => {
     const common = targetAndValue(node.fields, ctx, value)
     if (!common) return null
@@ -49,37 +72,71 @@ function set<N extends InstantNode, V>(type: N['type'], value: (field: V) => N['
 }
 
 /** The encoder of a Ramp: a Set's fields, plus how long it takes and how it eases. */
-function ramp<N extends RampNode, V>(type: N['type'], value: (field: V) => N['value'] | null) {
+function ramp<N extends RampNode, V>(type: N['type'], value: EncodeValue<V, N['value']>) {
   return (node: { fields: RampFields<V> }, ctx: EncodeContext): AnimationNode | null => {
     const common = targetAndValue(node.fields, ctx, value)
-    const { duration, easing } = node.fields
-    if (!common || typeof duration !== 'number' || !(duration >= 0) || !easings.includes(easing)) return null
-    return { type, ...common, duration: milliseconds(duration), easing, next: ctx.next(NEXT) } as N
+    const duration = milliseconds(node.fields.duration, ctx.valueNode('duration'))
+    const { easing } = node.fields
+    if (!common || duration === null || !easings.includes(easing)) return null
+    return { type, ...common, duration, easing, next: ctx.next(NEXT) } as N
   }
 }
 
 const easings: readonly AnimationEasing[] = ['linear', 'easeIn', 'easeOut', 'easeInOut']
 
-function targetAndValue<V, E>(fields: SetFields<V>, ctx: EncodeContext, encodeValue: (field: V) => E | null) {
-  if (fields.target === null || fields.value === null) return null
+/** `perCocoon` only says how a random value is drawn, so it is exported only beside one. */
+function targetAndValue<V, E>(fields: SetFields<V>, ctx: EncodeContext, encodeValue: EncodeValue<V, E>) {
+  if (fields.target === null) return null
   const target = ctx.target(fields.target)
-  const value = encodeValue(fields.value)
+  const source = ctx.valueNode('value')
+  const value = encodeValue(fields.value, source)
   if (!target || value === null) return null
-  return { target, value }
+  return source ? { target, value, perCocoon: fields.perCocoon === true } : { target, value }
 }
 
-/** Motor Speed, White Level and Brightness: a whole number from 0 to 255. */
-function level(value: number): number | null {
-  return Number.isInteger(value) && value >= 0 && value <= 255 ? value : null
+/** Motor Speed, White Level and Brightness: a whole number from 0 to 255, or a range of them. */
+function level(typed: number | null, source: ScriptNode | null): AnimationNumber | null {
+  if (source) {
+    const range = rangeOf(source)
+    return range && isLevel(range.min) && isLevel(range.max) ? range : null
+  }
+  return isLevel(typed) ? typed : null
 }
 
-function color(value: Color): AnimationColor | null {
-  const [red, green, blue] = [level(value.r), level(value.g), level(value.b)]
-  if (red === null || green === null || blue === null) return null
-  return [red, green, blue]
+function isLevel(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 255
 }
 
-/** Durations are typed in seconds and exported in whole milliseconds. */
-function milliseconds(seconds: number): number {
+/** A Color, or the palette of the Random Color wired in. An empty palette is not a value. */
+function color(typed: Color | null, source: ScriptNode | null): AnimationColorValue | null {
+  if (!source) return typed === null ? null : rgb(typed)
+  if (source.type !== 'randomColor' || source.fields.palette.length === 0) return null
+  const palette: AnimationColor[] = []
+  for (const swatch of source.fields.palette) {
+    const encoded = rgb(swatch)
+    if (!encoded) return null
+    palette.push(encoded)
+  }
+  return palette
+}
+
+function rgb(value: Color): AnimationColor | null {
+  return isLevel(value.r) && isLevel(value.g) && isLevel(value.b) ? [value.r, value.g, value.b] : null
+}
+
+/**
+ * Durations are typed in seconds and exported in whole milliseconds. A Random
+ * Number wired in gives its range in seconds, exported as a range of
+ * milliseconds. A duration cannot be negative.
+ */
+function milliseconds(typed: number | null, source: ScriptNode | null): AnimationNumber | null {
+  if (source) {
+    const range = rangeOf(source)
+    return range && range.min >= 0 ? { min: toMilliseconds(range.min), max: toMilliseconds(range.max) } : null
+  }
+  return typeof typed === 'number' && typed >= 0 ? toMilliseconds(typed) : null
+}
+
+function toMilliseconds(seconds: number): number {
   return Math.round(seconds * 1000)
 }

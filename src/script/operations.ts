@@ -1,4 +1,4 @@
-import { definitionOf } from './catalog'
+import { definitionOf, VALUE, wiredValueKind } from './catalog'
 import { pieceMobileSetup } from './mobile'
 import type { FieldValue, NodeType, Position, Script, ScriptNode, Wire } from './types'
 
@@ -59,14 +59,25 @@ export function setField(script: Script, nodeId: string, field: string, value: F
   }
 }
 
-/** Whether a wire may be added. Rules about what may be wired to what belong here. */
+/**
+ * Whether a wire may be added. Rules about what may be wired to what belong here.
+ *
+ * A data wire runs from a Value Node to a field that accepts what it supplies;
+ * a control-flow wire from a control-flow output to a control-flow input. The
+ * two never join: a Value Node has no control-flow ports, and a field is not one.
+ */
 export function canConnect(script: Script, wire: Wire): boolean {
   const from = script.nodes.find((n) => n.id === wire.from.nodeId)
   const to = script.nodes.find((n) => n.id === wire.to.nodeId)
   if (!from || !to || from.id === to.id) return false
+  if (script.wires.some((w) => sameWire(w, wire))) return false
+  const supplies = definitionOf(from.type).supplies
+  if (supplies) {
+    const field = definitionOf(to.type).fields.find((f) => f.name === wire.to.input)
+    return wire.from.output === VALUE && field !== undefined && wiredValueKind(field) === supplies
+  }
   if (!definitionOf(from.type).outputs.some((p) => p.name === wire.from.output)) return false
   if (!definitionOf(to.type).inputs.some((p) => p.name === wire.to.input)) return false
-  if (script.wires.some((w) => sameWire(w, wire))) return false
   // The graph stays acyclic: no wire may lead back to a Node that already leads here.
   return !leadsTo(script, to.id, from.id)
 }
@@ -86,9 +97,23 @@ function leadsTo(script: Script, fromId: string, toId: string): boolean {
   return false
 }
 
+/** Adds a wire. A field draws from one Value Node, so a data wire takes the place of one already into its field. */
 export function connect(script: Script, wire: Wire): Script {
   if (!canConnect(script, wire)) return script
-  return { ...script, wires: [...script.wires, wire] }
+  const kept = isDataWire(script, wire)
+    ? script.wires.filter((w) => !(isDataWire(script, w) && sameEnd(w, wire)))
+    : script.wires
+  return { ...script, wires: [...kept, wire] }
+}
+
+/** Whether a wire carries a value from a Value Node into a field, rather than control flow. */
+export function isDataWire(script: Script, wire: Wire): boolean {
+  const from = script.nodes.find((n) => n.id === wire.from.nodeId)
+  return from !== undefined && definitionOf(from.type).supplies !== undefined
+}
+
+function sameEnd(a: Wire, b: Wire): boolean {
+  return a.to.nodeId === b.to.nodeId && a.to.input === b.to.input
 }
 
 export function disconnect(script: Script, wire: Wire): Script {

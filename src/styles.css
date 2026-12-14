@@ -221,6 +221,76 @@ button.primary {
   cursor: pointer;
 }
 
+.field input[type='checkbox'] {
+  width: auto;
+  margin: 0;
+  cursor: pointer;
+}
+
+/* Shown in place of a field's typed value while a Value Node is wired into it. */
+.field-wired {
+  display: block;
+  padding: 4px 6px;
+  border: 1px dashed #cfd6f5;
+  border-radius: 4px;
+  color: #fff;
+  font-style: italic;
+}
+
+/* The socket of a data wire: square, where Rete's control-flow socket is round. Same box, so both line up. */
+.value-socket {
+  display: inline-block;
+  width: 24px;
+  height: 24px;
+  margin: 6px;
+  vertical-align: middle;
+  box-sizing: border-box;
+  border: 1px solid #fff;
+  border-radius: 5px;
+  background: #f2c14e;
+  cursor: pointer;
+  z-index: 2;
+}
+
+.value-socket.color {
+  background: conic-gradient(#f25f5c, #f2c14e, #70c1b3, #5b8def, #f25f5c);
+}
+
+.value-socket:hover {
+  border-width: 4px;
+}
+
+/* The swatches of a Random Color. */
+.palette {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.palette .swatch {
+  display: flex;
+}
+
+.palette input[type='color'] {
+  width: 34px;
+  border-radius: 4px 0 0 4px;
+}
+
+.palette button {
+  padding: 0 6px;
+  font: inherit;
+  border: 1px solid #9aa3c7;
+  border-radius: 4px;
+  background: #fff;
+  color: #1f2430;
+  cursor: pointer;
+}
+
+.palette .swatch button {
+  border-left: 0;
+  border-radius: 0 4px 4px 0;
+}
+
 /* New, Open and Save, in the toolbar. */
 .script-file {
   display: flex;

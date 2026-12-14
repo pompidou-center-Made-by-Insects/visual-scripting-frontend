@@ -3,7 +3,7 @@
  * They only fill in what a test does not care about (canvas positions, the
  * usual Mobile Setup); they never go through the editor.
  */
-import { IN, NEXT } from '../script/catalog'
+import { IN, NEXT, VALUE } from '../script/catalog'
 import type { MobileSetup, NodeFields, NodeOf, NodeType, Script, ScriptNode, Wire } from '../script/types'
 
 /** This piece: Branch 1 = Cocoons 1–3, Branch 2 = Cocoons 4–5. */
@@ -29,6 +29,11 @@ export function node<T extends NodeType>(id: string, type: T, fields: NodeFields
 /** A control-flow wire: when `from` finishes, begin `to`. */
 export function wire(from: string, to: string): Wire {
   return { from: { nodeId: from, output: NEXT }, to: { nodeId: to, input: IN } }
+}
+
+/** A data wire: the field `field` of `to` draws its value from the Value Node `from`. */
+export function dataWire(from: string, to: string, field: string): Wire {
+  return { from: { nodeId: from, output: VALUE }, to: { nodeId: to, input: field } }
 }
 
 export function script(parts: { nodes: ScriptNode[]; wires?: Wire[]; mobile?: MobileSetup }): Script {

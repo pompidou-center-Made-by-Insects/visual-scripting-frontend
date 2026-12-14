@@ -1,11 +1,15 @@
 import type { MobileSetup, NodeType, Script, ScriptNode, Target } from '../script/types'
 import type { Animation, AnimationNode, AnimationTarget } from './animation'
+import { definitionOf } from '../script/catalog'
 import { encoders, type EncodeContext, type Encoder } from './encoders'
+import { valueNodeInto } from './values'
 
 /**
  * Builds the Animation from a Script, or `null` while the Script cannot be
  * exported. Nodes are indexed breadth-first from Start, so Start is index 0
- * and Nodes not reachable from Start are left out.
+ * and Nodes not reachable from Start are left out. Value Nodes are never
+ * reached, having no control-flow ports: they are inlined into the Nodes they
+ * are wired into.
  */
 export function exportAnimation(script: Script): Animation | null {
   const starts = script.nodes.filter((node) => node.type === 'start')
@@ -24,6 +28,10 @@ export function exportAnimation(script: Script): Animation | null {
           .map((wire) => indexOf.get(wire.to.nodeId))
           .filter((index) => index !== undefined),
       target: (target) => encodeTarget(target, script.mobile),
+      valueNode: (fieldName) => {
+        const field = definitionOf(node.type).fields.find((f) => f.name === fieldName)
+        return field ? valueNodeInto(script, node, field) : null
+      },
     }
     const encoded = encode(node, context)
     if (!encoded) return null
