@@ -42,7 +42,11 @@ A test states a Script as plain data and asserts on what `analyse` returns. It n
 3. Add its encoder to `src/analyser/encoders.ts` and its Animation form to `src/analyser/animation.ts`, test-first.
 4. Describe its Animation form in [`docs/animation-format.md`](docs/animation-format.md).
 
-The compiler points at steps 2 and 3 once step 1 is done. A new kind of field (beyond Target, number, seconds, Color and easing) also needs a case in `src/editor/canvas/fields.tsx`.
+The compiler points at steps 2 and 3 once step 1 is done. A new kind of field (beyond those in `FieldDefinition`) also needs a case in `src/editor/canvas/fields.tsx`.
+
+### Value Nodes and data wires
+
+A Value Node (Random Number, Random Color) is a catalog entry with `supplies` set and no control-flow ports. A data wire is an ordinary `Wire` from a Value Node's `value` output to a field of another Node, with the field's name as `to.input`; it is told apart from a control-flow wire by starting at a Value Node. Number, seconds and Color fields accept one (`wiredValueKind`), and `canConnect` is the one place that decides what may be wired to what. A wired field keeps its typed value, which the wire overrides. The Analyser inlines the Value Node into each field it feeds and never exports it as a Node.
 
 ## Script files and autosave
 
