@@ -1,6 +1,7 @@
 import type { BoardProfile } from '../boards/profiles'
 import type { Script } from '../script/types'
 import { flowOf } from './flow'
+import { mostPathsAtOnce } from './pathCount'
 import type { Problem } from './problems'
 
 /**
@@ -17,6 +18,11 @@ export interface BoardBudget {
   flash: { estimatedBytes: number; limitBytes: number }
   /** How many Nodes are exported: what the flash estimate is counted from. */
   nodes: number
+  /**
+   * The most Paths that can be running at once, worked out from the graph. Never fewer than can really
+   * happen. Infinite when wires lead back round to a Node, which only a Script file could hold.
+   */
+  paths: { most: number; limit: number }
 }
 
 /** The board budget of a Script, or `null` while there is not exactly one Start to count from. */
@@ -29,6 +35,7 @@ export function boardBudgetOf(script: Script, board: BoardProfile): BoardBudget 
   return {
     nodes: flow.nodes.length,
     flash: { estimatedBytes: flow.nodes.length * board.flashBytesPerNode, limitBytes: board.animationFlashBytes },
+    paths: { most: mostPathsAtOnce(flow), limit: board.maxPaths },
   }
 }
 
@@ -36,12 +43,21 @@ export function boardBudgetOf(script: Script, board: BoardProfile): BoardBudget 
 export function budgetProblems(budget: BoardBudget | null, board: BoardProfile): Problem[] {
   if (!budget) return []
   const problems: Problem[] = []
-  const { flash } = budget
+  const { flash, paths } = budget
   if (flash.estimatedBytes > flash.limitBytes) {
     problems.push({
       severity: 'error',
       kind: 'overFlashBudget',
       message: `The Script is too large for the ${board.name}: its ${budget.nodes} Nodes take an estimated ${flash.estimatedBytes} bytes of flash, and the board has room for ${flash.limitBytes}. Remove Nodes to fit.`,
+    })
+  }
+  if (paths.most > paths.limit) {
+    problems.push({
+      severity: 'error',
+      kind: 'overPathBudget',
+      message: Number.isFinite(paths.most)
+        ? `The Script can have ${paths.most} Paths running at once, and the ${board.name} can run ${paths.limit}. Run fewer Paths side by side.`
+        : `Wires lead back round to a Node that has already run, so there is no end to the Paths that can be running at once, and the ${board.name} can run ${paths.limit}. Remove the wire that leads back; use a Repeat to run Nodes again.`,
     })
   }
   return problems
