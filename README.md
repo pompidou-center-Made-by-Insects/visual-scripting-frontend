@@ -14,7 +14,7 @@ Every push to `main` runs the Analyser's tests, builds the site and publishes it
 
 ## Running it
 
-Needs Node 22.12 or later, which the test runner, Vitest 5, requires. CI builds on Node 22; Node 26 works too.
+Needs Node.js 22.12 or later, on an even-numbered release: 22, 24, or 26 and up.
 
 ```sh
 npm install
