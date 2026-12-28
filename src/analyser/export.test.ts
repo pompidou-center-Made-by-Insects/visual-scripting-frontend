@@ -17,7 +17,7 @@ describe('exporting the Animation', () => {
     })
   })
 
-  it('exports a Wait duration typed in seconds as milliseconds', () => {
+  it('exports a Wait duration in seconds, as the artist typed it', () => {
     const animation = animationOf(
       script({
         nodes: [node('start', 'start', {}), node('hold', 'wait', { duration: 2.5 })],
@@ -27,8 +27,19 @@ describe('exporting the Animation', () => {
 
     expect(animation?.nodes).toEqual([
       { type: 'start', next: [1] },
-      { type: 'wait', duration: 2500, next: [] },
+      { type: 'wait', duration: 2.5, next: [] },
     ])
+  })
+
+  it('rounds a duration typed with more than three decimals to three', () => {
+    const animation = animationOf(
+      script({
+        nodes: [node('start', 'start', {}), node('hold', 'wait', { duration: 0.33333 })],
+        wires: [wire('start', 'hold')],
+      }),
+    )
+
+    expect(animation?.nodes[1]).toEqual({ type: 'wait', duration: 0.333, next: [] })
   })
 
   it('exports a Set Brightness on one Cocoon with the Cocoon numbered from 0', () => {
@@ -91,8 +102,8 @@ describe('exporting the Animation', () => {
       nodes: [
         { type: 'start', next: [1] },
         { type: 'setBrightness', value: 255, next: [2] },
-        { type: 'wait', duration: 3000, next: [3] },
-        { type: 'wait', duration: 250, next: [] },
+        { type: 'wait', duration: 3, next: [3] },
+        { type: 'wait', duration: 0.25, next: [] },
       ],
     })
   })
@@ -112,7 +123,7 @@ describe('exporting the Animation', () => {
 
     expect(animation?.nodes).toEqual([
       { type: 'start', next: [1] },
-      { type: 'wait', duration: 1000, next: [] },
+      { type: 'wait', duration: 1, next: [] },
     ])
   })
 

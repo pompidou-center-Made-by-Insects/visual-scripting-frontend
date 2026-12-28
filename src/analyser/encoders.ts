@@ -35,7 +35,7 @@ export const encoders: { [T in NodeType]: Encoder<T> } = {
   start: (_node, ctx) => ({ type: 'start', next: ctx.next(NEXT) }),
 
   wait: (_node, ctx) => {
-    const duration = milliseconds(ctx.number('duration'))
+    const duration = seconds(ctx.number('duration'))
     if (duration === null) return null
     return { type: 'wait', duration, next: ctx.next(NEXT) }
   },
@@ -105,6 +105,23 @@ function targetAndValue<E>(fields: SetFields<unknown>, ctx: EncodeContext, encod
 /** Motor Speed and Brightness: a whole number from 0 to 255, or a range of them. */
 function level(ctx: EncodeContext): AnimationNumber | null {
   return ctx.number('value')
+}
+
+/**
+ * A duration as the Animation holds it: seconds, as the artist types them,
+ * rounded to three decimals so that a thousandfold is a whole number of
+ * milliseconds. A Random Number wired in gives its range in seconds, each end
+ * rounded the same way.
+ */
+export function seconds(duration: number | NumberRange | null): AnimationNumber | null {
+  if (duration === null) return null
+  return typeof duration === 'number'
+    ? threeDecimals(duration)
+    : { min: threeDecimals(duration.min), max: threeDecimals(duration.max) }
+}
+
+function threeDecimals(number: number): number {
+  return Math.round(number * 1000) / 1000
 }
 
 /**

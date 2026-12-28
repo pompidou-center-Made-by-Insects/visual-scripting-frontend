@@ -29,8 +29,8 @@ describe('Random Choice', () => {
             { weight: 1, next: [3] },
           ],
         },
-        { type: 'wait', duration: 1000, next: [] },
-        { type: 'wait', duration: 2000, next: [] },
+        { type: 'wait', duration: 1, next: [] },
+        { type: 'wait', duration: 2, next: [] },
       ])
     })
 
@@ -82,7 +82,7 @@ describe('Random Choice', () => {
             { weight: 1, next: [2] },
           ],
         },
-        { type: 'wait', duration: 1000, next: [] },
+        { type: 'wait', duration: 1, next: [] },
       ])
     })
 

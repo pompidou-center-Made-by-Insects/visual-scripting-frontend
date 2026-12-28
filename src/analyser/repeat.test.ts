@@ -27,8 +27,8 @@ describe('exporting a Repeat', () => {
     expect(animation?.nodes).toEqual([
       { type: 'start', next: [1] },
       { type: 'repeat', count: 3, body: [2], done: [3] },
-      { type: 'wait', duration: 1000, next: [] },
-      { type: 'wait', duration: 2000, next: [] },
+      { type: 'wait', duration: 1, next: [] },
+      { type: 'wait', duration: 2, next: [] },
     ])
   })
 
@@ -48,7 +48,7 @@ describe('exporting a Repeat', () => {
     expect(animation?.nodes).toEqual([
       { type: 'start', next: [1] },
       { type: 'repeat', count: { min: 2, max: 5 }, body: [2], done: [] },
-      { type: 'wait', duration: 1000, next: [] },
+      { type: 'wait', duration: 1, next: [] },
     ])
   })
 
@@ -77,10 +77,10 @@ describe('exporting a Repeat', () => {
     expect(animation?.nodes).toEqual([
       { type: 'start', next: [1] },
       { type: 'repeat', count: 2, body: [3, 5], done: [2, 4] },
-      { type: 'wait', duration: 3000, next: [] },
-      { type: 'wait', duration: 1000, next: [] },
-      { type: 'wait', duration: 4000, next: [] },
-      { type: 'wait', duration: 2000, next: [] },
+      { type: 'wait', duration: 3, next: [] },
+      { type: 'wait', duration: 1, next: [] },
+      { type: 'wait', duration: 4, next: [] },
+      { type: 'wait', duration: 2, next: [] },
     ])
   })
 
@@ -104,7 +104,7 @@ describe('exporting a Repeat', () => {
       { type: 'start', next: [1] },
       { type: 'repeat', count: 2, body: [2], done: [] },
       { type: 'repeat', count: 3, body: [3], done: [] },
-      { type: 'wait', duration: 1000, next: [] },
+      { type: 'wait', duration: 1, next: [] },
     ])
   })
 })

@@ -68,7 +68,7 @@ describe('exporting Value Nodes', () => {
     ])
   })
 
-  it('exports a random duration of a Wait as a range in milliseconds', () => {
+  it('exports a random duration of a Wait as a range in seconds', () => {
     const animation = animationOf(
       script({
         nodes: [
@@ -82,7 +82,7 @@ describe('exporting Value Nodes', () => {
 
     expect(animation?.nodes).toEqual([
       { type: 'start', next: [1] },
-      { type: 'wait', duration: { min: 2000, max: 6500 }, next: [] },
+      { type: 'wait', duration: { min: 2, max: 6.5 }, next: [] },
     ])
   })
 
@@ -185,7 +185,7 @@ describe('exporting Value Nodes', () => {
     expect(analysis.problems).toEqual([])
     expect(analysis.animation?.nodes).toEqual([
       { type: 'start', next: [1] },
-      { type: 'wait', duration: 1000, next: [] },
+      { type: 'wait', duration: 1, next: [] },
     ])
   })
 })

@@ -33,10 +33,10 @@ describe('exporting a Wait for All', () => {
     expect(problems).toEqual([])
     expect(animation?.nodes).toEqual([
       { type: 'start', next: [1, 2] },
-      { type: 'wait', duration: 1000, next: [3] },
-      { type: 'wait', duration: 3000, next: [3] },
+      { type: 'wait', duration: 1, next: [3] },
+      { type: 'wait', duration: 3, next: [3] },
       { type: 'waitForAll', arrivals: 2, next: [4] },
-      { type: 'wait', duration: 2000, next: [] },
+      { type: 'wait', duration: 2, next: [] },
     ])
   })
 
