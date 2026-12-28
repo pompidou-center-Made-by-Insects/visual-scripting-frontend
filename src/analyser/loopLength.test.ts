@@ -6,15 +6,14 @@ import { dataWire, node, script, wire } from './testing'
 const loopLengthOf = (s: Parameters<typeof analyse>[0]) => analyse(s, unoR3).loopLength
 
 const wait = (id: string, seconds: number | null) => node(id, 'wait', { duration: seconds })
-const ramp = (id: string, seconds: number | null) =>
-  node(id, 'rampBrightness', { target: { kind: 'mobile' }, value: 200, duration: seconds, easing: 'linear' })
-const set = (id: string) => node(id, 'setBrightness', { target: { kind: 'mobile' }, value: 200 })
+const set = (id: string, seconds: number | null) =>
+  node(id, 'setBrightness', { target: { kind: 'mobile' }, value: 200, duration: seconds, easing: 'linear' })
 
 describe('Loop Length', () => {
-  it('adds up the Nodes of a sequence: a Wait or Ramp takes its duration, a Set takes no time', () => {
+  it('adds up the Nodes of a sequence: a Wait or Set takes its duration, and a Set with duration 0 takes no time', () => {
     const loopLength = loopLengthOf(
       script({
-        nodes: [node('start', 'start', {}), wait('hold', 2), set('on'), ramp('fade', 3.5)],
+        nodes: [node('start', 'start', {}), wait('hold', 2), set('on', 0), set('fade', 3.5)],
         wires: [wire('start', 'hold'), wire('hold', 'on'), wire('on', 'fade')],
       }),
     )
@@ -25,7 +24,7 @@ describe('Loop Length', () => {
   it('is in seconds like the Animation, counting a duration as it is exported: rounded to three decimals', () => {
     const loopLength = loopLengthOf(
       script({
-        nodes: [node('start', 'start', {}), wait('hold', 0.33333), ramp('fade', 2.5)],
+        nodes: [node('start', 'start', {}), wait('hold', 0.33333), set('fade', 2.5)],
         wires: [wire('start', 'hold'), wire('hold', 'fade')],
       }),
     )
@@ -36,7 +35,7 @@ describe('Loop Length', () => {
   it('takes as long as the longest of parallel Paths', () => {
     const loopLength = loopLengthOf(
       script({
-        nodes: [node('start', 'start', {}), wait('short', 1), ramp('long', 4), wait('longer', 2), wait('both', 10)],
+        nodes: [node('start', 'start', {}), wait('short', 1), set('long', 4), wait('longer', 2), wait('both', 10)],
         wires: [
           wire('start', 'both'),
           // Two Paths from one output: 1 s against 4 s + 2 s.
@@ -57,7 +56,7 @@ describe('Loop Length', () => {
           node('start', 'start', {}),
           node('pause', 'randomNumber', { min: 2, max: 6 }),
           wait('hold', null),
-          ramp('fade', 3),
+          set('fade', 3),
         ],
         wires: [wire('start', 'hold'), wire('hold', 'fade'), dataWire('pause', 'hold', 'duration')],
       }),
@@ -73,7 +72,7 @@ describe('Loop Length', () => {
           node('start', 'start', {}),
           node('pause', 'randomNumber', { min: 1, max: 2 }),
           wait('a', 0),
-          ramp('b', 0),
+          set('b', 0),
         ],
         wires: [
           wire('start', 'a'),
@@ -107,7 +106,7 @@ describe('Loop Length', () => {
   it('does not count Nodes that are not connected to Start', () => {
     const loopLength = loopLengthOf(
       script({
-        nodes: [node('start', 'start', {}), wait('hold', 2), wait('stray', 60), ramp('strayFade', 30)],
+        nodes: [node('start', 'start', {}), wait('hold', 2), wait('stray', 60), set('strayFade', 30)],
         wires: [wire('start', 'hold'), wire('stray', 'strayFade')],
       }),
     )
@@ -118,7 +117,7 @@ describe('Loop Length', () => {
   it('counts a Node two Paths lead to once on each Path, not twice over', () => {
     const loopLength = loopLengthOf(
       script({
-        nodes: [node('start', 'start', {}), wait('quick', 1), wait('slow', 3), ramp('shared', 5)],
+        nodes: [node('start', 'start', {}), wait('quick', 1), wait('slow', 3), set('shared', 5)],
         wires: [wire('start', 'quick'), wire('start', 'slow'), wire('quick', 'shared'), wire('slow', 'shared')],
       }),
     )
@@ -149,7 +148,7 @@ describe('Loop Length', () => {
   it('is unknown while a duration that counts is empty or has no usable range', () => {
     const withHold = (hold: ReturnType<typeof wait>, pause: { min: number | null; max: number | null }) =>
       script({
-        nodes: [node('start', 'start', {}), node('pause', 'randomNumber', pause), hold, ramp('fade', 3)],
+        nodes: [node('start', 'start', {}), node('pause', 'randomNumber', pause), hold, set('fade', 3)],
         wires: [wire('start', 'hold'), wire('hold', 'fade')],
       })
     const wired = (pause: { min: number | null; max: number | null }) => {

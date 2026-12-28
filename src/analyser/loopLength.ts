@@ -98,10 +98,10 @@ export function oneOf(choices: { weight: number; length: LoopLength }[]): LoopLe
   }
 }
 
-/** A Set takes no time: only what follows it counts. */
+/** A Node that takes no time itself: only what follows it counts. */
 const instant = (_node: ScriptNode, ctx: LoopLengthContext) => ctx.after(NEXT)
 
-/** A Wait or Ramp occupies its Path for its duration, then what follows begins. */
+/** A Wait or Set occupies its Path for its duration, then what follows begins. A duration of 0 adds no time. */
 const timed = (_node: ScriptNode, ctx: LoopLengthContext) => inSequence(ctx.duration('duration'), ctx.after(NEXT))
 
 /**
@@ -142,10 +142,8 @@ export const loopLengthRules: { [T in NodeType]: LoopLengthRule<T> } = {
   // latest arrival plus what follows: the rule itself only has to answer for what follows.
   waitForAll: instant,
 
-  setMotorSpeed: instant,
-  rampMotorSpeed: timed,
-  setBrightness: instant,
-  rampBrightness: timed,
+  setMotorSpeed: timed,
+  setBrightness: timed,
 
   randomNumber: neverRun,
 }

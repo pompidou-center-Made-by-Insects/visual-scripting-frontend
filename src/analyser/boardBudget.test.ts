@@ -135,7 +135,7 @@ describe('the most Paths running at once', () => {
   it('counts a Node twice when two Paths running at once both lead to it', () => {
     // a and b both go on to the fork, so its two Paths can be running twice over.
     const s = script({
-      nodes: [start, wait('a'), wait('b'), node('fork', 'setBrightness', { target: { kind: 'mobile' }, value: 0 }), wait('c'), wait('d')],
+      nodes: [start, wait('a'), wait('b'), node('fork', 'setBrightness', { target: { kind: 'mobile' }, value: 0, duration: 0, easing: 'linear' }), wait('c'), wait('d')],
       wires: [wire('start', 'a'), wire('start', 'b'), wire('a', 'fork'), wire('b', 'fork'), wire('fork', 'c'), wire('fork', 'd')],
     })
 
