@@ -19,7 +19,18 @@ describe('Loop Length', () => {
       }),
     )
 
-    expect(loopLength).toEqual({ shortest: 5500, longest: 5500, typical: 5500 })
+    expect(loopLength).toEqual({ shortest: 5.5, longest: 5.5, typical: 5.5 })
+  })
+
+  it('is in seconds like the Animation, counting a duration as it is exported: rounded to three decimals', () => {
+    const loopLength = loopLengthOf(
+      script({
+        nodes: [node('start', 'start', {}), wait('hold', 0.33333), ramp('fade', 2.5)],
+        wires: [wire('start', 'hold'), wire('hold', 'fade')],
+      }),
+    )
+
+    expect(loopLength).toEqual({ shortest: 2.833, longest: 2.833, typical: 2.833 })
   })
 
   it('takes as long as the longest of parallel Paths', () => {
@@ -36,7 +47,7 @@ describe('Loop Length', () => {
       }),
     )
 
-    expect(loopLength).toEqual({ shortest: 16000, longest: 16000, typical: 16000 })
+    expect(loopLength).toEqual({ shortest: 16, longest: 16, typical: 16 })
   })
 
   it('counts a random duration as its minimum in shortest, its maximum in longest and its midpoint in typical', () => {
@@ -52,7 +63,7 @@ describe('Loop Length', () => {
       }),
     )
 
-    expect(loopLength).toEqual({ shortest: 5000, longest: 9000, typical: 7000 })
+    expect(loopLength).toEqual({ shortest: 5, longest: 9, typical: 7 })
   })
 
   it('lets every Node wired to one Random Number draw its own duration', () => {
@@ -73,7 +84,7 @@ describe('Loop Length', () => {
       }),
     )
 
-    expect(loopLength).toEqual({ shortest: 2000, longest: 4000, typical: 3000 })
+    expect(loopLength).toEqual({ shortest: 2, longest: 4, typical: 3 })
   })
 
   it('compares parallel Paths separately for shortest, longest and typical', () => {
@@ -90,7 +101,7 @@ describe('Loop Length', () => {
     )
 
     // The random Path can be over before the fixed one, or outlast it.
-    expect(loopLength).toEqual({ shortest: 4000, longest: 9000, typical: 5000 })
+    expect(loopLength).toEqual({ shortest: 4, longest: 9, typical: 5 })
   })
 
   it('does not count Nodes that are not connected to Start', () => {
@@ -101,7 +112,7 @@ describe('Loop Length', () => {
       }),
     )
 
-    expect(loopLength).toEqual({ shortest: 2000, longest: 2000, typical: 2000 })
+    expect(loopLength).toEqual({ shortest: 2, longest: 2, typical: 2 })
   })
 
   it('counts a Node two Paths lead to once on each Path, not twice over', () => {
@@ -112,7 +123,7 @@ describe('Loop Length', () => {
       }),
     )
 
-    expect(loopLength).toEqual({ shortest: 8000, longest: 8000, typical: 8000 })
+    expect(loopLength).toEqual({ shortest: 8, longest: 8, typical: 8 })
   })
 
   it('is no time at all for a Start with nothing wired to it', () => {
@@ -160,7 +171,7 @@ describe('Loop Length', () => {
       }),
     )
 
-    expect(loopLength).toEqual({ shortest: 2000, longest: 2000, typical: 2000 })
+    expect(loopLength).toEqual({ shortest: 2, longest: 2, typical: 2 })
   })
 
   it('is unknown, not endless, for a Script whose wires form a cycle', () => {

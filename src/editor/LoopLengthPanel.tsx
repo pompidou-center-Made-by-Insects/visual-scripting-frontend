@@ -27,7 +27,7 @@ export function LoopLengthPanel(props: { loopLength: LoopLength | null }) {
   )
 }
 
-/** Milliseconds as seconds, to the hundredth, without trailing zeros: "5.5 s". */
-function seconds(milliseconds: number): string {
-  return `${Number((milliseconds / 1000).toFixed(2))} s`
+/** Seconds to the hundredth, without trailing zeros: "5.5 s". */
+function seconds(seconds: number): string {
+  return `${Number(seconds.toFixed(2))} s`
 }

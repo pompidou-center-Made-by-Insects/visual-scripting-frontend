@@ -229,7 +229,7 @@ describe('the Loop Length of a Repeat', () => {
     )
 
     // 3 × 1.5 s, then 2 s.
-    expect(loopLength).toEqual({ shortest: 6500, longest: 6500, typical: 6500 })
+    expect(loopLength).toEqual({ shortest: 6.5, longest: 6.5, typical: 6.5 })
   })
 
   it('uses the minimum count for shortest, the maximum for longest and the midpoint for typical', () => {
@@ -252,7 +252,7 @@ describe('the Loop Length of a Repeat', () => {
     )
 
     // 2, 5 and 3.5 passes of 2 s, then 1 s.
-    expect(loopLength).toEqual({ shortest: 5000, longest: 11000, typical: 8000 })
+    expect(loopLength).toEqual({ shortest: 5, longest: 11, typical: 8 })
   })
 
   it('pairs the minimum count with the shortest Body and the maximum count with the longest', () => {
@@ -275,7 +275,7 @@ describe('the Loop Length of a Repeat', () => {
     )
 
     // 2 × 1 s, 4 × 3 s, and 3 × 2 s.
-    expect(loopLength).toEqual({ shortest: 2000, longest: 12000, typical: 6000 })
+    expect(loopLength).toEqual({ shortest: 2, longest: 12, typical: 6 })
   })
 
   it('takes one pass of parallel Paths inside Body as the longest of them, and Done likewise', () => {
@@ -303,7 +303,7 @@ describe('the Loop Length of a Repeat', () => {
     )
 
     // 3 × 4 s, then 5 s.
-    expect(loopLength).toEqual({ shortest: 17000, longest: 17000, typical: 17000 })
+    expect(loopLength).toEqual({ shortest: 17, longest: 17, typical: 17 })
   })
 
   it('multiplies through a Repeat inside the Body of another', () => {
@@ -315,7 +315,7 @@ describe('the Loop Length of a Repeat', () => {
     )
 
     // 2 × (3 × 1 s + 4 s).
-    expect(loopLength).toEqual({ shortest: 14000, longest: 14000, typical: 14000 })
+    expect(loopLength).toEqual({ shortest: 14, longest: 14, typical: 14 })
   })
 
   it('is only what follows Done when nothing is wired to Body', () => {
@@ -326,7 +326,7 @@ describe('the Loop Length of a Repeat', () => {
       }),
     )
 
-    expect(loopLength).toEqual({ shortest: 2000, longest: 2000, typical: 2000 })
+    expect(loopLength).toEqual({ shortest: 2, longest: 2, typical: 2 })
   })
 
   it('is unknown while the count is empty, not one the field accepts, or a range that does not fit', () => {
@@ -352,6 +352,6 @@ describe('the Loop Length of a Repeat', () => {
     expect(withCount(2.5)).toBeNull()
     expect(withCount(2, { min: 1.5, max: 4 })).toBeNull()
     expect(withCount(2, { min: 5, max: 3 })).toBeNull()
-    expect(withCount(2)).toEqual({ shortest: 2000, longest: 2000, typical: 2000 })
+    expect(withCount(2)).toEqual({ shortest: 2, longest: 2, typical: 2 })
   })
 })
