@@ -13,8 +13,8 @@ describe('Loop Length', () => {
   it('adds up the Nodes of a sequence: a Wait or Set takes its duration, and a Set with duration 0 takes no time', () => {
     const loopLength = loopLengthOf(
       script({
-        nodes: [node('start', 'start', {}), wait('hold', 2), set('on', 0), set('fade', 3.5)],
-        wires: [wire('start', 'hold'), wire('hold', 'on'), wire('on', 'fade')],
+        nodes: [node('start', 'start', {}), wait('hold', 2), set('on', 0), set('dim', 3.5)],
+        wires: [wire('start', 'hold'), wire('hold', 'on'), wire('on', 'dim')],
       }),
     )
 
@@ -24,8 +24,8 @@ describe('Loop Length', () => {
   it('is in seconds like the Animation, counting a duration as it is exported: rounded to three decimals', () => {
     const loopLength = loopLengthOf(
       script({
-        nodes: [node('start', 'start', {}), wait('hold', 0.33333), set('fade', 2.5)],
-        wires: [wire('start', 'hold'), wire('hold', 'fade')],
+        nodes: [node('start', 'start', {}), wait('hold', 0.33333), set('dim', 2.5)],
+        wires: [wire('start', 'hold'), wire('hold', 'dim')],
       }),
     )
 
@@ -56,9 +56,9 @@ describe('Loop Length', () => {
           node('start', 'start', {}),
           node('pause', 'randomNumber', { min: 2, max: 6 }),
           wait('hold', null),
-          set('fade', 3),
+          set('dim', 3),
         ],
-        wires: [wire('start', 'hold'), wire('hold', 'fade'), dataWire('pause', 'hold', 'duration')],
+        wires: [wire('start', 'hold'), wire('hold', 'dim'), dataWire('pause', 'hold', 'duration')],
       }),
     )
 
@@ -106,8 +106,8 @@ describe('Loop Length', () => {
   it('does not count Nodes that are not connected to Start', () => {
     const loopLength = loopLengthOf(
       script({
-        nodes: [node('start', 'start', {}), wait('hold', 2), wait('stray', 60), set('strayFade', 30)],
-        wires: [wire('start', 'hold'), wire('stray', 'strayFade')],
+        nodes: [node('start', 'start', {}), wait('hold', 2), wait('stray', 60), set('strayDim', 30)],
+        wires: [wire('start', 'hold'), wire('stray', 'strayDim')],
       }),
     )
 
@@ -148,8 +148,8 @@ describe('Loop Length', () => {
   it('is unknown while a duration that counts is empty or has no usable range', () => {
     const withHold = (hold: ReturnType<typeof wait>, pause: { min: number | null; max: number | null }) =>
       script({
-        nodes: [node('start', 'start', {}), node('pause', 'randomNumber', pause), hold, set('fade', 3)],
-        wires: [wire('start', 'hold'), wire('hold', 'fade')],
+        nodes: [node('start', 'start', {}), node('pause', 'randomNumber', pause), hold, set('dim', 3)],
+        wires: [wire('start', 'hold'), wire('hold', 'dim')],
       })
     const wired = (pause: { min: number | null; max: number | null }) => {
       const s = withHold(wait('hold', 1), pause)
