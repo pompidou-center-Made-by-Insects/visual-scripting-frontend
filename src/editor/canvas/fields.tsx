@@ -10,7 +10,6 @@ import {
   targetOptions,
   weightLimits,
   type ChoiceOption,
-  type Color,
   type Easing,
   type FieldDefinition,
   type FieldValue,
@@ -54,8 +53,8 @@ function Field({ control }: { control: FieldControl }) {
   }
   // A Value Node wired into the field takes the place of the typed value, which is kept for when the wire goes.
   const source = valueNodeInto(script, node, field)
-  // A palette or a list of options holds several inputs, which a single <label> cannot label.
-  const Wrapper = field.kind === 'palette' || field.kind === 'options' ? 'div' : 'label'
+  // A list of options holds several inputs, which a single <label> cannot label.
+  const Wrapper = field.kind === 'options' ? 'div' : 'label'
 
   return (
     // Keep presses inside a field from dragging the Node or zooming the canvas.
@@ -81,16 +80,16 @@ interface Change {
   /** A single act: a click that picks, toggles, adds or removes. It is one undo step of its own. */
   once(value: FieldValue): void
   /**
-   * One of a run of edits: typing in a box, dragging in the colour picker. A run in the same place
-   * undoes together, not one keystroke at a time. `part` names the place within a field that holds
-   * several (a swatch, an option's weight).
+   * One of a run of edits: typing in a box. A run in the same place undoes together, not one
+   * keystroke at a time. `part` names the place within a field that holds several (an option's
+   * weight).
    */
   continuous(value: FieldValue, part?: string): void
 }
 
 /** The socket of a data wire: a square, where a control-flow socket is round. */
 export function ValueSocketView({ data }: { data: ClassicPreset.Socket }) {
-  return <div className={`value-socket ${data.name}`} title={data.name === 'color' ? 'Color' : 'Number'} />
+  return <div className={`value-socket ${data.name}`} title="Number" />
 }
 
 /** One case per kind of field. A new kind of field is added here and to `FieldDefinition`. */
@@ -117,16 +116,12 @@ function renderField(
       return (
         <NumberField value={typeof value === 'number' ? value : null} onChange={change.continuous} min={0} step={0.1} />
       )
-    case 'color':
-      return <ColorField value={isColor(value) ? value : null} onChange={change.continuous} />
     case 'easing':
       return <EasingField value={typeof value === 'string' ? value : 'linear'} onChange={change.once} />
     case 'toggle':
       return <input type="checkbox" checked={value === true} onChange={(event) => change.once(event.target.checked)} />
     case 'bound':
       return <NumberField value={typeof value === 'number' ? value : null} onChange={change.continuous} step="any" />
-    case 'palette':
-      return <PaletteField value={Array.isArray(value) ? (value as Color[]) : []} change={change} />
     case 'options':
       return <OptionsField value={Array.isArray(value) ? (value as ChoiceOption[]) : []} change={change} />
   }
@@ -134,10 +129,6 @@ function renderField(
 
 function isTarget(value: FieldValue): value is Target {
   return typeof value === 'object' && value !== null && 'kind' in value
-}
-
-function isColor(value: FieldValue): value is Color {
-  return typeof value === 'object' && value !== null && 'r' in value
 }
 
 function TargetField(props: { value: Target | null; onChange: (value: Target | null) => void; mobile: MobileSetup }) {
@@ -193,50 +184,6 @@ function NumberField(props: {
       step={props.step}
       onChange={(event) => props.onChange(parse(event.target.value))}
     />
-  )
-}
-
-/** The browser's colour picker, which speaks `#rrggbb`. */
-function ColorField(props: { value: Color | null; onChange: (value: Color) => void }) {
-  const { r, g, b } = props.value ?? { r: 0, g: 0, b: 0 }
-  const hex = '#' + [r, g, b].map((channel) => channel.toString(16).padStart(2, '0')).join('')
-  const parse = (text: string): Color => ({
-    r: parseInt(text.slice(1, 3), 16),
-    g: parseInt(text.slice(3, 5), 16),
-    b: parseInt(text.slice(5, 7), 16),
-  })
-
-  return <input type="color" value={hex} onChange={(event) => props.onChange(parse(event.target.value))} />
-}
-
-/** The swatches of a Random Color: each can be changed or removed, and one more added. */
-function PaletteField(props: { value: Color[]; change: Change }) {
-  const { value: palette, change } = props
-  return (
-    <span className="palette">
-      {palette.map((swatch, index) => (
-        <span className="swatch" key={index}>
-          <ColorField
-            value={swatch}
-            onChange={(next) => change.continuous(palette.map((old, i) => (i === index ? next : old)), `swatch-${index}`)}
-          />
-          <button
-            type="button"
-            title="Remove this swatch"
-            onClick={() => change.once(palette.filter((_, i) => i !== index))}
-          >
-            ×
-          </button>
-        </span>
-      ))}
-      <button
-        type="button"
-        title="Add a swatch"
-        onClick={() => change.once([...palette, palette[palette.length - 1] ?? { r: 255, g: 255, b: 255 }])}
-      >
-        +
-      </button>
-    </span>
   )
 }
 

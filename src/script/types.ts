@@ -30,13 +30,6 @@ export type Target =
   | { kind: 'branch'; branchId: string }
   | { kind: 'mobile' }
 
-/** The red, green and blue light of a Cocoon, each 0–255. */
-export interface Color {
-  r: number
-  g: number
-  b: number
-}
-
 /** A span of numbers, both ends included. */
 export interface NumberRange {
   min: number
@@ -88,8 +81,6 @@ export interface RampFields<Value> extends SetFields<Value> {
  */
 export interface NodeFields {
   start: Record<string, never>
-  /** White Level, 0–255. */
-  setWhiteLevel: SetFields<number>
   wait: {
     /** In seconds, as the artist types it. */
     duration: number | null
@@ -101,9 +92,6 @@ export interface NodeFields {
   /** Motor Speed, 0–255. */
   setMotorSpeed: SetFields<number>
   rampMotorSpeed: RampFields<number>
-  rampWhiteLevel: RampFields<number>
-  setColor: SetFields<Color>
-  rampColor: RampFields<Color>
   /** Brightness, 0–255. */
   setBrightness: SetFields<number>
   rampBrightness: RampFields<number>
@@ -118,10 +106,6 @@ export interface NodeFields {
   randomNumber: {
     min: number | null
     max: number | null
-  }
-  /** A Value Node: a Color drawn from `palette` by each Node it is wired into. */
-  randomColor: {
-    palette: Color[]
   }
 }
 
@@ -145,7 +129,7 @@ export type NodeOf<T extends NodeType> = {
 export type ScriptNode = NodeOf<NodeType>
 
 /** Anything a field can hold. */
-export type FieldValue = number | boolean | Target | Color | Color[] | ChoiceOption[] | Easing | null
+export type FieldValue = number | boolean | Target | ChoiceOption[] | Easing | null
 
 // --- Wires -----------------------------------------------------------------
 

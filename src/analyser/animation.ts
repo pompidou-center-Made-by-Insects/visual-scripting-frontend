@@ -7,9 +7,6 @@
 
 export type AnimationTarget = { cocoon: number } | { branch: number } | { mobile: true }
 
-/** A Color: its red, green and blue, each 0–255. */
-export type AnimationColor = [red: number, green: number, blue: number]
-
 /**
  * A random number: drawn by the Mobile between `min` and `max`, both included,
  * every time the Node holding it runs.
@@ -21,9 +18,6 @@ export interface AnimationRange {
 
 /** A number the artist typed, or a range a Random Number was wired in for. */
 export type AnimationNumber = number | AnimationRange
-
-/** A Color the artist picked, or the palette of a Random Color wired in: the Mobile picks one each time the Node runs. */
-export type AnimationColorValue = AnimationColor | AnimationColor[]
 
 export type AnimationEasing = 'linear' | 'easeIn' | 'easeOut' | 'easeInOut'
 
@@ -86,10 +80,8 @@ export type AnimationNode =
   | { type: 'randomChoice'; options: AnimationOption[] }
   | AnimationRepeat
   | AnimationWaitForAll
-  | AnimationSet<'setMotor' | 'setWhite' | 'setBrightness', AnimationNumber>
-  | AnimationRamp<'rampMotor' | 'rampWhite' | 'rampBrightness', AnimationNumber>
-  | AnimationSet<'setColor', AnimationColorValue>
-  | AnimationRamp<'rampColor', AnimationColorValue>
+  | AnimationSet<'setMotor' | 'setBrightness', AnimationNumber>
+  | AnimationRamp<'rampMotor' | 'rampBrightness', AnimationNumber>
 
 export interface Animation {
   version: 1

@@ -1,13 +1,6 @@
 import { BODY, DONE, NEXT } from '../script/catalog'
-import type { Color, NodeOf, NodeType, NumberRange, RampFields, SetFields, Target } from '../script/types'
-import type {
-  AnimationColor,
-  AnimationColorValue,
-  AnimationNode,
-  AnimationNumber,
-  AnimationOption,
-  AnimationTarget,
-} from './animation'
+import type { NodeOf, NodeType, NumberRange, RampFields, SetFields, Target } from '../script/types'
+import type { AnimationNode, AnimationNumber, AnimationOption, AnimationTarget } from './animation'
 import { isEasing, weights } from './limits'
 
 /** What an encoder can ask of the export while turning one Node into its Animation form. */
@@ -24,8 +17,6 @@ export interface EncodeContext {
    * in seconds, as the artist types it.
    */
   number(field: string): number | NumberRange | null
-  /** The named Color field of this Node: the typed Color, or the palette of the Random Color wired in. `null` while it has neither. */
-  color(field: string): Color | Color[] | null
   /** Whether a Value Node is wired into the named field of this Node, so that its value is random. */
   wired(field: string): boolean
 }
@@ -69,15 +60,10 @@ export const encoders: { [T in NodeType]: Encoder<T> } = {
 
   setMotorSpeed: set('setMotor', level),
   rampMotorSpeed: ramp('rampMotor', level),
-  setWhiteLevel: set('setWhite', level),
-  rampWhiteLevel: ramp('rampWhite', level),
   setBrightness: set('setBrightness', level),
   rampBrightness: ramp('rampBrightness', level),
-  setColor: set('setColor', color),
-  rampColor: ramp('rampColor', color),
 
   randomNumber: inlined,
-  randomColor: inlined,
 }
 
 type SetNode = Extract<AnimationNode, { target: AnimationTarget; value: unknown }>
@@ -116,20 +102,9 @@ function targetAndValue<E>(fields: SetFields<unknown>, ctx: EncodeContext, encod
   return ctx.wired('value') ? { target, value, perCocoon: fields.perCocoon === true } : { target, value }
 }
 
-/** Motor Speed, White Level and Brightness: a whole number from 0 to 255, or a range of them. */
+/** Motor Speed and Brightness: a whole number from 0 to 255, or a range of them. */
 function level(ctx: EncodeContext): AnimationNumber | null {
   return ctx.number('value')
-}
-
-/** A Color, or the palette of the Random Color wired in. */
-function color(ctx: EncodeContext): AnimationColorValue | null {
-  const value = ctx.color('value')
-  if (value === null) return null
-  return Array.isArray(value) ? value.map(rgb) : rgb(value)
-}
-
-function rgb(value: Color): AnimationColor {
-  return [value.r, value.g, value.b]
 }
 
 /**

@@ -1,5 +1,5 @@
 import { easingLabels, levelLimits, weightLimits, type FieldDefinition } from '../script/catalog'
-import type { Color, Easing, NumberRange } from '../script/types'
+import type { Easing, NumberRange } from '../script/types'
 
 /**
  * What each kind of field accepts. This is the one definition of it: the
@@ -23,7 +23,7 @@ export function wholeNumbersIn(range: NumberRange): Accepts {
   }
 }
 
-/** Motor Speed, White Level, Brightness and each channel of a Color. */
+/** Motor Speed and Brightness. */
 export const levels = wholeNumbersIn(levelLimits)
 
 /** The weight of a Random Choice option: at least 1, so that every option can be taken. */
@@ -53,15 +53,6 @@ export function acceptedBy(field: FieldDefinition): Accepts | null {
     default:
       return null
   }
-}
-
-/** Completes "must …" for a Color. */
-export const colorDescribed = `have red, green and blue as ${levels.described.replace('a whole number', 'whole numbers')}`
-
-export function isColor(value: unknown): value is Color {
-  if (typeof value !== 'object' || value === null) return false
-  const { r, g, b } = value as Record<string, unknown>
-  return levels.fits(r) && levels.fits(g) && levels.fits(b)
 }
 
 export function isEasing(value: unknown): value is Easing {
