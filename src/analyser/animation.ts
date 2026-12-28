@@ -31,7 +31,7 @@ export interface AnimationSet<Type extends string, Value> {
   next: number[]
 }
 
-/** A gradual change of one property of the Target, over `duration` milliseconds. */
+/** A gradual change of one property of the Target, over `duration` seconds. */
 export interface AnimationRamp<Type extends string, Value> {
   type: Type
   target: AnimationTarget

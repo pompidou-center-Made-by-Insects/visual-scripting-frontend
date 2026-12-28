@@ -123,19 +123,3 @@ export function seconds(duration: number | NumberRange | null): AnimationNumber 
 function threeDecimals(number: number): number {
   return Math.round(number * 1000) / 1000
 }
-
-/**
- * Durations are typed in seconds and exported in whole milliseconds. A Random
- * Number wired in gives its range in seconds, exported as a range of
- * milliseconds.
- */
-export function milliseconds(seconds: number | NumberRange | null): AnimationNumber | null {
-  if (seconds === null) return null
-  return typeof seconds === 'number'
-    ? toMilliseconds(seconds)
-    : { min: toMilliseconds(seconds.min), max: toMilliseconds(seconds.max) }
-}
-
-function toMilliseconds(seconds: number): number {
-  return Math.round(seconds * 1000)
-}
