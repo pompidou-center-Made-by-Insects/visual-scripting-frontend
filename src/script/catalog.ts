@@ -128,9 +128,10 @@ export const easingLabels: Record<Easing, string> = {
 // The fields every Set is built from, and the Wait's duration.
 const targetField = { kind: 'target', name: 'target', label: 'Target' } as const
 const levelField = (label: string) => ({ kind: 'number', name: 'value', label, ...levelLimits }) as const
-const durationField = { kind: 'seconds', name: 'duration', label: 'Seconds' } as const
+const secondsField = (label: string) => ({ kind: 'seconds', name: 'duration', label }) as const
+const durationField = secondsField('Seconds')
 /** A Set's duration reads as "over this many seconds"; 0 is instant. */
-const overField = { kind: 'seconds', name: 'duration', label: 'Over seconds' } as const
+const overField = secondsField('Over seconds')
 /** Easing makes a difference only to a Set that takes time, so it is shown only while the duration is not 0 or is wired. */
 const easingField = {
   kind: 'easing',
