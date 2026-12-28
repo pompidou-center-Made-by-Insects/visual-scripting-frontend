@@ -21,7 +21,7 @@ Start, then set the Brightness of Branch 2 to 120, then wait 2.5 seconds:
   "nodes": [
     { "type": "start", "next": [1] },
     { "type": "setBrightness", "target": { "branch": 1 }, "value": 120, "next": [2] },
-    { "type": "wait", "duration": 2500, "next": [] }
+    { "type": "wait", "duration": 2.5, "next": [] }
   ]
 }
 ```
@@ -38,7 +38,7 @@ Start, then set the Brightness of Branch 2 to 120, then wait 2.5 seconds:
 ## Conventions
 
 - **Everything is numbered from 0**: Cocoons, Branches and Nodes.
-- **Durations are whole milliseconds.** The artist types seconds; the editor multiplies by 1000 and rounds to the nearest millisecond.
+- **Durations are seconds**, as a decimal number rounded to three places, so multiplying by 1000 gives a whole number of milliseconds. The artist types seconds; the editor rounds them.
 - **Levels are integers from 0 to 255**: Motor Speed and Brightness.
 - **Any level, duration or Repeat count can be random.** Where this document says a field holds a level, a duration or a count, it holds either one number or a `{ "min": …, "max": … }` range. See [Random values](#random-values).
 - **Every value is absolute.** A Node says what a property becomes ("to 200"), never by how much it changes.
@@ -98,7 +98,7 @@ There is no fork Node: an artist starts parallel Paths by wiring one output to s
 Here a Ramp of the motors finishes, and then a Set Brightness, a Set Motor Speed and a Wait all begin at once:
 
 ```json
-{ "type": "rampMotor", "target": { "mobile": true }, "value": 120, "duration": 3000, "easing": "easeIn", "next": [2, 3, 4] }
+{ "type": "rampMotor", "target": { "mobile": true }, "value": 120, "duration": 3, "easing": "easeIn", "next": [2, 3, 4] }
 ```
 
 Paths may also meet again: two Nodes can name the same index in their `next`. The Node at that index is in the array once. It runs once for every Path that begins it, each run on its own; only a [`waitForAll`](#waitforall) makes several Paths into one.
@@ -130,13 +130,13 @@ Start is a Node in the array, not just an index at the top level, so that severa
 Wait: holds its Path for a duration, changing nothing.
 
 ```json
-{ "type": "wait", "duration": 2500, "next": [] }
-{ "type": "wait", "duration": { "min": 2000, "max": 6500 }, "next": [] }
+{ "type": "wait", "duration": 2.5, "next": [] }
+{ "type": "wait", "duration": { "min": 2, "max": 6.5 }, "next": [] }
 ```
 
 | Field      | Type             | Meaning |
 | ---------- | ---------------- | ------- |
-| `duration` | integer ≥ 0, or a [range](#random-values) of them | How long to wait, in milliseconds. |
+| `duration` | number ≥ 0 with at most three decimals, or a [range](#random-values) of them | How long to wait, in seconds. |
 | `next`     | array of integer | See [`next`](#next). |
 
 #### `randomChoice`
@@ -226,8 +226,8 @@ There is no list of the Nodes it waits for. A `waitForAll` is referred to like a
 ```json
 "nodes": [
   { "type": "start", "next": [1, 2] },
-  { "type": "wait", "duration": 1000, "next": [3] },
-  { "type": "wait", "duration": 3000, "next": [3] },
+  { "type": "wait", "duration": 1, "next": [3] },
+  { "type": "wait", "duration": 3, "next": [3] },
   { "type": "waitForAll", "arrivals": 2, "next": [4] },
   { "type": "setBrightness", "target": { "mobile": true }, "value": 255, "next": [] }
 ]
@@ -281,9 +281,9 @@ The two properties are independent: a Node changes only the one its `type` names
 **A Ramp** changes the property gradually, from whatever value it has when the Ramp begins to `value`, over `duration`. It occupies its Path for that time: its `next` begins when the Ramp ends. A Ramp has every field of a Set, plus two:
 
 ```json
-{ "type": "rampMotor", "target": { "branch": 0 }, "value": 200, "duration": 2500, "easing": "easeInOut", "next": [1, 2] }
-{ "type": "rampBrightness", "target": { "cocoon": 1 }, "value": 0, "duration": 750, "easing": "easeOut", "next": [] }
-{ "type": "rampBrightness", "target": { "mobile": true }, "value": 255, "duration": 10000, "easing": "easeIn", "next": [3] }
+{ "type": "rampMotor", "target": { "branch": 0 }, "value": 200, "duration": 2.5, "easing": "easeInOut", "next": [1, 2] }
+{ "type": "rampBrightness", "target": { "cocoon": 1 }, "value": 0, "duration": 0.75, "easing": "easeOut", "next": [] }
+{ "type": "rampBrightness", "target": { "mobile": true }, "value": 255, "duration": 10, "easing": "easeIn", "next": [3] }
 ```
 
 | Field       | Type             | Meaning |
@@ -291,7 +291,7 @@ The two properties are independent: a Node changes only the one its `type` names
 | `target`    | object           | What to act on. See [Targets](#targets). |
 | `value`     | see the table above | The value the property has when the Ramp ends. |
 | `perCocoon` | boolean          | Present exactly when `value` is random. See [`perCocoon`](#percocoon). |
-| `duration`  | integer ≥ 0, or a [range](#random-values) of them | How long the Ramp takes, in milliseconds. |
+| `duration`  | number ≥ 0 with at most three decimals, or a [range](#random-values) of them | How long the Ramp takes, in seconds. |
 | `easing`    | string           | How the change is paced. See [Easing](#easing). |
 | `next`      | array of integer | See [`next`](#next). |
 
@@ -341,10 +341,10 @@ A random number is an object with exactly two keys:
 `duration`, on `wait` and on every Ramp, can be a range in the same form:
 
 ```json
-{ "type": "wait", "duration": { "min": 2000, "max": 6500 }, "next": [] }
+{ "type": "wait", "duration": { "min": 2, "max": 6.5 }, "next": [] }
 ```
 
-`min` and `max` are **whole milliseconds**, like every duration: the artist gives the range in seconds and the editor converts each end. Both are ≥ 0. The duration is drawn once each time the Node runs, and holds for that run.
+`min` and `max` are **seconds with at most three decimals**, like every duration: the artist gives the range in seconds and the editor rounds each end on its own. Both are ≥ 0. The duration is drawn once each time the Node runs, and holds for that run.
 
 ### Random counts
 
@@ -376,7 +376,7 @@ A Set or a Ramp whose `value` is random also has `perCocoon`, which says how man
 All of it together, a Ramp whose value and duration are both random:
 
 ```json
-{ "type": "rampMotor", "target": { "branch": 0 }, "value": { "min": 80, "max": 200 }, "perCocoon": false, "duration": { "min": 2000, "max": 6000 }, "easing": "easeInOut", "next": [1, 2] }
+{ "type": "rampMotor", "target": { "branch": 0 }, "value": { "min": 80, "max": 200 }, "perCocoon": false, "duration": { "min": 2, "max": 6 }, "easing": "easeInOut", "next": [1, 2] }
 ```
 
 ## Targets

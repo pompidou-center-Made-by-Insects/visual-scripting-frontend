@@ -33,10 +33,10 @@ describe('exporting a Wait for All', () => {
     expect(problems).toEqual([])
     expect(animation?.nodes).toEqual([
       { type: 'start', next: [1, 2] },
-      { type: 'wait', duration: 1000, next: [3] },
-      { type: 'wait', duration: 3000, next: [3] },
+      { type: 'wait', duration: 1, next: [3] },
+      { type: 'wait', duration: 3, next: [3] },
       { type: 'waitForAll', arrivals: 2, next: [4] },
-      { type: 'wait', duration: 2000, next: [] },
+      { type: 'wait', duration: 2, next: [] },
     ])
   })
 
@@ -97,7 +97,7 @@ describe('the Loop Length through a Wait for All', () => {
     )
 
     // The later Path arrives at 3 s, then 2 s more.
-    expect(loopLength).toEqual({ shortest: 5000, longest: 5000, typical: 5000 })
+    expect(loopLength).toEqual({ shortest: 5, longest: 5, typical: 5 })
   })
 
   it('takes the latest arrival in each of shortest, longest and typical when the Paths vary in length', () => {
@@ -130,7 +130,7 @@ describe('the Loop Length through a Wait for All', () => {
 
     // Shortest: the steady Path is the later one, 5 s + 2 s. Longest: 10 s + 2 s.
     // Typical: the chosen Path averages 5.5 s, later than 5 s, + 2 s.
-    expect(loopLength).toEqual({ shortest: 7000, longest: 12000, typical: 7500 })
+    expect(loopLength).toEqual({ shortest: 7, longest: 12, typical: 7.5 })
   })
 
   it('is not held up by a Path that does not lead into the Wait for All, but still lasts as long as it', () => {
@@ -148,7 +148,7 @@ describe('the Loop Length through a Wait for All', () => {
       }),
     )
 
-    expect(loopLength).toEqual({ shortest: 20000, longest: 20000, typical: 20000 })
+    expect(loopLength).toEqual({ shortest: 20, longest: 20, typical: 20 })
   })
 
   it('counts the wait in every pass when the Paths split and join inside a Repeat Body', () => {
@@ -178,7 +178,7 @@ describe('the Loop Length through a Wait for All', () => {
     )
 
     // 3 passes of 3 s + 2 s, then 4 s.
-    expect(loopLength).toEqual({ shortest: 19000, longest: 19000, typical: 19000 })
+    expect(loopLength).toEqual({ shortest: 19, longest: 19, typical: 19 })
   })
 
   it('carries on through one Wait for All into another', () => {
@@ -200,7 +200,7 @@ describe('the Loop Length through a Wait for All', () => {
     )
 
     // first continues at 4 s, mid ends at 7 s, later than c at 2 s, then 1 s.
-    expect(loopLength).toEqual({ shortest: 8000, longest: 8000, typical: 8000 })
+    expect(loopLength).toEqual({ shortest: 8, longest: 8, typical: 8 })
   })
 })
 

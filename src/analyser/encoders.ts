@@ -35,7 +35,7 @@ export const encoders: { [T in NodeType]: Encoder<T> } = {
   start: (_node, ctx) => ({ type: 'start', next: ctx.next(NEXT) }),
 
   wait: (_node, ctx) => {
-    const duration = milliseconds(ctx.number('duration'))
+    const duration = seconds(ctx.number('duration'))
     if (duration === null) return null
     return { type: 'wait', duration, next: ctx.next(NEXT) }
   },
@@ -86,7 +86,7 @@ function set<N extends InstantNode>(type: N['type'], value: EncodeValue<N['value
 function ramp<N extends RampNode>(type: N['type'], value: EncodeValue<N['value']>) {
   return (node: { fields: RampFields<unknown> }, ctx: EncodeContext): AnimationNode | null => {
     const common = targetAndValue(node.fields, ctx, value)
-    const duration = milliseconds(ctx.number('duration'))
+    const duration = seconds(ctx.number('duration'))
     const { easing } = node.fields
     if (!common || duration === null || !isEasing(easing)) return null
     return { type, ...common, duration, easing, next: ctx.next(NEXT) } as N
@@ -108,17 +108,18 @@ function level(ctx: EncodeContext): AnimationNumber | null {
 }
 
 /**
- * Durations are typed in seconds and exported in whole milliseconds. A Random
- * Number wired in gives its range in seconds, exported as a range of
- * milliseconds.
+ * A duration as the Animation holds it: seconds, as the artist types them,
+ * rounded to three decimals so that a thousandfold is a whole number of
+ * milliseconds. A Random Number wired in gives its range in seconds, each end
+ * rounded the same way.
  */
-export function milliseconds(seconds: number | NumberRange | null): AnimationNumber | null {
-  if (seconds === null) return null
-  return typeof seconds === 'number'
-    ? toMilliseconds(seconds)
-    : { min: toMilliseconds(seconds.min), max: toMilliseconds(seconds.max) }
+export function seconds(duration: number | NumberRange | null): AnimationNumber | null {
+  if (duration === null) return null
+  return typeof duration === 'number'
+    ? threeDecimals(duration)
+    : { min: threeDecimals(duration.min), max: threeDecimals(duration.max) }
 }
 
-function toMilliseconds(seconds: number): number {
-  return Math.round(seconds * 1000)
+function threeDecimals(number: number): number {
+  return Math.round(number * 1000) / 1000
 }

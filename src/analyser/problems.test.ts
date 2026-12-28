@@ -96,7 +96,7 @@ describe('the problems list', () => {
     it('are left out of the Animation, which is still exported with the rest indexed without gaps', () => {
       expect(analyse(withStrays, unoR3).animation?.nodes).toEqual([
         { type: 'start', next: [1] },
-        { type: 'wait', duration: 1000, next: [2] },
+        { type: 'wait', duration: 1, next: [2] },
         { type: 'setBrightness', target: { cocoon: 0 }, value: 7, next: [] },
       ])
     })

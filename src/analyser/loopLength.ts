@@ -1,13 +1,13 @@
 import { BODY, DONE, NEXT } from '../script/catalog'
 import type { NodeOf, NodeType, NumberRange, Script, ScriptNode } from '../script/types'
-import { milliseconds } from './encoders'
+import { seconds } from './encoders'
 import type { Flow } from './flow'
 import { weights } from './limits'
 import { numberOf } from './values'
 
 /**
  * How long one pass of the Animation takes, from Start until every Path has
- * ended, in milliseconds like the Animation's durations. A range, because of
+ * ended, in seconds like the Animation's durations. A range, because of
  * randomness: `shortest` and `longest` are exact, `typical` is an approximation.
  */
 export interface LoopLength {
@@ -23,7 +23,10 @@ export interface LoopLengthContext {
    * Several wires start parallel Paths, which take as long as the longest.
    */
   after(output: string): LoopLength
-  /** The named duration field of this Node: typed, or the range of the Random Number wired into it. */
+  /**
+   * The named duration field of this Node as the Animation holds it: the typed seconds, or the range
+   * of the Random Number wired into it, rounded to three decimals.
+   */
   duration(field: string): LoopLength
   /**
    * The named whole-number field of this Node, as the least and the most it can be: the typed number
@@ -173,7 +176,7 @@ export function loopLengthOf(script: Script, flow: Flow): LoopLength | null {
     const context: LoopLengthContext = {
       after: (output) => longestOf(flow.wiresFrom(node, output).map((wire) => from(wire.to))),
       duration: (fieldName) => {
-        const duration = milliseconds(numberOf(script, node, fieldName))
+        const duration = seconds(numberOf(script, node, fieldName))
         if (duration === null) return unknown()
         return typeof duration === 'number' ? exactly(duration) : between(duration.min, duration.max)
       },

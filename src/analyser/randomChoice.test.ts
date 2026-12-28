@@ -29,8 +29,8 @@ describe('Random Choice', () => {
             { weight: 1, next: [3] },
           ],
         },
-        { type: 'wait', duration: 1000, next: [] },
-        { type: 'wait', duration: 2000, next: [] },
+        { type: 'wait', duration: 1, next: [] },
+        { type: 'wait', duration: 2, next: [] },
       ])
     })
 
@@ -82,7 +82,7 @@ describe('Random Choice', () => {
             { weight: 1, next: [2] },
           ],
         },
-        { type: 'wait', duration: 1000, next: [] },
+        { type: 'wait', duration: 1, next: [] },
       ])
     })
 
@@ -180,7 +180,7 @@ describe('Random Choice', () => {
       )
 
       // 1 s, then 2 s three times in four and 10 s one time in four: (3 × 2 + 1 × 10) / 4 = 4 s.
-      expect(loopLength).toEqual({ shortest: 3000, longest: 11000, typical: 5000 })
+      expect(loopLength).toEqual({ shortest: 3, longest: 11, typical: 5 })
     })
 
     it('counts an option wired to nothing as no time, and one wired to several Nodes as the longest of those Paths', () => {
@@ -206,7 +206,7 @@ describe('Random Choice', () => {
       )
 
       // "both" runs 4 s beside 3 to 7 s (typically 5 s): 4 to 7 s, typically 5 s. Half the time nothing runs.
-      expect(loopLength).toEqual({ shortest: 0, longest: 7000, typical: 2500 })
+      expect(loopLength).toEqual({ shortest: 0, longest: 7, typical: 2.5 })
     })
 
     it('adds what follows where its options meet again to whichever option ran', () => {
@@ -229,7 +229,7 @@ describe('Random Choice', () => {
       )
 
       // 8 s + 2 s one time in four, 2 s three times in four: (1 × 10 + 3 × 2) / 4 = 4 s.
-      expect(loopLength).toEqual({ shortest: 2000, longest: 10000, typical: 4000 })
+      expect(loopLength).toEqual({ shortest: 2, longest: 10, typical: 4 })
     })
 
     it('does not depend on the order of its options', () => {
@@ -243,8 +243,8 @@ describe('Random Choice', () => {
         ).loopLength
 
       // (1 × 1 + 4 × 5) / 5 = 4.2 s.
-      expect(withOptions({ a: 1, b: 4 })).toEqual({ shortest: 1000, longest: 5000, typical: 4200 })
-      expect(withOptions({ b: 4, a: 1 })).toEqual({ shortest: 1000, longest: 5000, typical: 4200 })
+      expect(withOptions({ a: 1, b: 4 })).toEqual({ shortest: 1, longest: 5, typical: 4.2 })
+      expect(withOptions({ b: 4, a: 1 })).toEqual({ shortest: 1, longest: 5, typical: 4.2 })
     })
 
     it('is chosen afresh on every pass of a Repeat it is in the Body of', () => {
@@ -268,7 +268,7 @@ describe('Random Choice', () => {
       )
 
       // Three passes of 2 s or 4 s each, typically 3 s.
-      expect(loopLength).toEqual({ shortest: 6000, longest: 12000, typical: 9000 })
+      expect(loopLength).toEqual({ shortest: 6, longest: 12, typical: 9 })
     })
 
     it('is unknown while a weight is empty or not valid', () => {

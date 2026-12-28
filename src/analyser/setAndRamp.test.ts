@@ -31,7 +31,7 @@ describe('exporting a Set', () => {
 })
 
 describe('exporting a Ramp', () => {
-  it('exports a Ramp Motor Speed as rampMotor, with its seconds as milliseconds and its easing', () => {
+  it('exports a Ramp Motor Speed as rampMotor, with its duration in seconds and its easing', () => {
     expect(
       exported(
         node('n', 'rampMotorSpeed', {
@@ -45,7 +45,7 @@ describe('exporting a Ramp', () => {
       type: 'rampMotor',
       target: { branch: 0 },
       value: 200,
-      duration: 2500,
+      duration: 2.5,
       easing: 'easeInOut',
       next: [],
     })
@@ -60,7 +60,7 @@ describe('exporting a Ramp', () => {
       type: 'rampBrightness',
       target: { mobile: true },
       value: 255,
-      duration: 10000,
+      duration: 10,
       easing: 'easeIn',
       next: [],
     })
