@@ -39,7 +39,7 @@ A test states a Script as plain data and asserts on what `analyse` returns. It n
 
 1. Add its fields to `NodeFields` in `src/script/types.ts`.
 2. Describe it in the catalog, `src/script/catalog.ts`: label, category, ports, fields. The canvas renders it from this. A Node's outputs are read with `outputsOf(node)`, not from its definition, because a Random Choice has one output per option.
-3. Add its encoder to `src/analyser/encoders.ts` and its Animation form to `src/analyser/animation.ts`, test-first. An encoder reads number and Color fields through its context (`ctx.number`, `ctx.color`), never from the Node.
+3. Add its encoder to `src/analyser/encoders.ts` and its Animation form to `src/analyser/animation.ts`, test-first. An encoder reads a number field through its context (`ctx.number`), never from the Node.
 4. Add its Loop Length rule to `src/analyser/loopLength.ts`, test-first: how long it is from the moment a Path begins the Node until every Path that continues from it has ended.
 5. Say which property of a Cocoon it acts on, if any, in `propertyOf` in `src/analyser/collisions.ts`, so the collision warning knows it.
 6. Describe its Animation form in [`docs/animation-format.md`](docs/animation-format.md).
@@ -48,13 +48,13 @@ The compiler points at steps 2, 3, 4 and 5 once step 1 is done. A new kind of fi
 
 ### What a field accepts, and the problems list
 
-`src/analyser/limits.ts` is the one definition of what each kind of field accepts: which numbers (`acceptedBy`), what a Color is, which easings exist. The encoders, the Loop Length and the problems list (`src/analyser/problems.ts`) all read a field through it (`numberOf` and `colorOf` in `values.ts`), so a value the export refuses is always one the problems list reports. A new limit goes there, not into an encoder.
+`src/analyser/limits.ts` is the one definition of what each kind of field accepts: which numbers (`acceptedBy`), which easings exist. The encoders, the Loop Length and the problems list (`src/analyser/problems.ts`) all read a field through it (`numberOf` in `values.ts`), so a value the export refuses is always one the problems list reports. A new limit goes there, not into an encoder.
 
 `analyse` returns no Animation only when the problems list holds an error. As a guarantee, a Node whose encoder gives up with no error to account for it gets a `cannotExport` error (`unexplainedRefusals`); seeing one means a rule is missing from `problems.ts`.
 
 ### The store: undo, redo, copy and paste
 
-The Script is the single source of truth, held in the store (`src/editor/store.ts`). Every edit is `store.update(operation, mergeKey?)` with an operation from the Script model, and the store keeps the Scripts it has held: `undo()`, `redo()`, `canUndo()` and `canRedo()` (`useHistory` for React). Each edit is one undo step. Edits passed the same `mergeKey` within a second of each other are one step; fields use it for continuous edits only (typing, dragging in the color picker), never for a click.
+The Script is the single source of truth, held in the store (`src/editor/store.ts`). Every edit is `store.update(operation, mergeKey?)` with an operation from the Script model, and the store keeps the Scripts it has held: `undo()`, `redo()`, `canUndo()` and `canRedo()` (`useHistory` for React). Each edit is one undo step. Edits passed the same `mergeKey` within a second of each other are one step; fields use it for continuous edits only (typing a number), never for a click.
 
 Copy and paste are Script model operations (`copyNodes` and `pasteNodes` in `src/script/clipboard.ts`); the canvas only supplies the selection and the shortcuts. Undo and redo are Ctrl+Z and Ctrl+Shift+Z or Ctrl+Y, copy and paste Ctrl+C and Ctrl+V, and Delete removes the selected Nodes. The canvas also shows a minimap (`rete-minimap-plugin`) for finding the way around a large Script.
 
@@ -62,7 +62,7 @@ Because undo, redo, paste and opening a file all just replace the Script, the ca
 
 ### Value Nodes and data wires
 
-A Value Node (Random Number, Random Color) is a catalog entry with `supplies` set and no control-flow ports. A data wire is an ordinary `Wire` from a Value Node's `value` output to a field of another Node, with the field's name as `to.input`; it is told apart from a control-flow wire by starting at a Value Node. Number, seconds and Color fields accept one (`wiredValueKind`), and `canConnect` is the one place that decides what may be wired to what. A wired field keeps its typed value, which the wire overrides. The Analyser inlines the Value Node into each field it feeds and never exports it as a Node.
+A Value Node (Random Number) is a catalog entry with `supplies` set and no control-flow ports. A data wire is an ordinary `Wire` from a Value Node's `value` output to a field of another Node, with the field's name as `to.input`; it is told apart from a control-flow wire by starting at a Value Node. Number and seconds fields accept one (`wiredValueKind`), and `canConnect` is the one place that decides what may be wired to what. A wired field keeps its typed value, which the wire overrides. The Analyser inlines the Value Node into each field it feeds and never exports it as a Node.
 
 ### Paths: forks, joins and the Wait for All check
 
@@ -89,9 +89,9 @@ The Uno R3's three limits are conservative choices explained in the profile, not
 
 ## Script files and autosave
 
-A Script is kept in two ways, both in the Script file format (`src/script/file.ts`): autosaved in the browser's local storage as it is edited, and saved by the artist as `mobile.script.json`. A Script file holds the whole Script model, canvas positions included, wrapped as `{ "format": "mobile-script", "version": 1, "script": … }`. It is not the Animation JSON: the Animation is for the Mobile and cannot be opened for editing.
+A Script is kept in two ways, both in the Script file format (`src/script/file.ts`): autosaved in the browser's local storage as it is edited, and saved by the artist as `mobile.script.json`. A Script file holds the whole Script model, canvas positions included, wrapped as `{ "format": "mobile-script", "version": 2, "script": … }`. It is not the Animation JSON: the Animation is for the Mobile and cannot be opened for editing.
 
-The Script file has its own version. A Node type or field added to the Script model needs no new version (a file lacking a field gets the catalog default). A change older files do not satisfy raises `SCRIPT_FILE_VERSION` and adds a step to `migrations` in the same file.
+The Script file has its own version. A Node type or field added to the Script model needs no new version (a file lacking a field gets the catalog default). A change older files do not satisfy raises `SCRIPT_FILE_VERSION` and either adds a step to `migrations` in the same file or, as for version 2 (ADR 4), leaves the step out so that such files are refused as an old format.
 
 ## The Animation JSON
 
