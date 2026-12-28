@@ -5,8 +5,8 @@ import type { Flow } from './flow'
 import { parallelIn } from './parallel'
 import type { Problem } from './problems'
 
-/** The four properties of a Cocoon. They are independent: a command on one never touches another. */
-type Property = 'Motor Speed' | 'White Level' | 'Color' | 'Brightness'
+/** The two properties of a Cocoon. They are independent: a command on one never touches the other. */
+type Property = 'Motor Speed' | 'Brightness'
 
 /** The property each Node type acts on, or `null` for a Node that acts on none. */
 const propertyOf: Record<NodeType, Property | null> = {
@@ -17,14 +17,9 @@ const propertyOf: Record<NodeType, Property | null> = {
   waitForAll: null,
   setMotorSpeed: 'Motor Speed',
   rampMotorSpeed: 'Motor Speed',
-  setWhiteLevel: 'White Level',
-  rampWhiteLevel: 'White Level',
-  setColor: 'Color',
-  rampColor: 'Color',
   setBrightness: 'Brightness',
   rampBrightness: 'Brightness',
   randomNumber: null,
-  randomColor: null,
 }
 
 /**

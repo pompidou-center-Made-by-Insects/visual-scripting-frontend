@@ -7,8 +7,8 @@ const loopLengthOf = (s: Parameters<typeof analyse>[0]) => analyse(s, unoR3).loo
 
 const wait = (id: string, seconds: number | null) => node(id, 'wait', { duration: seconds })
 const ramp = (id: string, seconds: number | null) =>
-  node(id, 'rampWhiteLevel', { target: { kind: 'mobile' }, value: 200, duration: seconds, easing: 'linear' })
-const set = (id: string) => node(id, 'setWhiteLevel', { target: { kind: 'mobile' }, value: 200 })
+  node(id, 'rampBrightness', { target: { kind: 'mobile' }, value: 200, duration: seconds, easing: 'linear' })
+const set = (id: string) => node(id, 'setBrightness', { target: { kind: 'mobile' }, value: 200 })
 
 describe('Loop Length', () => {
   it('adds up the Nodes of a sequence: a Wait or Ramp takes its duration, a Set takes no time', () => {

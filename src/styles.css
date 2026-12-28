@@ -215,12 +215,6 @@ button.primary {
   color: #1f2430;
 }
 
-.field input[type='color'] {
-  height: 28px;
-  padding: 2px;
-  cursor: pointer;
-}
-
 .field input[type='checkbox'] {
   width: auto;
   margin: 0;
@@ -252,43 +246,8 @@ button.primary {
   z-index: 2;
 }
 
-.value-socket.color {
-  background: conic-gradient(#f25f5c, #f2c14e, #70c1b3, #5b8def, #f25f5c);
-}
-
 .value-socket:hover {
   border-width: 4px;
-}
-
-/* The swatches of a Random Color. */
-.palette {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-
-.palette .swatch {
-  display: flex;
-}
-
-.palette input[type='color'] {
-  width: 34px;
-  border-radius: 4px 0 0 4px;
-}
-
-.palette button {
-  padding: 0 6px;
-  font: inherit;
-  border: 1px solid #9aa3c7;
-  border-radius: 4px;
-  background: #fff;
-  color: #1f2430;
-  cursor: pointer;
-}
-
-.palette .swatch button {
-  border-left: 0;
-  border-radius: 0 4px 4px 0;
 }
 
 /* The options of a Random Choice: one row each, then the button that adds one. */

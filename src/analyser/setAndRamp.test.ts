@@ -51,19 +51,6 @@ describe('exporting a Ramp', () => {
     })
   })
 
-  it('exports a Ramp White Level as rampWhite', () => {
-    expect(
-      exported(
-        node('n', 'rampWhiteLevel', {
-          target: { kind: 'cocoon', cocoonId: 'c2' },
-          value: 0,
-          duration: 0.75,
-          easing: 'easeOut',
-        }),
-      ),
-    ).toEqual({ type: 'rampWhite', target: { cocoon: 1 }, value: 0, duration: 750, easing: 'easeOut', next: [] })
-  })
-
   it('exports a Ramp Brightness as rampBrightness', () => {
     expect(
       exported(
@@ -81,7 +68,7 @@ describe('exporting a Ramp', () => {
 
   it('exports each of the four easings under its own name', () => {
     const easingOf = (easing: 'linear' | 'easeIn' | 'easeOut' | 'easeInOut') =>
-      exported(node('n', 'rampWhiteLevel', { target: { kind: 'mobile' }, value: 1, duration: 1, easing }))
+      exported(node('n', 'rampBrightness', { target: { kind: 'mobile' }, value: 1, duration: 1, easing }))
 
     expect(easingOf('linear')).toMatchObject({ easing: 'linear' })
     expect(easingOf('easeIn')).toMatchObject({ easing: 'easeIn' })
@@ -104,34 +91,6 @@ describe('exporting a Ramp', () => {
   })
 })
 
-describe('exporting a Color', () => {
-  it('exports a Set Color as setColor, with the Color as [red, green, blue]', () => {
-    expect(
-      exported(node('n', 'setColor', { target: { kind: 'cocoon', cocoonId: 'c5' }, value: { r: 255, g: 128, b: 0 } })),
-    ).toEqual({ type: 'setColor', target: { cocoon: 4 }, value: [255, 128, 0], next: [] })
-  })
-
-  it('exports a Ramp Color as rampColor, with its seconds as milliseconds and its easing', () => {
-    expect(
-      exported(
-        node('n', 'rampColor', {
-          target: { kind: 'branch', branchId: 'b2' },
-          value: { r: 0, g: 10, b: 200 },
-          duration: 4,
-          easing: 'linear',
-        }),
-      ),
-    ).toEqual({
-      type: 'rampColor',
-      target: { branch: 1 },
-      value: [0, 10, 200],
-      duration: 4000,
-      easing: 'linear',
-      next: [],
-    })
-  })
-})
-
 describe('values a Set or Ramp cannot export', () => {
   const withLevel = (value: number) =>
     exported(node('n', 'setMotorSpeed', { target: { kind: 'mobile' }, value }))
@@ -145,12 +104,6 @@ describe('values a Set or Ramp cannot export', () => {
     expect(withLevel(256)).toBeUndefined()
     expect(withLevel(-1)).toBeUndefined()
     expect(withLevel(12.5)).toBeUndefined()
-  })
-
-  it('has no Animation while a Color channel is outside 0–255', () => {
-    expect(
-      exported(node('n', 'setColor', { target: { kind: 'mobile' }, value: { r: 300, g: 0, b: 0 } })),
-    ).toBeUndefined()
   })
 
   it('has no Animation while a Ramp has a negative duration or an unknown easing', () => {
@@ -172,7 +125,7 @@ describe('exporting parallel Paths', () => {
         nodes: [
           node('start', 'start', {}),
           node('spin', 'rampMotorSpeed', { target: { kind: 'mobile' }, value: 120, duration: 3, easing: 'easeIn' }),
-          node('glow', 'setColor', { target: { kind: 'branch', branchId: 'b1' }, value: { r: 1, g: 2, b: 3 } }),
+          node('glow', 'setBrightness', { target: { kind: 'branch', branchId: 'b1' }, value: 3 }),
           node('dim', 'setBrightness', { target: { kind: 'branch', branchId: 'b2' }, value: 30 }),
           node('hold', 'wait', { duration: 1 }),
         ],
@@ -183,7 +136,7 @@ describe('exporting parallel Paths', () => {
     expect(animation?.nodes).toMatchObject([
       { type: 'start', next: [1] },
       { type: 'rampMotor', next: [2, 3, 4] },
-      { type: 'setColor', next: [] },
+      { type: 'setBrightness', next: [] },
       { type: 'setBrightness', next: [] },
       { type: 'wait', next: [] },
     ])
@@ -194,10 +147,10 @@ describe('exporting parallel Paths', () => {
       script({
         nodes: [
           node('start', 'start', {}),
-          node('white', 'setWhiteLevel', { target: { kind: 'mobile' }, value: 255 }),
+          node('light', 'setBrightness', { target: { kind: 'mobile' }, value: 255 }),
           node('spin', 'setMotorSpeed', { target: { kind: 'mobile' }, value: 90 }),
         ],
-        wires: [wire('start', 'white'), wire('start', 'spin')],
+        wires: [wire('start', 'light'), wire('start', 'spin')],
       }),
     )
 
@@ -209,11 +162,11 @@ describe('exporting parallel Paths', () => {
       script({
         nodes: [
           node('start', 'start', {}),
-          node('white', 'setWhiteLevel', { target: { kind: 'mobile' }, value: 255 }),
+          node('light', 'setBrightness', { target: { kind: 'mobile' }, value: 255 }),
           node('spin', 'setMotorSpeed', { target: { kind: 'mobile' }, value: 90 }),
           node('hold', 'wait', { duration: 2 }),
         ],
-        wires: [wire('start', 'white'), wire('start', 'spin'), wire('white', 'hold'), wire('spin', 'hold')],
+        wires: [wire('start', 'light'), wire('start', 'spin'), wire('light', 'hold'), wire('spin', 'hold')],
       }),
     )
 

@@ -2,7 +2,7 @@ import type { MobileSetup, NodeType, Script, ScriptNode, Target } from '../scrip
 import type { Animation, AnimationNode, AnimationTarget } from './animation'
 import { encoders, type EncodeContext, type Encoder } from './encoders'
 import type { Flow } from './flow'
-import { colorOf, isWired, numberOf } from './values'
+import { isWired, numberOf } from './values'
 
 export interface Exported {
   /** The Animation, or `null` while a Node cannot be encoded. */
@@ -33,7 +33,6 @@ export function exportAnimation(script: Script, flow: Flow): Exported {
       arrivals: () => flow.wiresInto(node).length,
       target: (target) => encodeTarget(target, script.mobile),
       number: (field) => numberOf(script, node, field),
-      color: (field) => colorOf(script, node, field),
       wired: (field) => isWired(script, node, field),
     }
     const encoded = encode(node, context)

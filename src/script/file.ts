@@ -20,9 +20,14 @@ export const SCRIPT_FILE_FORMAT = 'mobile-script'
 /**
  * The Script file's own version, separate from the Animation's. Raise it when
  * the Script model changes in a way older files do not already satisfy, and
- * add a step to `migrations` that brings a file of the previous version up.
+ * either add a step to `migrations` that brings a file of the previous version
+ * up or, as for version 2, leave the step out so that such files are refused.
+ *
+ * Version 2 (ADR 4): a Cocoon kept Brightness as its one light property, and
+ * the Node types for the others went with them. Nothing was released and no
+ * artist had files, so a version 1 file is refused rather than migrated.
  */
-export const SCRIPT_FILE_VERSION = 1
+export const SCRIPT_FILE_VERSION = 2
 
 /** What a saved Script is called, so it cannot be mistaken for `animation.json`. */
 export const SCRIPT_FILE_NAME = 'mobile.script.json'
@@ -92,8 +97,9 @@ export function parseScriptFile(text: string): ParsedScriptFile {
 
 /**
  * How to bring a Script from each older file version up by one: the entry at
- * `n` turns the `script` of a version-n file into that of version n + 1.
- * Empty while there is only version 1.
+ * `n` turns the `script` of a version-n file into that of version n + 1. A
+ * version with no entry is refused as an old format. Empty: there is no step
+ * from version 1, whose files are not migrated.
  */
 const migrations: Record<number, (script: unknown) => unknown> = {}
 

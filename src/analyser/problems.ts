@@ -3,7 +3,7 @@ import { targetExists } from '../script/mobile'
 import type { MobileSetup, Script, ScriptNode, Target } from '../script/types'
 import { collisionProblems } from './collisions'
 import type { Flow } from './flow'
-import { acceptedBy, colorDescribed, isColor, isEasing, weights } from './limits'
+import { acceptedBy, isEasing, weights } from './limits'
 import { isValueNode, rangeOf, valueNodeInto } from './values'
 import { waitForAllProblems } from './waitForAll'
 
@@ -18,8 +18,6 @@ export type ProblemKind =
   | 'valueOutOfRange'
   /** A Random Number whose minimum is greater than its maximum. */
   | 'minAboveMax'
-  /** A Random Color with no swatches. */
-  | 'emptyPalette'
   /** A Random Number whose range goes beyond what a field it is wired into accepts. */
   | 'rangeDoesNotFit'
   /** A Random Choice with no options. */
@@ -228,31 +226,6 @@ function unusableValueNode(node: ScriptNode): Problem[] {
       },
     ]
   }
-  if (node.type === 'randomColor') {
-    const { palette } = node.fields
-    if (!Array.isArray(palette) || palette.length === 0) {
-      return [
-        {
-          severity: 'error',
-          kind: 'emptyPalette',
-          message: 'Random Color: the palette is empty. Add at least one swatch.',
-          nodeId: node.id,
-        },
-      ]
-    }
-    return palette.flatMap((swatch, index): Problem[] =>
-      isColor(swatch)
-        ? []
-        : [
-            {
-              severity: 'error',
-              kind: 'valueOutOfRange',
-              message: `Random Color: swatch ${index + 1} of the palette must ${colorDescribed}.`,
-              nodeId: node.id,
-            },
-          ],
-    )
-  }
   return []
 }
 
@@ -278,9 +251,6 @@ function unacceptedValues(node: ScriptNode, script: Script): Problem[] {
     const empty = typed === null || typed === undefined
     if (field.kind === 'easing' && !empty && !isEasing(typed)) {
       problems.push(unaccepted(field, `be one of ${Object.values(easingLabels).join(', ')}`))
-    }
-    if (field.kind === 'color' && !empty && !valueNodeInto(script, node, field) && !isColor(typed)) {
-      problems.push(unaccepted(field, colorDescribed))
     }
     const limits = acceptedBy(field)
     if (!limits) continue

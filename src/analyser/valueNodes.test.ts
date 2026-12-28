@@ -34,7 +34,7 @@ describe('exporting Value Nodes', () => {
           node('start', 'start', {}),
           node('amount', 'randomNumber', { min: 10, max: 90 }),
           node('spin', 'setMotorSpeed', { target: { kind: 'mobile' }, value: null }),
-          node('glow', 'rampWhiteLevel', {
+          node('glow', 'rampBrightness', {
             target: { kind: 'cocoon', cocoonId: 'c4' },
             value: null,
             duration: 2,
@@ -56,7 +56,7 @@ describe('exporting Value Nodes', () => {
       { type: 'start', next: [1] },
       { type: 'setMotor', target: { mobile: true }, value: { min: 10, max: 90 }, perCocoon: false, next: [2] },
       {
-        type: 'rampWhite',
+        type: 'rampBrightness',
         target: { cocoon: 3 },
         value: { min: 10, max: 90 },
         perCocoon: false,
@@ -113,62 +113,13 @@ describe('exporting Value Nodes', () => {
     })
   })
 
-  it('inlines a Random Color as the list of RGB values of its palette', () => {
-    const animation = animationOf(
-      script({
-        nodes: [
-          node('start', 'start', {}),
-          node('hues', 'randomColor', {
-            palette: [
-              { r: 255, g: 0, b: 0 },
-              { r: 0, g: 10, b: 200 },
-              { r: 255, g: 128, b: 0 },
-            ],
-          }),
-          node('tint', 'setColor', { target: { kind: 'mobile' }, value: { r: 1, g: 2, b: 3 } }),
-          node('drift', 'rampColor', {
-            target: { kind: 'branch', branchId: 'b1' },
-            value: null,
-            duration: 4,
-            easing: 'linear',
-          }),
-        ],
-        wires: [
-          wire('start', 'tint'),
-          wire('tint', 'drift'),
-          dataWire('hues', 'tint', 'value'),
-          dataWire('hues', 'drift', 'value'),
-        ],
-      }),
-    )
-
-    const palette = [
-      [255, 0, 0],
-      [0, 10, 200],
-      [255, 128, 0],
-    ]
-    expect(animation?.nodes).toEqual([
-      { type: 'start', next: [1] },
-      { type: 'setColor', target: { mobile: true }, value: palette, perCocoon: false, next: [2] },
-      {
-        type: 'rampColor',
-        target: { branch: 0 },
-        value: palette,
-        perCocoon: false,
-        duration: 4000,
-        easing: 'linear',
-        next: [],
-      },
-    ])
-  })
-
   it('exports "vary per Cocoon" as perCocoon on a Node with a random value', () => {
     const animation = animationOf(
       script({
         nodes: [
           node('start', 'start', {}),
           node('level', 'randomNumber', { min: 0, max: 255 }),
-          node('scatter', 'setWhiteLevel', {
+          node('scatter', 'setBrightness', {
             target: { kind: 'branch', branchId: 'b1' },
             value: null,
             perCocoon: true,
@@ -191,7 +142,7 @@ describe('exporting Value Nodes', () => {
     )
 
     expect(animation?.nodes.slice(1)).toEqual([
-      { type: 'setWhite', target: { branch: 0 }, value: { min: 0, max: 255 }, perCocoon: true, next: [2] },
+      { type: 'setBrightness', target: { branch: 0 }, value: { min: 0, max: 255 }, perCocoon: true, next: [2] },
       {
         type: 'rampBrightness',
         target: { mobile: true },
@@ -209,13 +160,13 @@ describe('exporting Value Nodes', () => {
       script({
         nodes: [
           node('start', 'start', {}),
-          node('light', 'setWhiteLevel', { target: { kind: 'branch', branchId: 'b1' }, value: 90, perCocoon: true }),
+          node('light', 'setBrightness', { target: { kind: 'branch', branchId: 'b1' }, value: 90, perCocoon: true }),
         ],
         wires: [wire('start', 'light')],
       }),
     )
 
-    expect(animation?.nodes[1]).toEqual({ type: 'setWhite', target: { branch: 0 }, value: 90, next: [] })
+    expect(animation?.nodes[1]).toEqual({ type: 'setBrightness', target: { branch: 0 }, value: 90, next: [] })
   })
 
   it('does not export a Value Node no Node draws from, and raises no problem for it', () => {
@@ -224,7 +175,6 @@ describe('exporting Value Nodes', () => {
         nodes: [
           node('start', 'start', {}),
           node('spare', 'randomNumber', { min: 9, max: 1 }),
-          node('unused hues', 'randomColor', { palette: [] }),
           node('hold', 'wait', { duration: 1 }),
         ],
         wires: [wire('start', 'hold')],
@@ -274,34 +224,6 @@ describe('problems with Value Nodes', () => {
         { severity: 'error', kind: 'emptyField', nodeId: 'speed', message: expect.stringContaining('Maximum') },
       ])
       expect(analysis.animation).toBeNull()
-    })
-  })
-
-  describe('a Random Color with an empty palette', () => {
-    const tintFrom = (palette: { r: number; g: number; b: number }[]) =>
-      script({
-        nodes: [
-          node('start', 'start', {}),
-          node('hues', 'randomColor', { palette }),
-          node('tint', 'setColor', { target: { kind: 'mobile' }, value: null }),
-        ],
-        wires: [wire('start', 'tint'), dataWire('hues', 'tint', 'value')],
-      })
-
-    it('is an error on the Random Color, which blocks export', () => {
-      const analysis = analyse(tintFrom([]), unoR3)
-
-      expect(analysis.problems).toEqual([
-        { severity: 'error', kind: 'emptyPalette', nodeId: 'hues', message: expect.stringContaining('Random Color') },
-      ])
-      expect(analysis.animation).toBeNull()
-    })
-
-    it('is no problem once the palette has a swatch', () => {
-      const analysis = analyse(tintFrom([{ r: 4, g: 5, b: 6 }]), unoR3)
-
-      expect(analysis.problems).toEqual([])
-      expect(analysis.animation?.nodes[1]).toMatchObject({ value: [[4, 5, 6]] })
     })
   })
 

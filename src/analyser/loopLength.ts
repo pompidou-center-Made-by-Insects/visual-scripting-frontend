@@ -141,15 +141,10 @@ export const loopLengthRules: { [T in NodeType]: LoopLengthRule<T> } = {
 
   setMotorSpeed: instant,
   rampMotorSpeed: timed,
-  setWhiteLevel: instant,
-  rampWhiteLevel: timed,
   setBrightness: instant,
   rampBrightness: timed,
-  setColor: instant,
-  rampColor: timed,
 
   randomNumber: neverRun,
-  randomColor: neverRun,
 }
 
 /** Thrown by `unknown` and caught by `loopLengthOf`; it never leaves this module. */
