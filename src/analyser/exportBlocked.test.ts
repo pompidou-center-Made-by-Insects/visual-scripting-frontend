@@ -23,14 +23,8 @@ const ramp = (fields: object) =>
   node('n', 'rampBrightness', { target: wholeMobile, value: 10, duration: 1, easing: 'linear', ...fields })
 const randomNumber = (min: unknown, max: unknown) =>
   node('r', 'randomNumber', { min: anything(min), max: anything(max) })
-const palette = (swatches: unknown) => node('p', 'randomColor', { palette: anything(swatches) })
-const setColor = (value: unknown) => node('n', 'setColor', { target: wholeMobile, value: anything(value) })
 
 const malformed: [string, ReturnType<typeof script>][] = [
-  ['a Color channel above 255', around(setColor({ r: 300, g: 0, b: 0 }))],
-  ['a Color channel that is not whole', around(setColor({ r: 0.5, g: 0, b: 0 }))],
-  ['a Color with a channel missing', around(setColor({ r: 1, g: 2 }))],
-  ['a Color that is not one', around(setColor('red'))],
   ['a negative duration', around(node('n', 'wait', { duration: -1 }))],
   ['a duration that is not a number', around(node('n', 'wait', { duration: anything('2') }))],
   ['a duration without end', around(node('n', 'wait', { duration: Infinity }))],
@@ -45,9 +39,6 @@ const malformed: [string, ReturnType<typeof script>][] = [
   ['a Random Number bound that is not a number', around(ramp({}), [{ node: randomNumber('1', 5), field: 'value' }])],
   ['a Random Number bound without end', around(ramp({}), [{ node: randomNumber(0, Infinity), field: 'duration' }])],
   ['a Random Number duration below zero', around(ramp({}), [{ node: randomNumber(-2, 5), field: 'duration' }])],
-  ['a palette swatch out of range', around(setColor(null), [{ node: palette([{ r: 0, g: 0, b: 999 }]), field: 'value' }])],
-  ['a palette swatch that is not a Color', around(setColor(null), [{ node: palette(['red']), field: 'value' }])],
-  ['a palette that is not a list', around(setColor(null), [{ node: palette(7), field: 'value' }])],
 ]
 
 describe('a Script that cannot be exported', () => {
@@ -77,14 +68,6 @@ describe('a Script that cannot be exported', () => {
     const errorsOn = (s: ReturnType<typeof script>) =>
       analyse(s, unoR3).problems.filter((problem) => problem.severity === 'error')
 
-    expect(errorsOn(around(setColor({ r: 300, g: 0, b: 0 })))).toEqual([
-      {
-        severity: 'error',
-        kind: 'valueOutOfRange',
-        nodeId: 'n',
-        message: 'Set Color: "Color" must have red, green and blue as whole numbers from 0 to 255.',
-      },
-    ])
     expect(errorsOn(around(ramp({ easing: 'bounce' })))).toEqual([
       {
         severity: 'error',

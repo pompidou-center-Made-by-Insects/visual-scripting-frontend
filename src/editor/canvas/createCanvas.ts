@@ -65,13 +65,12 @@ export interface Canvas {
 const flowSocket = new ClassicPreset.Socket('flow')
 
 /**
- * Data wires carry a number or a Color, and their sockets look unlike a
- * control-flow socket. What may be wired to what is decided by the Script
- * model (`canConnect`), not by the sockets.
+ * Data wires carry a number, and their sockets look unlike a control-flow
+ * socket. What may be wired to what is decided by the Script model
+ * (`canConnect`), not by the sockets.
  */
 const valueSockets: Record<ValueKind, ClassicPreset.Socket> = {
   number: new ClassicPreset.Socket('number'),
-  color: new ClassicPreset.Socket('color'),
 }
 
 export function createCanvas(container: HTMLElement, store: ScriptStore): Canvas {

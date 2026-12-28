@@ -8,7 +8,7 @@ Words such as Mobile, Branch, Cocoon, Node, Target, Path, Set and Ramp are defin
 
 ## An example
 
-Start, then set the White Level of Branch 2 to 120, then wait 2.5 seconds:
+Start, then set the Brightness of Branch 2 to 120, then wait 2.5 seconds:
 
 ```json
 {
@@ -20,7 +20,7 @@ Start, then set the White Level of Branch 2 to 120, then wait 2.5 seconds:
   "start": 0,
   "nodes": [
     { "type": "start", "next": [1] },
-    { "type": "setWhite", "target": { "branch": 1 }, "value": 120, "next": [2] },
+    { "type": "setBrightness", "target": { "branch": 1 }, "value": 120, "next": [2] },
     { "type": "wait", "duration": 2500, "next": [] }
   ]
 }
@@ -39,8 +39,8 @@ Start, then set the White Level of Branch 2 to 120, then wait 2.5 seconds:
 
 - **Everything is numbered from 0**: Cocoons, Branches and Nodes.
 - **Durations are whole milliseconds.** The artist types seconds; the editor multiplies by 1000 and rounds to the nearest millisecond.
-- **Levels are integers from 0 to 255**: Motor Speed, White Level, Brightness, and each channel of a Color.
-- **Any level, Color, duration or Repeat count can be random.** Where this document says a field holds a level, a duration or a count, it holds either one number or a `{ "min": …, "max": … }` range; where it says a Color, either one Color or a list of them. See [Random values](#random-values).
+- **Levels are integers from 0 to 255**: Motor Speed and Brightness.
+- **Any level, duration or Repeat count can be random.** Where this document says a field holds a level, a duration or a count, it holds either one number or a `{ "min": …, "max": … }` range. See [Random values](#random-values).
 - **Every value is absolute.** A Node says what a property becomes ("to 200"), never by how much it changes.
 - **There are no pins.** Which pin drives which Cocoon is the firmware's concern. The file only says "Cocoon 3".
 - **There are no names.** The names an artist gives Cocoons and Branches stay in the editor.
@@ -50,7 +50,9 @@ Start, then set the White Level of Branch 2 to 120, then wait 2.5 seconds:
 
 `version` is an integer and is present in every file. A converter must refuse a file whose `version` it does not understand.
 
-The version goes up when a file could be misread by a converter written for the previous version: a field changes meaning, or a file uses a form the previous version did not define (for example a new Target form, see [Room for individual LEDs](#room-for-individual-leds)). While the editor and the firmware are being built together towards the first release, new Node types are added to version 1 and recorded here.
+The version goes up when a file could be misread by a converter written for the previous version: a field changes meaning, or a file uses a form the previous version did not define (for example a new Target form). While the editor and the firmware are being built together towards the first release, new Node types are added to version 1 and recorded here.
+
+The types `setWhite`, `rampWhite`, `setColor` and `rampColor` appeared in earlier drafts of this document and must never be emitted or accepted.
 
 ## The Mobile's layout
 
@@ -81,7 +83,7 @@ Every Node is an object with a `type` string that says which fields it has.
 
 - **Only Nodes reachable from Start are present.** A Node is reachable when wires lead to it from Start, directly or through other Nodes. Nodes the artist left unconnected to Start are omitted, along with the wires between them; the editor warns the artist about each, but still exports. Indexes are assigned after omitting them, so there are no gaps: every index from `0` to `nodes.length - 1` is in use, every `next`, `body` and `done` entry points at a Node that is present, and every Node in the file is reachable from `start`. A converter never sees a Node that cannot run.
 - **The order of `nodes` carries no meaning.** Today the editor places Start at index 0 and the rest breadth-first along the wires, but a converter must rely only on `start` and the indexes in `next`, `body` and `done`.
-- **Value Nodes do not appear.** The artist's Random Number and Random Color Nodes are not in `nodes` and have no index. Each is inlined into every Node it feeds, as a range or a list of Colors in that Node's own field. See [Random values](#random-values).
+- **Value Nodes do not appear.** The artist's Random Number Nodes are not in `nodes` and have no index. Each is inlined into every Node it feeds, as a range in that Node's own field. See [Random values](#random-values).
 
 ### `next`
 
@@ -93,7 +95,7 @@ Every Node is an object with a `type` string that says which fields it has.
 
 There is no fork Node: an artist starts parallel Paths by wiring one output to several Nodes, and the file says so only by `next` holding several indexes. Any Node's `next` can, including Start's. The entries are in the order the artist drew the wires; the order carries no meaning, because all of them begin together.
 
-Here a Ramp of the motors finishes, and then a Set Color, a Set Brightness and a Wait all begin at once:
+Here a Ramp of the motors finishes, and then a Set Brightness, a Set Motor Speed and a Wait all begin at once:
 
 ```json
 { "type": "rampMotor", "target": { "mobile": true }, "value": 120, "duration": 3000, "easing": "easeIn", "next": [2, 3, 4] }
@@ -227,7 +229,7 @@ There is no list of the Nodes it waits for. A `waitForAll` is referred to like a
   { "type": "wait", "duration": 1000, "next": [3] },
   { "type": "wait", "duration": 3000, "next": [3] },
   { "type": "waitForAll", "arrivals": 2, "next": [4] },
-  { "type": "setWhite", "target": { "mobile": true }, "value": 255, "next": [] }
+  { "type": "setBrightness", "target": { "mobile": true }, "value": 255, "next": [] }
 ]
 ```
 
@@ -250,25 +252,22 @@ A counter per `waitForAll` is all the Mobile needs: it does not have to know whi
 
 #### The Set and Ramp Nodes
 
-A Cocoon has four properties, and each has a Set and a Ramp:
+A Cocoon has two properties, and each has a Set and a Ramp:
 
 | Property     | Set             | Ramp             | `value` |
 | ------------ | --------------- | ---------------- | ------- |
 | Motor Speed  | `setMotor`      | `rampMotor`      | integer, 0–255. 0 is stopped; the motor turns one way only. |
-| White Level  | `setWhite`      | `rampWhite`      | integer, 0–255. |
-| Color        | `setColor`      | `rampColor`      | a Color, see [Colors](#colors). |
-| Brightness   | `setBrightness` | `rampBrightness` | integer, 0–255. A master dimmer over White Level and Color together. |
+| Brightness   | `setBrightness` | `rampBrightness` | integer, 0–255. 0 is off, 255 is full; a linear level, see [Brightness](#brightness). |
 
-Each `value` can instead be random: a [range](#random-values) of integers 0–255, or for Color a list of Colors. The Node then also has `perCocoon`.
+Each `value` can instead be random: a [range](#random-values) of integers 0–255. The Node then also has `perCocoon`.
 
-The four properties are independent: a Node changes only the one its `type` names, on every Cocoon in its Target.
+The two properties are independent: a Node changes only the one its `type` names, on every Cocoon in its Target.
 
 **A Set** changes the property instantly and takes no time: its `next` begins at the same moment.
 
 ```json
-{ "type": "setWhite", "target": { "cocoon": 3 }, "value": 255, "next": [2] }
+{ "type": "setBrightness", "target": { "cocoon": 3 }, "value": 255, "next": [2] }
 { "type": "setMotor", "target": { "branch": 0 }, "value": 180, "next": [] }
-{ "type": "setColor", "target": { "mobile": true }, "value": [255, 128, 0], "next": [5] }
 { "type": "setBrightness", "target": { "mobile": true }, "value": 64, "next": [] }
 ```
 
@@ -283,8 +282,7 @@ The four properties are independent: a Node changes only the one its `type` name
 
 ```json
 { "type": "rampMotor", "target": { "branch": 0 }, "value": 200, "duration": 2500, "easing": "easeInOut", "next": [1, 2] }
-{ "type": "rampWhite", "target": { "cocoon": 1 }, "value": 0, "duration": 750, "easing": "easeOut", "next": [] }
-{ "type": "rampColor", "target": { "branch": 1 }, "value": [0, 10, 200], "duration": 4000, "easing": "linear", "next": [] }
+{ "type": "rampBrightness", "target": { "cocoon": 1 }, "value": 0, "duration": 750, "easing": "easeOut", "next": [] }
 { "type": "rampBrightness", "target": { "mobile": true }, "value": 255, "duration": 10000, "easing": "easeIn", "next": [3] }
 ```
 
@@ -312,27 +310,13 @@ Two Paths running at once can address the same property of the same Cocoon. The 
 
 The file names the easing; the exact curve behind each name is the firmware's to choose.
 
-## Colors
-
-A Color is an array of three integers, each 0–255, in the order red, green, blue:
-
-```json
-"value": [255, 128, 0]
-```
-
-- It is the Color the artist picked in the editor's color picker (`#ff8000` above).
-- It holds no white channel. White Level is a separate property with its own Nodes, and a Color Node leaves it alone.
-- It is an array, not an object with `r`, `g` and `b` keys or a `"#rrggbb"` string, so that it converts to three bytes of a flash table without parsing, in keeping with the rest of the format.
-
-The `value` of `setColor` and `rampColor` can instead be a list of Colors, for the Mobile to pick from: see [Random Colors](#random-colors).
-
 ## Random values
 
 The Animation is a program the Mobile interprets, and its random values are drawn by the Mobile, never by the editor (ADR 1). **A random value is drawn afresh every time the Node holding it runs**: on every loop of the Animation, and again each time within a loop if the Node runs more than once.
 
-In the editor a random value comes from a Value Node, a Random Number or a Random Color, which the artist wires into a field of another Node. **Value Nodes are not in the file.** Each is inlined into every field it feeds: the field holds the range or the list of Colors itself, in place of the single value it would otherwise hold. One Value Node wired into three Nodes becomes three separate copies, and each of those Nodes draws its own value: nothing is shared between Nodes, and the Mobile keeps no random state between them (ADR 2).
+In the editor a random value comes from a Value Node, a Random Number, which the artist wires into a field of another Node. **Value Nodes are not in the file.** Each is inlined into every field it feeds: the field holds the range itself, in place of the single value it would otherwise hold. One Value Node wired into three Nodes becomes three separate copies, and each of those Nodes draws its own value: nothing is shared between Nodes, and the Mobile keeps no random state between them (ADR 2).
 
-Four kinds of field can be random: a level, a duration, a Repeat count and a Color. (Which Path is taken can be random too, but that is a Node, not a value: see [`randomChoice`](#randomchoice).)
+Three kinds of field can be random: a level, a duration and a Repeat count. (Which Path is taken can be random too, but that is a Node, not a value: see [`randomChoice`](#randomchoice).)
 
 ### Ranges
 
@@ -349,7 +333,7 @@ A random number is an object with exactly two keys:
 
 - The Mobile draws a whole number from `min` to `max`, **both included**. How the draw is distributed is the firmware's to choose; the artist expects every value to be about as likely as any other.
 - A range is told apart from a plain number by being an object rather than a number.
-- `min` and `max` are always within what the field accepts: 0–255 for the `value` of a Motor Speed, White Level or Brightness Node, 1–255 for the `count` of a Repeat. The editor refuses to export a range that is not.
+- `min` and `max` are always within what the field accepts: 0–255 for the `value` of a Motor Speed or Brightness Node, 1–255 for the `count` of a Repeat. The editor refuses to export a range that is not.
 - `min` and `max` may be equal. The range is then still an object, and always draws that one number.
 
 ### Random durations
@@ -372,18 +356,6 @@ A random number is an object with exactly two keys:
 
 `min` and `max` are whole numbers from 1 to 255. The count is drawn once each time the Repeat begins, not once per pass, and holds until its last pass has ended.
 
-### Random Colors
-
-A random Color is a list of Colors: the palette the artist picked. The Mobile picks one entry each time it draws.
-
-```json
-"value": [[255, 0, 0], [0, 0, 255], [255, 128, 0]]
-```
-
-- It is an array of one or more [Colors](#colors); it is never empty. It may hold a single Color, and may hold the same Color more than once, which makes that Color more likely.
-- It is told apart from a single Color by its entries being arrays rather than numbers.
-- The Mobile picks one whole entry. It does not mix entries or draw each channel separately. Every entry is equally likely.
-
 ### `perCocoon`
 
 A Set or a Ramp whose `value` is random also has `perCocoon`, which says how many draws a Target of several Cocoons gets:
@@ -394,11 +366,10 @@ A Set or a Ramp whose `value` is random also has `perCocoon`, which says how man
 | `true`      | Each Cocoon in the Target draws its own value. |
 
 ```json
-{ "type": "setWhite", "target": { "branch": 0 }, "value": { "min": 0, "max": 255 }, "perCocoon": true, "next": [2] }
-{ "type": "rampColor", "target": { "mobile": true }, "value": [[255, 0, 0], [0, 0, 255]], "perCocoon": false, "duration": 4000, "easing": "linear", "next": [] }
+{ "type": "setBrightness", "target": { "branch": 0 }, "value": { "min": 0, "max": 255 }, "perCocoon": true, "next": [2] }
 ```
 
-- `perCocoon` is present exactly when `value` is a range or a list of Colors, and absent when `value` is a single number or Color, where there is nothing to draw.
+- `perCocoon` is present exactly when `value` is a range, and absent when `value` is a single number, where there is nothing to draw.
 - It applies to `value` only. A random `duration` is always drawn once for the Node, whatever `perCocoon` says, because a Ramp occupies its Path for one duration; a Node with a fixed `value` and a random `duration` has no `perCocoon`.
 - On a Target of one Cocoon the two mean the same.
 
@@ -420,34 +391,8 @@ A Target is always an object with exactly one key, and the key says which kind o
 
 The whole Mobile is `{ "mobile": true }` rather than, say, a bare string or a list of every Cocoon, so that every Target has the same shape: an object whose one key names its kind. A converter can switch on that key. The value `true` carries no information; there is only one Mobile.
 
-In version 1 a Target always means all of a Cocoon's light: all six LEDs act as one.
+A Target is an object rather than a bare number or string so that a later version can add keys to it without changing what a version 1 Target means.
 
-## Light values
+## Brightness
 
-In version 1 a light value (the `value` of a White Level, Color or Brightness Node) is an integer from 0 to 255 or a [range](#ranges) of them, or for Color a [Color](#colors) or a [list of Colors](#random-colors). Whatever is drawn for a Cocoon applies to all six of its LEDs: `perCocoon` varies a random value between Cocoons, never between the LEDs of one.
-
-## Room for individual LEDs
-
-Version 1 treats the six LEDs of a Cocoon as one light. Addressing them individually is wanted later. The format is shaped so that this can be added without restructuring it and without changing what any version 1 file means. This section describes how it would fit; none of it is exported today.
-
-**Targets gain an optional `leds` key.** A Target stays an object with one kind key. A later version may add a second, optional key listing which LEDs of each targeted Cocoon are meant, numbered 0–5:
-
-```json
-{ "cocoon": 3, "leds": [0, 2, 4] }
-{ "branch": 1, "leds": [5] }
-{ "mobile": true, "leds": [0, 1] }
-```
-
-A Target with no `leds` key means all six LEDs, which is exactly what every version 1 Target means. So a version 1 Target is already a valid later-version Target with the same meaning, and this is the reason Targets are objects rather than bare numbers or strings.
-
-**Light values gain a per-LED form.** A light value is today a number or a Color. A later version may also allow an object that gives one value per LED:
-
-```json
-"value": { "leds": [255, 200, 150, 100, 50, 0] }
-```
-
-A plain number, Color, range or list of Colors keeps meaning "this value on every targeted LED". The object form is told apart from a number, a Color or a list of Colors by being an object rather than a number or an array, and from a [range](#ranges) by its key: a range has `min` and `max`, never `leds`. The entries of `leds` could themselves be numbers, Colors or ranges.
-
-**What stays as it is.** `mobile` does not need to change, because every Cocoon has the same six LEDs; if that ever stopped being true, `mobile` could gain an optional LED count the same way. Nodes, `next` and indexes are untouched: per-LED addressing changes what a Node acts on, not how Nodes are wired.
-
-**The version goes up when the new forms are used.** A version 1 converter does not know `leds` and must not silently ignore it, so a file that uses either new form carries a higher `version`. Files that do not use them mean the same under either version.
+A Brightness `value` is a linear level from 0 to 255: 0 is off, 255 is full, and the steps between are equal shares of the way from off to full. It is not a duty cycle, a current or a perceived brightness. The dimming curve that turns the level into what the LED driver receives (the gamma, the lowest visible level and any global cap) is the firmware's, and never appears in the file ([ADR 4](adr/0004-one-light-property-per-cocoon.md)). The same holds for a range: the Mobile draws a level and the firmware maps it.
