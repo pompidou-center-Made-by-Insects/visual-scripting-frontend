@@ -18,11 +18,6 @@ export function valueNodeInto(script: Script, node: ScriptNode, field: FieldDefi
   return null
 }
 
-/** Whether a Node is a Value Node: it supplies values and is never run itself. */
-export function isValueNode(node: ScriptNode): boolean {
-  return definitionOf(node.type).supplies !== undefined
-}
-
 /**
  * The range of a Random Number, or `null` while it has none: a bound is empty
  * or not a number, or the minimum is above the maximum.

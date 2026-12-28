@@ -243,6 +243,11 @@ export function definitionOf(type: NodeType): NodeDefinition {
   return catalog[type] as NodeDefinition
 }
 
+/** Whether a Node type is a Value Node: it supplies values over data wires and is never run itself. */
+export function isValueNode(type: NodeType): boolean {
+  return definitionOf(type).supplies !== undefined
+}
+
 /**
  * The control-flow outputs of a Node. They are the ones its catalog definition
  * lists, except on a Random Choice, which has one output per option, named by
@@ -269,7 +274,7 @@ export function fieldsOf(script: Script, node: ScriptNode): FieldDefinition[] {
         (wire) =>
           wire.to.nodeId === node.id &&
           wire.to.input === field &&
-          script.nodes.some((from) => from.id === wire.from.nodeId && definitionOf(from.type).supplies !== undefined),
+          script.nodes.some((from) => from.id === wire.from.nodeId && isValueNode(from.type)),
       ),
   }
   return definitionOf(node.type).fields.filter((field) => field.shownWhen?.(view) ?? true)

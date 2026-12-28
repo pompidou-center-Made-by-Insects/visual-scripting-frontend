@@ -1,10 +1,10 @@
-import { definitionOf, easingLabels, optionLabel } from '../script/catalog'
+import { definitionOf, easingLabels, isValueNode, optionLabel } from '../script/catalog'
 import { targetExists } from '../script/mobile'
 import type { MobileSetup, Script, ScriptNode, Target } from '../script/types'
 import { collisionProblems } from './collisions'
 import type { Flow } from './flow'
 import { acceptedBy, isEasing, weights } from './limits'
-import { isValueNode, rangeOf, valueNodeInto } from './values'
+import { rangeOf, valueNodeInto } from './values'
 import { waitForAllProblems } from './waitForAll'
 
 /** Which rule a problem comes from. One entry per rule of the language. */
@@ -75,7 +75,7 @@ export function findProblems(script: Script, flow: Flow): Problem[] {
   const reachable = flow.nodes
   const reached = new Set(reachable.map((node) => node.id))
   // A Value Node is never wired on from Start. It is exported, inlined, when a Node that is draws from it.
-  const unreachable = script.nodes.filter((node) => !reached.has(node.id) && !isValueNode(node))
+  const unreachable = script.nodes.filter((node) => !reached.has(node.id) && !isValueNode(node.type))
   // The Value Nodes that are exported: those a Node wired on from Start draws from. Like any Node that is
   // not exported, a Value Node nothing draws from need not be complete.
   const drawnFrom = new Set<ScriptNode>()
