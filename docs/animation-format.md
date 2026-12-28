@@ -4,7 +4,7 @@ This document is for the firmware developer who builds the converter from an Ani
 
 **Keeping this document true.** It describes exactly what the editor exports today, and nothing the editor does not yet export. Every change that adds to or alters the Animation JSON (a new Node type, a new field, a new Target kind, a new value form) must update this document in the same PR. If the editor and this document disagree, that is a bug in whichever changed last.
 
-Words such as Mobile, Branch, Cocoon, Node, Target, Path, Set and Ramp are defined in [`GLOSSARY.md`](../GLOSSARY.md). Why the format is flat and index-based is explained in [ADR 2](adr/0002-export-format-shaped-by-the-uno.md); why the Animation is a program the hardware interprets, not a timeline, in [ADR 1](adr/0001-animation-is-an-interpreted-program.md). The run-time behaviour the firmware must implement is specified in the "Run-time semantics" section of the editor spec (issue #1); this document covers only the file.
+Words such as Mobile, Branch, Cocoon, Node, Target, Path and Set are defined in [`GLOSSARY.md`](../GLOSSARY.md); a Ramp Node is the gradual form of a Set, defined there under Set. Why the format is flat and index-based is explained in [ADR 2](adr/0002-export-format-shaped-by-the-uno.md); why the Animation is a program the hardware interprets, not a timeline, in [ADR 1](adr/0001-animation-is-an-interpreted-program.md). The run-time behaviour the firmware must implement is specified in the "Run-time semantics" section of the editor spec (issue #1); this document covers only the file.
 
 ## An example
 

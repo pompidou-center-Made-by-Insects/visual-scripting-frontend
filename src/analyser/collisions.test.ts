@@ -18,8 +18,8 @@ const mobile: Target = { kind: 'mobile' }
 
 const start = node('start', 'start', {})
 const wait = (id: string, seconds = 1) => node(id, 'wait', { duration: seconds })
-const setLight = (id: string, target: Target) => node(id, 'setBrightness', { target, value: 200 })
-const rampLight = (id: string, target: Target) =>
+const setBrightness = (id: string, target: Target) => node(id, 'setBrightness', { target, value: 200 })
+const rampBrightness = (id: string, target: Target) =>
   node(id, 'rampBrightness', { target, value: 200, duration: 5, easing: 'linear' })
 
 const repeat = (id: string, count: number) => node(id, 'repeat', { count })
@@ -32,7 +32,7 @@ describe('the collision warning', () => {
   it('warns, naming both Nodes, when parallel Paths act on the same property of the same Cocoon, and still exports', () => {
     const { problems, animation } = analysisOf(
       script({
-        nodes: [start, rampLight('fade', cocoon('c1')), setLight('flash', cocoon('c1'))],
+        nodes: [start, rampBrightness('fade', cocoon('c1')), setBrightness('flash', cocoon('c1'))],
         wires: [wire('start', 'fade'), wire('start', 'flash')],
       }),
     )
@@ -54,7 +54,7 @@ describe('the collision warning', () => {
     expect(
       collisionsOf(
         script({
-          nodes: [start, wait('a'), wait('b'), rampLight('fade', cocoon('c1')), setLight('flash', cocoon('c1'))],
+          nodes: [start, wait('a'), wait('b'), rampBrightness('fade', cocoon('c1')), setBrightness('flash', cocoon('c1'))],
           wires: [wire('start', 'a'), wire('start', 'b'), wire('a', 'fade'), wire('b', 'flash')],
         }),
       ),
@@ -64,7 +64,7 @@ describe('the collision warning', () => {
   it('warns about a Node that parallel Paths both lead to, since it may run twice at once', () => {
     const { problems } = analysisOf(
       script({
-        nodes: [start, wait('a'), wait('b', 2), rampLight('fade', cocoon('c1'))],
+        nodes: [start, wait('a'), wait('b', 2), rampBrightness('fade', cocoon('c1'))],
         wires: [wire('start', 'a'), wire('start', 'b'), wire('a', 'fade'), wire('b', 'fade')],
       }),
     )
@@ -78,7 +78,7 @@ describe('the collision warning', () => {
     /** Two Sets of the Brightness begun together, one on each Target. */
     const together = (one: Target, other: Target, mobileSetup?: Parameters<typeof script>[0]['mobile']) =>
       script({
-        nodes: [start, setLight('one', one), setLight('other', other)],
+        nodes: [start, setBrightness('one', one), setBrightness('other', other)],
         wires: [wire('start', 'one'), wire('start', 'other')],
         mobile: mobileSetup,
       })
@@ -140,7 +140,7 @@ describe('the collision warning', () => {
 
     it('does not warn about a Node with no Target yet', () => {
       const unset = script({
-        nodes: [start, setLight('one', mobile), node('other', 'setBrightness', { target: null, value: 1 })],
+        nodes: [start, setBrightness('one', mobile), node('other', 'setBrightness', { target: null, value: 1 })],
         wires: [wire('start', 'one'), wire('start', 'other')],
       })
 
@@ -183,7 +183,7 @@ describe('the collision warning', () => {
       expect(
         collisionsOf(
           script({
-            nodes: [start, rampLight('fade', cocoon('c1')), wait('hold'), setLight('flash', cocoon('c1'))],
+            nodes: [start, rampBrightness('fade', cocoon('c1')), wait('hold'), setBrightness('flash', cocoon('c1'))],
             wires: [wire('start', 'fade'), wire('fade', 'hold'), wire('hold', 'flash')],
           }),
         ),
@@ -194,7 +194,7 @@ describe('the collision warning', () => {
       expect(
         collisionsOf(
           script({
-            nodes: [start, setLight('first', mobile), rampLight('fade', cocoon('c1')), setLight('flash', cocoon('c2'))],
+            nodes: [start, setBrightness('first', mobile), rampBrightness('fade', cocoon('c1')), setBrightness('flash', cocoon('c2'))],
             wires: [wire('start', 'first'), wire('first', 'fade'), wire('first', 'flash')],
           }),
         ),
@@ -205,7 +205,7 @@ describe('the collision warning', () => {
       expect(
         collisionsOf(
           script({
-            nodes: [start, rampLight('fade', cocoon('c1')), setLight('flash', cocoon('c1')), setLight('aside', branch('b1'))],
+            nodes: [start, rampBrightness('fade', cocoon('c1')), setBrightness('flash', cocoon('c1')), setBrightness('aside', branch('b1'))],
             wires: [wire('start', 'fade'), wire('fade', 'flash'), wire('start', 'aside')],
           }),
         ),
@@ -221,7 +221,7 @@ describe('the collision warning', () => {
       expect(
         collisionsOf(
           script({
-            nodes: [start, choice('pick', { a: 1, b: 3 }), rampLight('fade', cocoon('c1')), setLight('flash', cocoon('c1'))],
+            nodes: [start, choice('pick', { a: 1, b: 3 }), rampBrightness('fade', cocoon('c1')), setBrightness('flash', cocoon('c1'))],
             wires: [wire('start', 'pick'), wire('pick', 'fade', 'a'), wire('pick', 'flash', 'b')],
           }),
         ),
@@ -232,7 +232,7 @@ describe('the collision warning', () => {
       expect(
         collisionsOf(
           script({
-            nodes: [start, choice('pick', { a: 1, b: 3 }), rampLight('fade', cocoon('c1')), setLight('flash', cocoon('c1'))],
+            nodes: [start, choice('pick', { a: 1, b: 3 }), rampBrightness('fade', cocoon('c1')), setBrightness('flash', cocoon('c1'))],
             wires: [wire('start', 'pick'), wire('pick', 'fade', 'a'), wire('pick', 'flash', 'a')],
           }),
         ),
@@ -246,9 +246,9 @@ describe('the collision warning', () => {
             nodes: [
               start,
               choice('pick', { a: 1, b: 3 }),
-              setLight('aside', mobile),
-              rampLight('fade', cocoon('c1')),
-              setLight('flash', cocoon('c1')),
+              setBrightness('aside', mobile),
+              rampBrightness('fade', cocoon('c1')),
+              setBrightness('flash', cocoon('c1')),
             ],
             wires: [wire('start', 'pick'), wire('start', 'aside'), wire('pick', 'fade', 'a'), wire('pick', 'flash', 'b')],
           }),
@@ -267,10 +267,10 @@ describe('the collision warning', () => {
           script({
             nodes: [
               start,
-              rampLight('fade', cocoon('c1')),
-              setLight('flash', cocoon('c1')),
+              rampBrightness('fade', cocoon('c1')),
+              setBrightness('flash', cocoon('c1')),
               waitForAll('both'),
-              setLight('after', mobile),
+              setBrightness('after', mobile),
             ],
             wires: [
               wire('start', 'fade'),
@@ -291,11 +291,11 @@ describe('the collision warning', () => {
           script({
             nodes: [
               start,
-              rampLight('fade', cocoon('c1')),
+              rampBrightness('fade', cocoon('c1')),
               wait('hold'),
-              setLight('aside', cocoon('c2')),
+              setBrightness('aside', cocoon('c2')),
               waitForAll('both'),
-              setLight('after', mobile),
+              setBrightness('after', mobile),
             ],
             wires: [
               wire('start', 'fade'),
@@ -319,9 +319,9 @@ describe('the collision warning', () => {
               wait('one'),
               wait('other'),
               // Begun alongside the wire into the Wait for All, and not joined by it.
-              rampLight('stray', cocoon('c1')),
+              rampBrightness('stray', cocoon('c1')),
               waitForAll('both'),
-              setLight('after', cocoon('c1')),
+              setBrightness('after', cocoon('c1')),
             ],
             wires: [
               wire('start', 'one'),
@@ -342,7 +342,7 @@ describe('the collision warning', () => {
       expect(
         collisionsOf(
           script({
-            nodes: [start, repeat('again', 3), rampLight('fade', cocoon('c1')), setLight('flash', cocoon('c1'))],
+            nodes: [start, repeat('again', 3), rampBrightness('fade', cocoon('c1')), setBrightness('flash', cocoon('c1'))],
             wires: [wire('start', 'again'), wire('again', 'fade', BODY), wire('again', 'flash', DONE)],
           }),
         ),
@@ -353,7 +353,7 @@ describe('the collision warning', () => {
       expect(
         collisionsOf(
           script({
-            nodes: [start, repeat('again', 3), rampLight('fade', cocoon('c1')), setLight('flash', cocoon('c1'))],
+            nodes: [start, repeat('again', 3), rampBrightness('fade', cocoon('c1')), setBrightness('flash', cocoon('c1'))],
             wires: [wire('start', 'again'), wire('again', 'fade', BODY), wire('again', 'flash', BODY)],
           }),
         ),
@@ -368,9 +368,9 @@ describe('the collision warning', () => {
               start,
               repeat('again', 3),
               wait('hold'),
-              setLight('aside', mobile),
-              rampLight('fade', cocoon('c1')),
-              setLight('flash', cocoon('c2')),
+              setBrightness('aside', mobile),
+              rampBrightness('fade', cocoon('c1')),
+              setBrightness('flash', cocoon('c2')),
             ],
             wires: [
               wire('start', 'again'),
@@ -395,9 +395,9 @@ describe('the collision warning', () => {
               start,
               repeat('again', 3),
               wait('hold'),
-              rampLight('fade', cocoon('c1')),
+              rampBrightness('fade', cocoon('c1')),
               waitForAll('both'),
-              setLight('after', cocoon('c1')),
+              setBrightness('after', cocoon('c1')),
             ],
             wires: [
               wire('start', 'again'),
@@ -418,8 +418,8 @@ describe('the collision warning', () => {
       script({
         nodes: [
           start,
-          rampLight('fade', cocoon('c1')),
-          setLight('flash', cocoon('c1')),
+          rampBrightness('fade', cocoon('c1')),
+          setBrightness('flash', cocoon('c1')),
           node('empty', 'wait', { duration: null }),
           wait('stray'),
         ],
@@ -440,7 +440,7 @@ describe('the collision warning', () => {
     expect(
       collisionsOf(
         script({
-          nodes: [start, wait('loose'), rampLight('fade', cocoon('c1')), setLight('flash', cocoon('c1'))],
+          nodes: [start, wait('loose'), rampBrightness('fade', cocoon('c1')), setBrightness('flash', cocoon('c1'))],
           wires: [wire('loose', 'fade'), wire('loose', 'flash')],
         }),
       ),
