@@ -128,9 +128,10 @@ export const easingLabels: Record<Easing, string> = {
 // The fields every Set is built from, and the Wait's duration.
 const targetField = { kind: 'target', name: 'target', label: 'Target' } as const
 const levelField = (label: string) => ({ kind: 'number', name: 'value', label, ...levelLimits }) as const
-const durationField = { kind: 'seconds', name: 'duration', label: 'Seconds' } as const
+const secondsField = (label: string) => ({ kind: 'seconds', name: 'duration', label }) as const
+const durationField = secondsField('Seconds')
 /** A Set's duration reads as "over this many seconds"; 0 is instant. */
-const overField = { kind: 'seconds', name: 'duration', label: 'Over seconds' } as const
+const overField = secondsField('Over seconds')
 /** Easing makes a difference only to a Set that takes time, so it is shown only while the duration is not 0 or is wired. */
 const easingField = {
   kind: 'easing',
@@ -243,6 +244,11 @@ export function definitionOf(type: NodeType): NodeDefinition {
   return catalog[type] as NodeDefinition
 }
 
+/** Whether a Node type is a Value Node: it supplies values over data wires and is never run itself. */
+export function isValueNode(type: NodeType): boolean {
+  return definitionOf(type).supplies !== undefined
+}
+
 /**
  * The control-flow outputs of a Node. They are the ones its catalog definition
  * lists, except on a Random Choice, which has one output per option, named by
@@ -269,7 +275,7 @@ export function fieldsOf(script: Script, node: ScriptNode): FieldDefinition[] {
         (wire) =>
           wire.to.nodeId === node.id &&
           wire.to.input === field &&
-          script.nodes.some((from) => from.id === wire.from.nodeId && definitionOf(from.type).supplies !== undefined),
+          script.nodes.some((from) => from.id === wire.from.nodeId && isValueNode(from.type)),
       ),
   }
   return definitionOf(node.type).fields.filter((field) => field.shownWhen?.(view) ?? true)

@@ -1,6 +1,6 @@
 import { BODY, DONE, NEXT } from '../script/catalog'
 import type { NodeOf, NodeType, NumberRange, Script, ScriptNode } from '../script/types'
-import { seconds } from './encoders'
+import { exportedSeconds } from './encoders'
 import type { Flow } from './flow'
 import { weights } from './limits'
 import { numberOf } from './values'
@@ -174,7 +174,7 @@ export function loopLengthOf(script: Script, flow: Flow): LoopLength | null {
     const context: LoopLengthContext = {
       after: (output) => longestOf(flow.wiresFrom(node, output).map((wire) => from(wire.to))),
       duration: (fieldName) => {
-        const duration = seconds(numberOf(script, node, fieldName))
+        const duration = exportedSeconds(numberOf(script, node, fieldName))
         if (duration === null) return unknown()
         return typeof duration === 'number' ? exactly(duration) : between(duration.min, duration.max)
       },
