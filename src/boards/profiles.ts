@@ -29,12 +29,13 @@ export interface BoardProfile {
  * - `flashBytesPerNode`: the largest fixed-size Node, a Ramp with a random
  *   value and a random duration, packs into about 20 bytes (type, Target,
  *   value range, per-Cocoon flag, two 4-byte durations, easing, a count of
- *   following Nodes and a few indexes). 32 leaves room for a palette or
- *   several options. With 8 KB that allows 256 Nodes, so a Node index still
- *   fits in one byte.
+ *   following Nodes and a few indexes). 32 leaves room for a Random Choice's
+ *   options. With 8 KB that allows 256 Nodes, so a Node index still fits in
+ *   one byte.
  * - `maxPaths`: at an assumed 16 bytes of RAM for each running Path, 16 Paths
  *   take 256 bytes, an eighth of the RAM, which leaves the rest for running
- *   Ramps, the LED buffer and the stack.
+ *   Ramps, the five PCA9685 channel values (one Brightness per Cocoon) and
+ *   the stack.
  */
 export const unoR3: BoardProfile = {
   id: 'uno-r3',
