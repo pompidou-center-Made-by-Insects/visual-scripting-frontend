@@ -60,7 +60,7 @@ describe('exporting Value Nodes', () => {
         target: { cocoon: 3 },
         value: { min: 10, max: 90 },
         perCocoon: false,
-        duration: 2000,
+        duration: 2,
         easing: 'linear',
         next: [3],
       },
@@ -86,12 +86,12 @@ describe('exporting Value Nodes', () => {
     ])
   })
 
-  it('exports a random duration of a Ramp as a range in milliseconds, beside its typed value', () => {
+  it('exports a random duration of a Ramp as a range in seconds, each end rounded to three decimals, beside its typed value', () => {
     const animation = animationOf(
       script({
         nodes: [
           node('start', 'start', {}),
-          node('time', 'randomNumber', { min: 0.5, max: 3 }),
+          node('time', 'randomNumber', { min: 0.12345, max: 3 }),
           node('spin', 'rampMotorSpeed', {
             target: { kind: 'branch', branchId: 'b2' },
             value: 200,
@@ -107,7 +107,7 @@ describe('exporting Value Nodes', () => {
       type: 'rampMotor',
       target: { branch: 1 },
       value: 200,
-      duration: { min: 500, max: 3000 },
+      duration: { min: 0.123, max: 3 },
       easing: 'easeOut',
       next: [],
     })
@@ -148,7 +148,7 @@ describe('exporting Value Nodes', () => {
         target: { mobile: true },
         value: { min: 0, max: 255 },
         perCocoon: false,
-        duration: 1000,
+        duration: 1,
         easing: 'linear',
         next: [],
       },

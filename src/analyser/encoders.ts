@@ -86,7 +86,7 @@ function set<N extends InstantNode>(type: N['type'], value: EncodeValue<N['value
 function ramp<N extends RampNode>(type: N['type'], value: EncodeValue<N['value']>) {
   return (node: { fields: RampFields<unknown> }, ctx: EncodeContext): AnimationNode | null => {
     const common = targetAndValue(node.fields, ctx, value)
-    const duration = milliseconds(ctx.number('duration'))
+    const duration = seconds(ctx.number('duration'))
     const { easing } = node.fields
     if (!common || duration === null || !isEasing(easing)) return null
     return { type, ...common, duration, easing, next: ctx.next(NEXT) } as N
