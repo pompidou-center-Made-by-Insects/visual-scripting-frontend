@@ -38,7 +38,7 @@ A test states a Script as plain data and asserts on what `analyse` returns. It n
 ### Adding a Node type
 
 1. Add its fields to `NodeFields` in `src/script/types.ts`.
-2. Describe it in the catalog, `src/script/catalog.ts`: label, category, ports, fields. The canvas renders it from this. A Node's outputs are read with `outputsOf(node)`, not from its definition, because a Random Choice has one output per option.
+2. Describe it in the catalog, `src/script/catalog.ts`: label, category, ports, fields. The canvas renders it from this. A Node's outputs are read with `outputsOf(node)`, not from its definition, because a Random Choice has one output per option. A field shown only under a condition on the Node's other fields and data wires says so with `shownWhen` in its definition, as a Set's Easing does while the duration is 0; the canvas reads a Node's fields with `fieldsOf(script, node)` and the hidden field keeps its value.
 3. Add its encoder to `src/analyser/encoders.ts` and its Animation form to `src/analyser/animation.ts`, test-first. An encoder reads a number field through its context (`ctx.number`), never from the Node.
 4. Add its Loop Length rule to `src/analyser/loopLength.ts`, test-first: how long it is from the moment a Path begins the Node until every Path that continues from it has ended.
 5. Say which property of a Cocoon it acts on, if any, in `propertyOf` in `src/analyser/collisions.ts`, so the collision warning knows it.
