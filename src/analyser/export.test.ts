@@ -31,18 +31,18 @@ describe('exporting the Animation', () => {
     ])
   })
 
-  it('exports a Set White Level on one Cocoon with the Cocoon numbered from 0', () => {
+  it('exports a Set Brightness on one Cocoon with the Cocoon numbered from 0', () => {
     const animation = animationOf(
       script({
         nodes: [
           node('start', 'start', {}),
-          node('light', 'setWhiteLevel', { target: { kind: 'cocoon', cocoonId: 'c4' }, value: 200 }),
+          node('light', 'setBrightness', { target: { kind: 'cocoon', cocoonId: 'c4' }, value: 200 }),
         ],
         wires: [wire('start', 'light')],
       }),
     )
 
-    expect(animation?.nodes[1]).toEqual({ type: 'setWhite', target: { cocoon: 3 }, value: 200, next: [] })
+    expect(animation?.nodes[1]).toEqual({ type: 'setBrightness', target: { cocoon: 3 }, value: 200, next: [] })
   })
 
   it('exports a Branch Target with the Branch numbered from 0', () => {
@@ -50,13 +50,13 @@ describe('exporting the Animation', () => {
       script({
         nodes: [
           node('start', 'start', {}),
-          node('light', 'setWhiteLevel', { target: { kind: 'branch', branchId: 'b2' }, value: 40 }),
+          node('light', 'setBrightness', { target: { kind: 'branch', branchId: 'b2' }, value: 40 }),
         ],
         wires: [wire('start', 'light')],
       }),
     )
 
-    expect(animation?.nodes[1]).toEqual({ type: 'setWhite', target: { branch: 1 }, value: 40, next: [] })
+    expect(animation?.nodes[1]).toEqual({ type: 'setBrightness', target: { branch: 1 }, value: 40, next: [] })
   })
 
   it('exports a whole-Mobile Target as { mobile: true }', () => {
@@ -64,13 +64,13 @@ describe('exporting the Animation', () => {
       script({
         nodes: [
           node('start', 'start', {}),
-          node('light', 'setWhiteLevel', { target: { kind: 'mobile' }, value: 0 }),
+          node('light', 'setBrightness', { target: { kind: 'mobile' }, value: 0 }),
         ],
         wires: [wire('start', 'light')],
       }),
     )
 
-    expect(animation?.nodes[1]).toEqual({ type: 'setWhite', target: { mobile: true }, value: 0, next: [] })
+    expect(animation?.nodes[1]).toEqual({ type: 'setBrightness', target: { mobile: true }, value: 0, next: [] })
   })
 
   it('indexes Nodes in the order the wires lead from Start, whatever order the Script holds them in', () => {
@@ -78,7 +78,7 @@ describe('exporting the Animation', () => {
       script({
         nodes: [
           node('second hold', 'wait', { duration: 0.25 }),
-          node('light', 'setWhiteLevel', { target: { kind: 'mobile' }, value: 255 }),
+          node('light', 'setBrightness', { target: { kind: 'mobile' }, value: 255 }),
           node('start', 'start', {}),
           node('first hold', 'wait', { duration: 3 }),
         ],
@@ -90,7 +90,7 @@ describe('exporting the Animation', () => {
       start: 0,
       nodes: [
         { type: 'start', next: [1] },
-        { type: 'setWhite', value: 255, next: [2] },
+        { type: 'setBrightness', value: 255, next: [2] },
         { type: 'wait', duration: 3000, next: [3] },
         { type: 'wait', duration: 250, next: [] },
       ],
@@ -102,7 +102,7 @@ describe('exporting the Animation', () => {
       script({
         nodes: [
           node('stray', 'wait', { duration: 9 }),
-          node('stray light', 'setWhiteLevel', { target: { kind: 'mobile' }, value: 1 }),
+          node('stray light', 'setBrightness', { target: { kind: 'mobile' }, value: 1 }),
           node('start', 'start', {}),
           node('hold', 'wait', { duration: 1 }),
         ],
@@ -132,8 +132,8 @@ describe('exporting the Animation', () => {
         },
         nodes: [
           node('start', 'start', {}),
-          node('a', 'setWhiteLevel', { target: { kind: 'cocoon', cocoonId: 'right' }, value: 10 }),
-          node('b', 'setWhiteLevel', { target: { kind: 'branch', branchId: 'crown' }, value: 20 }),
+          node('a', 'setBrightness', { target: { kind: 'cocoon', cocoonId: 'right' }, value: 10 }),
+          node('b', 'setBrightness', { target: { kind: 'branch', branchId: 'crown' }, value: 20 }),
         ],
         wires: [wire('start', 'a'), wire('a', 'b')],
       }),
@@ -166,8 +166,8 @@ describe('exporting the Animation', () => {
         },
         nodes: [
           node('start', 'start', {}),
-          node('a', 'setWhiteLevel', { target: { kind: 'cocoon', cocoonId: 'k7' }, value: 10 }),
-          node('b', 'setWhiteLevel', { target: { kind: 'branch', branchId: 'low' }, value: 20 }),
+          node('a', 'setBrightness', { target: { kind: 'cocoon', cocoonId: 'k7' }, value: 10 }),
+          node('b', 'setBrightness', { target: { kind: 'branch', branchId: 'low' }, value: 20 }),
         ],
         wires: [wire('start', 'a'), wire('a', 'b')],
       }),
@@ -179,8 +179,8 @@ describe('exporting the Animation', () => {
       start: 0,
       nodes: [
         { type: 'start', next: [1] },
-        { type: 'setWhite', target: { cocoon: 6 }, value: 10, next: [2] },
-        { type: 'setWhite', target: { branch: 2 }, value: 20, next: [] },
+        { type: 'setBrightness', target: { cocoon: 6 }, value: 10, next: [2] },
+        { type: 'setBrightness', target: { branch: 2 }, value: 20, next: [] },
       ],
     })
   })
@@ -201,7 +201,7 @@ describe('exporting the Animation', () => {
       script({
         nodes: [
           node('start', 'start', {}),
-          node('light', 'setWhiteLevel', { target: { kind: 'cocoon', cocoonId: 'gone' }, value: 5 }),
+          node('light', 'setBrightness', { target: { kind: 'cocoon', cocoonId: 'gone' }, value: 5 }),
         ],
         wires: [wire('start', 'light')],
       }),
