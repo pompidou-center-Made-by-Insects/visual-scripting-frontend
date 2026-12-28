@@ -98,7 +98,7 @@ export const weightLimits: NumberRange = { min: 1, max: 255 }
 /** What Motor Speed and Brightness may be: a whole number in this range. */
 export const levelLimits: NumberRange = { min: 0, max: 255 }
 
-/** The four easings a Ramp can have, as the artist reads them. */
+/** The four easings a Set can have, as the artist reads them. */
 export const easingLabels: Record<Easing, string> = {
   linear: 'Linear',
   easeIn: 'Ease in',
@@ -106,10 +106,12 @@ export const easingLabels: Record<Easing, string> = {
   easeInOut: 'Ease in-out',
 }
 
-// The fields every Set and Ramp is built from.
+// The fields every Set is built from, and the Wait's duration.
 const targetField = { kind: 'target', name: 'target', label: 'Target' } as const
 const levelField = (label: string) => ({ kind: 'number', name: 'value', label, ...levelLimits }) as const
 const durationField = { kind: 'seconds', name: 'duration', label: 'Seconds' } as const
+/** A Set's duration reads as "over this many seconds"; 0 is instant. */
+const overField = { kind: 'seconds', name: 'duration', label: 'Over seconds' } as const
 const easingField = { kind: 'easing', name: 'easing', label: 'Easing' } as const
 const perCocoonField = { kind: 'toggle', name: 'perCocoon', label: 'Vary per Cocoon' } as const
 
@@ -182,18 +184,8 @@ export const catalog: { [T in NodeType]: NodeDefinition<T> } = {
     category: 'motor',
     inputs: [{ name: IN }],
     outputs: [{ name: NEXT }],
-    fields: [targetField, levelField('Speed'), perCocoonField],
-    defaults: { target: wholeMobile, value: 255, perCocoon: false },
-    userManaged: true,
-  },
-  rampMotorSpeed: {
-    type: 'rampMotorSpeed',
-    label: 'Ramp Motor Speed',
-    category: 'motor',
-    inputs: [{ name: IN }],
-    outputs: [{ name: NEXT }],
-    fields: [targetField, levelField('To speed'), perCocoonField, durationField, easingField],
-    defaults: { target: wholeMobile, value: 255, perCocoon: false, duration: 1, easing: 'linear' },
+    fields: [targetField, levelField('Speed'), perCocoonField, overField, easingField],
+    defaults: { target: wholeMobile, value: 255, perCocoon: false, duration: 0, easing: 'linear' },
     userManaged: true,
   },
   setBrightness: {
@@ -202,18 +194,8 @@ export const catalog: { [T in NodeType]: NodeDefinition<T> } = {
     category: 'light',
     inputs: [{ name: IN }],
     outputs: [{ name: NEXT }],
-    fields: [targetField, levelField('Brightness'), perCocoonField],
-    defaults: { target: wholeMobile, value: 255, perCocoon: false },
-    userManaged: true,
-  },
-  rampBrightness: {
-    type: 'rampBrightness',
-    label: 'Ramp Brightness',
-    category: 'light',
-    inputs: [{ name: IN }],
-    outputs: [{ name: NEXT }],
-    fields: [targetField, levelField('To brightness'), perCocoonField, durationField, easingField],
-    defaults: { target: wholeMobile, value: 255, perCocoon: false, duration: 1, easing: 'linear' },
+    fields: [targetField, levelField('Brightness'), perCocoonField, overField, easingField],
+    defaults: { target: wholeMobile, value: 255, perCocoon: false, duration: 0, easing: 'linear' },
     userManaged: true,
   },
   randomNumber: {

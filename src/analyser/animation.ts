@@ -21,18 +21,12 @@ export type AnimationNumber = number | AnimationRange
 
 export type AnimationEasing = 'linear' | 'easeIn' | 'easeOut' | 'easeInOut'
 
-/** An instant change of one property of the Target. */
+/**
+ * A change of one property of the Target to `value` over `duration` seconds.
+ * Every Set has the same fields, so that the firmware has one record shape: a
+ * `duration` of 0 is an instant change, and `easing` is then ignored.
+ */
 export interface AnimationSet<Type extends string, Value> {
-  type: Type
-  target: AnimationTarget
-  value: Value
-  /** Present exactly when `value` is random: whether each Cocoon of the Target draws its own. */
-  perCocoon?: boolean
-  next: number[]
-}
-
-/** A gradual change of one property of the Target, over `duration` seconds. */
-export interface AnimationRamp<Type extends string, Value> {
   type: Type
   target: AnimationTarget
   value: Value
@@ -81,7 +75,6 @@ export type AnimationNode =
   | AnimationRepeat
   | AnimationWaitForAll
   | AnimationSet<'setMotor' | 'setBrightness', AnimationNumber>
-  | AnimationRamp<'rampMotor' | 'rampBrightness', AnimationNumber>
 
 export interface Animation {
   version: 1
