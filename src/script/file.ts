@@ -23,9 +23,14 @@ export const SCRIPT_FILE_FORMAT = 'mobile-script'
  * either add a step to `migrations` that brings a file of the previous version
  * up or, as for version 2, leave the step out so that such files are refused.
  *
- * Version 2 (ADR 4): a Cocoon kept Brightness as its one light property, and
- * the Node types for the others went with them. Nothing was released and no
- * artist had files, so a version 1 file is refused rather than migrated.
+ * Version 2 marks two changes to the Script model, made together before any
+ * release. ADR 4: a Cocoon kept Brightness as its one light property, and the
+ * Node types for the others went with them. Then the two Node types that
+ * changed a property, instantly or over time, became one Set with a duration,
+ * so a file holding the retired types is refused as an old format, or as
+ * damaged if it claims version 2 (`readNodes` knows no such type). Nothing was
+ * released and no artist had files, so a version 1 file is refused rather than
+ * migrated.
  */
 export const SCRIPT_FILE_VERSION = 2
 
