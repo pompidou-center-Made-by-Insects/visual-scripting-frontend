@@ -35,7 +35,7 @@ export const encoders: { [T in NodeType]: Encoder<T> } = {
   start: (_node, ctx) => ({ type: 'start', next: ctx.next(NEXT) }),
 
   wait: (_node, ctx) => {
-    const duration = seconds(ctx.number('duration'))
+    const duration = exportedSeconds(ctx.number('duration'))
     if (duration === null) return null
     return { type: 'wait', duration, next: ctx.next(NEXT) }
   },
@@ -80,7 +80,7 @@ function set(type: SetNode['type']) {
     const animationTarget = ctx.target(target)
     // Motor Speed and Brightness: a whole number from 0 to 255, or a range of them.
     const value = ctx.number('value')
-    const duration = seconds(ctx.number('duration'))
+    const duration = exportedSeconds(ctx.number('duration'))
     if (!animationTarget || value === null || duration === null || !isEasing(easing)) return null
     const common = ctx.wired('value')
       ? { target: animationTarget, value, perCocoon: perCocoon === true }
@@ -95,7 +95,7 @@ function set(type: SetNode['type']) {
  * which is what the firmware counts in. A Random Number wired in gives its
  * range in seconds, each end rounded the same way.
  */
-export function seconds(duration: number | NumberRange | null): AnimationNumber | null {
+export function exportedSeconds(duration: number | NumberRange | null): AnimationNumber | null {
   if (duration === null) return null
   return typeof duration === 'number'
     ? threeDecimals(duration)
