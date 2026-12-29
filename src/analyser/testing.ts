@@ -1,5 +1,5 @@
 /**
- * Helpers for stating a Script as plain data in Analyser tests.
+ * Helpers for stating a Script as plain data in the tests of the Analyser and the Script model.
  * They only fill in what a test does not care about (canvas positions, the
  * usual Mobile Setup); they never go through the editor.
  */

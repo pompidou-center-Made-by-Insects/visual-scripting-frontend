@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import type { Script } from '../script'
+import { recordEdit, redoEdit, startHistory, undoEdit, type Script, type ScriptHistory } from '../script'
 
 /**
  * Holds the Script being edited. The Script is the single source of truth:
@@ -28,55 +28,24 @@ export interface ScriptStore {
   subscribe(listener: () => void): () => void
 }
 
-/** How many edits can be undone. */
-const historyLimit = 200
-/** Edits with the same merge key this close together are one undo step. */
-const mergeWindowMs = 1000
-
+/** The history itself is plain data from the Script model (`src/script/history.ts`); the store holds it and tells its listeners. */
 export function createScriptStore(initial: Script): ScriptStore {
-  let script = initial
-  /** Scripts to go back to, oldest first. */
-  let past: Script[] = []
-  /** Scripts undone, most recently undone last. */
-  let future: Script[] = []
-  let lastMerge: { key: string; at: number } | null = null
+  let history = startHistory(initial)
   const listeners = new Set<() => void>()
 
-  const replace = (next: Script) => {
-    script = next
+  const replace = (next: ScriptHistory) => {
+    if (next === history) return
+    history = next
     for (const listener of [...listeners]) listener()
   }
 
   return {
-    get: () => script,
-    update(edit, mergeKey) {
-      const next = edit(script)
-      if (next === script) return
-      const now = Date.now()
-      const merges = mergeKey !== undefined && lastMerge?.key === mergeKey && now - lastMerge.at < mergeWindowMs
-      if (!merges) past = [...past, script].slice(-historyLimit)
-      future = []
-      lastMerge = mergeKey === undefined ? null : { key: mergeKey, at: now }
-      replace(next)
-    },
-    undo() {
-      const previous = past[past.length - 1]
-      if (!previous) return
-      past = past.slice(0, -1)
-      future = [...future, script]
-      lastMerge = null
-      replace(previous)
-    },
-    redo() {
-      const undone = future[future.length - 1]
-      if (!undone) return
-      future = future.slice(0, -1)
-      past = [...past, script]
-      lastMerge = null
-      replace(undone)
-    },
-    canUndo: () => past.length > 0,
-    canRedo: () => future.length > 0,
+    get: () => history.script,
+    update: (edit, mergeKey) => replace(recordEdit(history, edit(history.script), Date.now(), mergeKey)),
+    undo: () => replace(undoEdit(history)),
+    redo: () => replace(redoEdit(history)),
+    canUndo: () => history.past.length > 0,
+    canRedo: () => history.future.length > 0,
     subscribe(listener) {
       listeners.add(listener)
       return () => listeners.delete(listener)
