@@ -1,0 +1,30 @@
+import { expect, test } from './editor'
+
+test('The Loop Length and the board budget describe the Script', async ({ editor }) => {
+  const start = editor.node('Start')
+  await expect(editor.figure('Longest')).toHaveText('0 s')
+
+  // One Path waits 1 to 4 seconds, then 2 seconds three times over. Another, alongside it, is instant.
+  const wait = await editor.addNode('Wait', { x: 420, y: 60 })
+  const repeat = await editor.addNode('Repeat', { x: 640, y: 60 })
+  const body = await editor.addNode('Wait', { x: 860, y: 60 })
+  const random = await editor.addNode('Random Number', { x: 170, y: 420 })
+  const set = await editor.addNode('Set Brightness', { x: 420, y: 340 })
+  await editor.typeNumber(random, 'Minimum', '1')
+  await editor.typeNumber(random, 'Maximum', '4')
+  await editor.typeNumber(repeat, 'Count', '3')
+  await editor.typeNumber(body, 'Seconds', '2')
+  await editor.connect(start, wait)
+  await editor.connect(start, set)
+  await editor.connect(random, wait, { field: 'Seconds' })
+  await editor.connect(wait, repeat)
+  await editor.connect(repeat, body, { output: 'Body' })
+
+  await expect(editor.figure('Shortest')).toHaveText('7 s')
+  await expect(editor.figure('Longest')).toHaveText('10 s')
+  await expect(editor.figure('Typical (approximate)')).toHaveText('≈ 8.5 s')
+  // Five Nodes at 32 bytes each: the Random Number is not exported.
+  await expect(editor.figure('Flash use (estimate)')).toHaveText('≈ 160 bytes of 8 KB')
+  await expect(editor.figure('Most Paths at once')).toHaveText('2 of 16')
+  await editor.screenshot('panels')
+})
