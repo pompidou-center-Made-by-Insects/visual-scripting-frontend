@@ -52,7 +52,7 @@ export function App() {
           title={animation ? 'Download the Animation JSON' : 'Fix the errors in the problems list before exporting'}
           onClick={() => animation && downloadJson('animation.json', animation)}
         >
-          Export Animation
+          Download
         </button>
       </header>
       <div className="workspace">
