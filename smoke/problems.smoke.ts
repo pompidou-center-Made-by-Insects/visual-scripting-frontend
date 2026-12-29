@@ -41,7 +41,7 @@ test('A wire that would create a cycle is refused', async ({ editor }) => {
   const set = await editor.addNode('Set Brightness', { x: 420, y: 120 })
   const wait = await editor.addNode('Wait', { x: 740, y: 120 })
   await editor.connect(set, wait)
-  await editor.connectRefused(wait, set)
+  await editor.expectRefused(wait, set)
 
   // The editor goes on as before, with the wires it had.
   await editor.connect(editor.node('Start'), set)

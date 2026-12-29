@@ -43,7 +43,7 @@ It exits non-zero if the build or any flow fails. The build typechecks the flows
 | `firstAnimation` | Builds and exports Start → Set Brightness → Wait. |
 | `dataWire` | Wires a Random Number into a Set and varies it per Cocoon: the range is inlined in the Animation. The socket where a Path arrives refuses the data wire. |
 | `setDuration` | Changes how long a Set takes, typed and random: its Easing shows only while it takes time, and both are exported. |
-| `parallelPaths` | Starts parallel Paths from one output, joins them at a Wait for All, adds an option to a Random Choice, and wires a Repeat's Body and Done. |
+| `parallelPaths` | Starts parallel Paths from one output, brings them together at a Wait for All, adds an option to a Random Choice, and wires a Repeat's Body and Done. |
 | `problems` | Empties a field: an error, a mark on the Node, and no Export until it is fixed. Leaves a Node unwired: a warning only. Tries to wire a cycle: refused. |
 | `mobileSetup` | Renames, removes and moves Cocoons: the Target lists, the question before removing a Target, the error after it, and the exported layout. |
 | `feedbackPanels` | Builds a Script whose Loop Length and board budget are known, and reads both panels. |

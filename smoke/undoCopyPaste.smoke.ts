@@ -3,6 +3,7 @@ import { expect, test } from './editor'
 test('An added Node, a wire and a field edit are undone and redone by keyboard', async ({ editor }) => {
   const start = editor.node('Start')
   // Each in turn: the edit, undone, redone. The Node is made anew when redone, so it is looked up by its title.
+  // It is left where it lands for now: moving it would be an edit to undo as well.
   const wait = editor.node('Wait')
   await editor.addNode('Wait')
   await editor.press('Control+z')

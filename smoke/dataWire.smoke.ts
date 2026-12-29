@@ -8,7 +8,7 @@ test('A Random Number wired into a Set makes its value a range in the Animation'
   await editor.typeNumber(random, 'Maximum', '200')
 
   // Where a Path arrives is no place for a number.
-  await editor.connectRefused(random, set)
+  await editor.expectRefused(random, set)
   await editor.screenshot('data-wire-refused')
 
   await editor.connect(random, set, { field: 'Brightness' })

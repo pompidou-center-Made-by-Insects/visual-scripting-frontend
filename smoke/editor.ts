@@ -57,7 +57,7 @@ export class Editor {
   }
 
   /** The message shown when a file cannot be opened. */
-  get openProblem(): Locator {
+  get openFileError(): Locator {
     return this.page.getByRole('alert')
   }
 
@@ -149,7 +149,7 @@ export class Editor {
    * and drops it there, where the editor must refuse it. A wire could still
    * appear a moment later, so count the wires again after the next step.
    */
-  async connectRefused(from: Locator, to: Locator, ends: WireEnds = {}): Promise<void> {
+  async expectRefused(from: Locator, to: Locator, ends: WireEnds = {}): Promise<void> {
     const before = await this.wires.count()
     await this.dragTo(this.outputSocket(from, ends), centreOf(await boxOf(this.inputSocket(to, ends))))
     await expect(this.wires, 'a wire follows the pointer').toHaveCount(before + 1)
@@ -218,6 +218,14 @@ export class Editor {
       .locator('.mobile-setup-branch')
       .filter({ has: this.page.getByRole('textbox', { name: `Name of Branch ${branch}`, exact: true }) })
       .getByRole('checkbox', { name: cocoon, exact: true })
+  }
+
+  /** Replaces the name of a Cocoon, by its number, by typing. */
+  async renameCocoon(number: number, name: string): Promise<void> {
+    const box = this.cocoonName(number)
+    await box.selectText()
+    await box.pressSequentially(name)
+    await expect(box).toHaveValue(name)
   }
 
   async removeLastCocoon(): Promise<void> {

@@ -6,7 +6,7 @@ test('Targets and the exported layout follow the Mobile Setup', async ({ editor 
   const target = editor.field(set, 'Target')
   const targets = target.locator('option')
 
-  await editor.cocoonName(5).fill('Lantern')
+  await editor.renameCocoon(5, 'Lantern')
   await expect(targets).toHaveText([
     'Whole Mobile',
     'Branch 1',
