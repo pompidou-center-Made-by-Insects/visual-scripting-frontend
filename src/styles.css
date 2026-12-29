@@ -213,6 +213,11 @@ button.primary {
   cursor: pointer;
 }
 
+/* The visible line lies above that area, so it needs the cursor too. */
+.canvas [data-testid='connection'] path {
+  cursor: pointer;
+}
+
 /* The wire under the pointer, the wire selected, and the wire being dragged off its input (`applyWireMarks`). */
 .canvas :where(:has(> .wire-hit-area):hover) [data-testid='connection'] path {
   stroke: #1f4e79;
