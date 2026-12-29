@@ -10,11 +10,11 @@ Vocabulary is defined in [`GLOSSARY.md`](GLOSSARY.md); decisions are recorded in
 
 Open the link in a desktop browser. There is nothing to install and no account.
 
-Every push to `main` runs the automated tests, builds the site and publishes it to GitHub Pages (`.github/workflows/deploy.yml`). A failing test or typecheck stops the deploy, and the last published version stays up. The site is built with relative asset paths, so it works from the Pages sub-path.
+Every push to `main` runs the checks, builds the site and publishes it to GitHub Pages (`.github/workflows/deploy.yml`). If any check fails, the last published version stays up; [`docs/testing.md`](docs/testing.md) lists them. The site is built with relative asset paths, so it works from the Pages sub-path.
 
 ## Running it
 
-Needs Node.js 22.12 or later, on an even-numbered release: 22, 24, or 26 and up.
+Needs Node.js 22.13 or later, on an even-numbered release: 22, 24, or 26 and up.
 
 ```sh
 npm install
@@ -23,6 +23,7 @@ npm test           # the automated tests, no browser needed, with a short run of
 npm run fuzz       # a long hunt with the fuzz, about a minute
 npm run typecheck
 npm run build      # typecheck, then a static site in dist/
+npm run rules      # the rule checks: the project's mechanical rules
 npm run smoke      # the smoke run: the built editor, driven in a real browser
 ```
 
@@ -30,13 +31,13 @@ npm run smoke      # the smoke run: the built editor, driven in a real browser
 
 | Folder          | What it holds |
 | --------------- | ------------- |
-| `src/script/`   | The **Script model**: a Script as plain data (Nodes, wires, Mobile Setup), the Node catalog, the operations that edit a Script, and its undo and redo history. No dependency on Rete, React or the browser. |
+| `src/script/`   | The **Script model**: a Script as plain data (Nodes, wires, Mobile Setup), the Node catalog, the operations that edit a Script, and its undo and redo history. |
 | `src/analyser/` | The **Analyser**: `analyse(script, board)`, one pure function from a Script and a board profile to everything the editor knows about it (the Animation JSON, the problems list, the Loop Length and the board budget). Every rule of the language lives here. |
 | `src/boards/`   | **Board profiles**: the known boards and their limits, which the board budget is measured against. Moving to another board is a new profile here. |
 | `src/editor/`   | The React app. `store.ts` holds the Script being edited, with its history, for React. `canvas/` is a thin Rete v2 layer that shows the Script and turns what the artist does into Script model operations. `MobileSetupPanel.tsx` edits the Mobile Setup through the operations in `src/script/mobile.ts`. |
 | `smoke/`        | The **smoke run**: the built editor, driven in a real browser. |
 
-Pure modules have tests; the editor has a smoke run. [`docs/testing.md`](docs/testing.md) says how to run each, what the smoke run needs installed, and which of them a change belongs in.
+[`docs/testing.md`](docs/testing.md) says what has tests and what has a smoke run, how to run each, and which of them a change belongs in. It also covers the rule checks (`eslint.config.js` and `checks/`).
 
 A test states its input as plain data and asserts on what the function returns; `src/analyser/testing.ts` has helpers for stating a Script. See `src/analyser/export.test.ts` and `src/script/operations.test.ts` for the pattern.
 

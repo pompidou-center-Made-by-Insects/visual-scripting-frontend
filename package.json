@@ -4,7 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "engines": {
-    "node": "^22.12.0 || ^24.0.0 || >=26.0.0"
+    "node": "^22.13.0 || ^24.0.0 || >=26.0.0"
   },
   "scripts": {
     "dev": "vite",
@@ -14,6 +14,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "fuzz": "vitest run src/analyser/fuzz/fuzz.test.ts --mode hunt --silent=false",
+    "rules": "eslint src/script && node checks/files.js",
     "smoke": "npm run build && playwright test",
     "smoke:install": "playwright install --only-shell chromium"
   },
@@ -33,7 +34,10 @@
     "@types/node": "^22.20.8",
     "@types/react": "^18.3.33",
     "@types/react-dom": "^18.3.7",
+    "@typescript-eslint/parser": "^8.79.0",
     "@vitejs/plugin-react": "^4.7.0",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
     "typescript": "5.9",
     "vite": "^6.4.6",
     "vitest": "^5.1.2"

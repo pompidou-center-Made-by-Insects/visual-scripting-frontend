@@ -14,11 +14,11 @@ Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/ag
 
 ## Code
 
-Module layout, commands and how to add a Node type are in `README.md`. `src/script/` must not import Rete, React or browser APIs.
+Module layout, commands and how to add a Node type are in `README.md`. The mechanical rules are checked by `npm run rules`: run it after any change.
 
 ### Testing
 
-Pure modules have tests; the editor has a smoke run. The pure modules are plain data and pure functions: the Analyser (`src/analyser/`) and the Script model (`src/script/`). Their tests sit beside them, run by `npm test` with no browser. After any change to the canvas, a panel, persistence or the export button, run the smoke run: see `docs/testing.md`.
+`docs/testing.md` says which changes need a test, which need the smoke run, and how to run both. After any change to the canvas, a panel, persistence or the export button, run the smoke run.
 
 ### Animation JSON format
 
