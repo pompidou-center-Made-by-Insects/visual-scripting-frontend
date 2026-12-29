@@ -35,9 +35,9 @@ npm run rules
 
 It fails, naming the file, when a change breaks one of these:
 
-- **The Script model stays pure.** Nothing in `src/script/` imports Rete, React or the editor, or uses anything a browser provides, even what Node.js provides too (`fetch`, timers, `console`). ESLint checks it, with `eslint.config.js`; a comment cannot switch it off.
-- **Tests live where they belong**, in the places the table at the top gives. A test file anywhere else is one the commands above would not run, or a test of something the smoke run should cover.
-- **The Mobile is not called by the last word `GLOSSARY.md` says to avoid for it**, in any file of the repo, on its own or within an identifier. The ADRs and the glossary's own entry are exempt.
+- **The Script model stays pure.** Nothing in `src/script/` imports Rete, React or the editor, or uses a browser global, even one Node.js has too (`fetch`, timers, `console`). ESLint checks it, with `eslint.config.js`; a comment cannot switch it off. It does not see browser types (`HTMLElement`) or what an imported module imports in turn: leave those out too.
+- **Tests live where they belong**, in the places the table at the top gives. A file named as a test, or importing a test runner, anywhere else is one the commands above would not run, or a test of something the smoke run should cover.
+- **The Mobile is not called by the last word `GLOSSARY.md` says to avoid for it**, in any file of the repo, on its own or within an identifier. The ADRs, the glossary's own entry, `package-lock.json` and the check itself are exempt.
 
 The last two are in `checks/files.js`. It has no tests, so after changing it, break each rule on purpose and see it fail.
 

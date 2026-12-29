@@ -11,7 +11,14 @@ const files = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--
   .split('\0')
   .filter((file) => file !== '' && existsSync(file))
 
-const isTestFile = (file) => /\.(test|spec|smoke)\.[cm]?[jt]sx?$/.test(file) || /(^|\/)__tests__\//.test(file)
+const isNamedAsTestFile = (file) =>
+  /\.(test|spec|smoke)\.[cm]?[jt]sx?$/.test(file) || /(^|\/)__tests__\//.test(file)
+
+/** Catches a test file whatever its name. The smoke run's helpers and config use Playwright and are not test files. */
+const usesTestRunner = (file) =>
+  /\.[cm]?[jt]sx?$/.test(file) &&
+  !/^(smoke\/|playwright\.config\.ts$)/.test(file) &&
+  /(from|import|require\()\s*['"](vitest|@playwright\/test|node:test)['"]/.test(readFileSync(file, 'utf8'))
 
 /** What `npm test` and `npm run smoke` pick up, within the places tests are allowed. */
 const isAllowedTestFile = (file) =>
@@ -26,8 +33,8 @@ const mayUseAvoidedWord = (file) =>
 
 const failures = []
 
-for (const file of files.filter(isTestFile)) {
-  if (!isAllowedTestFile(file)) {
+for (const file of files.filter((file) => !isAllowedTestFile(file))) {
+  if (isNamedAsTestFile(file) || usesTestRunner(file)) {
     failures.push(`${file}: a test file outside the places the testing rule allows (docs/testing.md)`)
   }
 }

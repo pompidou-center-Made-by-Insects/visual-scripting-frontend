@@ -21,7 +21,7 @@ export default defineConfig({
       {
         patterns: [
           { regex: '^(rete|react|styled-components)([-/]|$)', message: pure },
-          { regex: '^\\.\\.?/(.*/)?(editor|main)([./]|$)', message: pure },
+          { regex: '^\\.\\./(.*/)?(editor|main)([./]|$)', message: pure },
         ],
       },
     ],
