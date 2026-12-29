@@ -13,7 +13,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "fuzz": "vitest run src/analyser/fuzz/fuzz.test.ts --mode hunt --silent=false"
+    "fuzz": "vitest run src/analyser/fuzz/fuzz.test.ts --mode hunt --silent=false",
+    "smoke": "npm run build && playwright test",
+    "smoke:install": "playwright install --only-shell chromium"
   },
   "dependencies": {
     "react": "^18.3.1",
@@ -27,6 +29,8 @@
     "styled-components": "^6.7.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^22.20.8",
     "@types/react": "^18.3.33",
     "@types/react-dom": "^18.3.7",
     "@vitejs/plugin-react": "^4.7.0",

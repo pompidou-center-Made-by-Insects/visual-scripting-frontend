@@ -23,6 +23,7 @@ npm test           # the automated tests, no browser needed, with a short run of
 npm run fuzz       # a long hunt with the fuzz, about a minute
 npm run typecheck
 npm run build      # typecheck, then a static site in dist/
+npm run smoke      # the smoke run: the built editor, driven in a real browser
 ```
 
 ## How the code is organised
@@ -33,8 +34,11 @@ npm run build      # typecheck, then a static site in dist/
 | `src/analyser/` | The **Analyser**: `analyse(script, board)`, one pure function from a Script and a board profile to everything the editor knows about it (the Animation JSON, the problems list, the Loop Length and the board budget). Every rule of the language lives here. |
 | `src/boards/`   | **Board profiles**: the known boards and their limits, which the board budget is measured against. Moving to another board is a new profile here. |
 | `src/editor/`   | The React app. `store.ts` holds the Script being edited, with its history, for React. `canvas/` is a thin Rete v2 layer that shows the Script and turns what the artist does into Script model operations. `MobileSetupPanel.tsx` edits the Mobile Setup through the operations in `src/script/mobile.ts`. |
+| `smoke/`        | The **smoke run**: the built editor, driven in a real browser. |
 
-Which modules have automated tests is stated in [`CLAUDE.md`](CLAUDE.md). A test states its input as plain data and asserts on what the function returns; `src/analyser/testing.ts` has helpers for stating a Script. See `src/analyser/export.test.ts` and `src/script/operations.test.ts` for the pattern.
+Pure modules have tests; the editor has a smoke run. [`docs/testing.md`](docs/testing.md) says how to run each, what the smoke run needs installed, and which of them a change belongs in.
+
+A test states its input as plain data and asserts on what the function returns; `src/analyser/testing.ts` has helpers for stating a Script. See `src/analyser/export.test.ts` and `src/script/operations.test.ts` for the pattern.
 
 ### Adding a Node type
 
