@@ -29,7 +29,7 @@ export class Editor {
   private screenshots = 0
 
   constructor(
-    readonly page: Page,
+    private readonly page: Page,
     private readonly testInfo: TestInfo,
   ) {}
 
@@ -43,9 +43,9 @@ export class Editor {
     return this.page.getByTestId('connection')
   }
 
-  /** The errors in the problems list. */
-  get errors(): Locator {
-    return this.page.locator('.problem-group.error li')
+  /** The problems list, whatever it says: assert on its text, so that a missing list fails. */
+  get problemsList(): Locator {
+    return this.page.locator('.problems')
   }
 
   get exportButton(): Locator {
@@ -71,14 +71,15 @@ export class Editor {
   }
 
   /** Drags a Node by its title until the title's middle is at this point of the canvas, in pixels from its top left. */
-  async moveNode(node: Locator, to: { x: number; y: number }): Promise<void> {
+  async moveNode(node: Locator, to: Point): Promise<void> {
     const canvas = await boxOf(this.page.locator('.canvas'))
     await this.drag(node.getByTestId('title'), { x: canvas.x + to.x, y: canvas.y + to.y })
   }
 
-  /** Drags a wire from the output of one Node to the input of another. */
+  /** Drags a wire from the output of one Node to the input of another, and checks that it is drawn there. */
   async connect(from: Locator, to: Locator): Promise<void> {
     await this.drag(outputSocket(from), centreOf(await boxOf(inputSocket(to))))
+    await this.expectWire(from, to)
   }
 
   /** Passes once some wire on the canvas is drawn from the output of one Node to the input of another. */

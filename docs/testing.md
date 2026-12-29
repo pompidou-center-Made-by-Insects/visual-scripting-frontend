@@ -11,7 +11,7 @@ Pure modules have tests; the editor has a smoke run.
 
 ## Which one a change needs
 
-**A rule of the language belongs in a test of a pure module**: what a Node exports, what is a problem, how the Loop Length adds up. State a Script as plain data and assert on what `analyse` returns; `src/analyser/export.test.ts` is the pattern. Do this for every case of a rule. Never check a rule's cases through the browser.
+**A rule of the language belongs in a test of a pure module**: what a Node exports, what is a problem, how the Loop Length adds up. `README.md` shows the pattern. Do this for every case of a rule. Never check a rule's cases through the browser.
 
 **What only a browser can show belongs in the smoke run**: that a wire can be dragged between two sockets, that typing in a field changes the Script, that a problem appears in the problems list, that Export downloads a file. One case of each is enough.
 
@@ -34,7 +34,7 @@ npm run smoke -- firstAnimation  # only the flows in files whose name matches
 
 To watch a run in a browser window, download the full Chromium (`npx playwright install chromium`) and add `-- --headed`.
 
-It exits non-zero if the build or any flow fails. It always builds first, so it never runs against an old build. The site is served on port 14173 for the length of the run. If that port is taken, the run stops and says so: another smoke run is probably under way, perhaps in another worktree.
+It exits non-zero if the build or any flow fails. The build typechecks the flows too. It always builds first, so it never runs against an old build. The site is served on port 14173 for the length of the run. If that port is taken, the run stops and says so: another smoke run is probably under way, perhaps in another worktree.
 
 ### Screenshots
 

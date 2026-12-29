@@ -18,8 +18,6 @@ test('Start → Set Brightness → Wait, built on a new Script, exports its Anim
   await editor.connect(start, set)
   await editor.connect(set, wait)
   await expect(editor.wires).toHaveCount(2)
-  await editor.expectWire(start, set)
-  await editor.expectWire(set, wait)
   await editor.screenshot('nodes-wired')
 
   await editor.field(set, 'Target').selectOption('Branch 2')
@@ -28,7 +26,7 @@ test('Start → Set Brightness → Wait, built on a new Script, exports its Anim
   await editor.typeNumber(wait, 'Seconds', '2.5')
   await editor.screenshot('fields-filled')
 
-  await expect(editor.errors).toHaveCount(0)
+  await expect(editor.problemsList).toContainText('No problems. The Script is ready to export.')
   await expect(editor.exportButton).toBeEnabled()
   expect(await editor.exportAnimation()).toEqual({
     version: 1,

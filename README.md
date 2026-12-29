@@ -33,8 +33,9 @@ npm run smoke      # the smoke run: the built editor, driven in a real browser
 | `src/analyser/` | The **Analyser**: `analyse(script, board)`, one pure function from a Script and a board profile to everything the editor knows about it (the Animation JSON, the problems list, the Loop Length and the board budget). Every rule of the language lives here, and is tested here. |
 | `src/boards/`   | **Board profiles**: the known boards and their limits, which the board budget is measured against. Moving to another board is a new profile here. |
 | `src/editor/`   | The React app. `store.ts` holds the Script being edited and its undo history. `canvas/` is a thin Rete v2 layer that shows the Script and turns what the artist does into Script model operations. `MobileSetupPanel.tsx` edits the Mobile Setup through the operations in `src/script/mobile.ts`. |
+| `smoke/`        | The **smoke run**: the built editor, driven in a real browser. |
 
-Pure modules have tests; the editor has a smoke run (`smoke/`). [`docs/testing.md`](docs/testing.md) says how to run each, what the smoke run needs installed, and which of them a change belongs in.
+Pure modules have tests; the editor has a smoke run. [`docs/testing.md`](docs/testing.md) says how to run each, what the smoke run needs installed, and which of them a change belongs in.
 
 A test of the Analyser states a Script as plain data and asserts on what `analyse` returns. It never involves Rete or a browser. See `src/analyser/export.test.ts` for the pattern.
 
