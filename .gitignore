@@ -1,5 +1,6 @@
 node_modules
 dist
+smoke-results
 *.local
 .vite
 .claude/worktrees/
