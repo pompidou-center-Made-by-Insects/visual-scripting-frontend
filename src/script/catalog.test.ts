@@ -66,7 +66,7 @@ describe('the fields of Nodes without conditions', () => {
         node('hold', 'wait', { duration: 0 }),
         node('choice', 'randomChoice', { options: [] }),
         node('again', 'repeat', { count: 0 }),
-        node('join', 'waitForAll', {}),
+        node('all', 'waitForAll', {}),
         node('random', 'randomNumber', { min: 0, max: 0 }),
       ],
     })

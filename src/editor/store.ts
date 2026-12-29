@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { recordEdit, redoEdit, startHistory, undoEdit, type Script, type ScriptHistory } from '../script'
+import { canRedo, canUndo, recordEdit, redoEdit, startHistory, undoEdit, type Script, type ScriptHistory } from '../script'
 
 /**
  * Holds the Script being edited. The Script is the single source of truth:
@@ -44,8 +44,8 @@ export function createScriptStore(initial: Script): ScriptStore {
     update: (edit, mergeKey) => replace(recordEdit(history, edit(history.script), Date.now(), mergeKey)),
     undo: () => replace(undoEdit(history)),
     redo: () => replace(redoEdit(history)),
-    canUndo: () => history.past.length > 0,
-    canRedo: () => history.future.length > 0,
+    canUndo: () => canUndo(history),
+    canRedo: () => canRedo(history),
     subscribe(listener) {
       listeners.add(listener)
       return () => listeners.delete(listener)

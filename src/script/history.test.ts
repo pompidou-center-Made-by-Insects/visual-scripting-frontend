@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { node, script } from '../analyser/testing'
-import { recordEdit, redoEdit, startHistory, undoEdit, type ScriptHistory } from './history'
+import { canRedo, canUndo, recordEdit, redoEdit, startHistory, undoEdit, type ScriptHistory } from './history'
 import type { Script } from './types'
 
 /** A Script told apart from the others by the duration of its one Wait. */
@@ -35,6 +35,8 @@ describe('undo and redo', () => {
       second,
       third,
     ])
+    expect([undoneTwice, undoneOnce, edited].map(canUndo)).toEqual([false, true, true])
+    expect([undoneTwice, undoneOnce, edited].map(canRedo)).toEqual([true, true, false])
     expect(undoEdit(undoneTwice)).toBe(undoneTwice)
     expect(redoEdit(redoneTwice)).toBe(redoneTwice)
   })

@@ -165,9 +165,9 @@ describe('wiring a Value Node', () => {
   })
 
   it('leaves control-flow wires into one Node side by side', () => {
-    const joining = script({ nodes, wires: [wire('start', 'hold')] })
+    const wired = script({ nodes, wires: [wire('start', 'hold')] })
 
-    expectAdded(joining, wire('light', 'hold'))
+    expectAdded(wired, wire('light', 'hold'))
   })
 })
 

@@ -43,6 +43,14 @@ export function recordEdit(history: ScriptHistory, next: Script, now: number, me
   }
 }
 
+export function canUndo(history: ScriptHistory): boolean {
+  return history.past.length > 0
+}
+
+export function canRedo(history: ScriptHistory): boolean {
+  return history.future.length > 0
+}
+
 /** Goes back to the Script as it was before the last edit. */
 export function undoEdit(history: ScriptHistory): ScriptHistory {
   const { script, past, future } = history
