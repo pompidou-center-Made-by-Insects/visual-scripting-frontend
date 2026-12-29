@@ -26,7 +26,7 @@ export interface FuzzResult {
   /** How many of them the Analyser returned an Animation for. */
   accepted: number
   /** How many of the accepted ones were seen completing a Wait for All that several wires lead to. */
-  joined: number
+  completedWaitForAll: number
   failures: Failure[]
 }
 
@@ -37,16 +37,21 @@ export interface Failure {
 }
 
 export function fuzz({ seed: first, scripts, plays }: FuzzRun, analyser = analyse): FuzzResult {
-  const result: FuzzResult = { generated: 0, accepted: 0, joined: 0, failures: [] }
+  const result: FuzzResult = { generated: 0, accepted: 0, completedWaitForAll: 0, failures: [] }
   for (let seed = first; seed < first + scripts; seed++) {
     const random = seededRandom(seed)
     const script = randomScript(random)
-    const analysis = analyser(script, unoR3)
-    const { contradictions, joined } = contradictionsIn(script, analysis, plays, random)
     result.generated++
-    if (analysis.animation) result.accepted++
-    if (joined) result.joined++
-    if (contradictions.length > 0) result.failures.push({ seed, script, contradictions })
+    try {
+      const analysis = analyser(script, unoR3)
+      if (analysis.animation) result.accepted++
+      const { contradictions, completedWaitForAll } = contradictionsIn(script, analysis, plays, random)
+      if (completedWaitForAll) result.completedWaitForAll++
+      if (contradictions.length > 0) result.failures.push({ seed, script, contradictions })
+    } catch (thrown) {
+      // A Script the Analyser cannot take is a failure like any other: it needs its seed and the Script too.
+      result.failures.push({ seed, script, contradictions: [String(thrown)] })
+    }
   }
   return result
 }
@@ -77,17 +82,18 @@ export function contradictionsIn(
   analysis: Analysis,
   plays: number,
   random: Random,
-): { contradictions: string[]; joined: boolean } {
+): { contradictions: string[]; completedWaitForAll: boolean } {
   const { animation, problems, loopLength, boardBudget } = analysis
   if (!animation) {
     const unexpected = problems.filter((p) => p.severity === 'error' && !expectedRefusals.includes(p.kind))
-    return { contradictions: unexpected.map((p) => `The generator made a Script refused for ${p.kind}`), joined: false }
+    return { contradictions: unexpected.map((p) => `The generator made a Script refused for ${p.kind}`), completedWaitForAll: false }
   }
   if (!loopLength || !boardBudget) {
-    return { contradictions: ['The Analyser gives an Animation with no Loop Length or board budget'], joined: false }
+    return { contradictions: ['The Analyser gives an Animation with no Loop Length or board budget'], completedWaitForAll: false }
   }
 
-  const ids = scriptIds(script, animation)
+  const { ids, lost } = matchToScript(script, animation)
+  if (lost.length > 0) return { contradictions: lost, completedWaitForAll: false }
   const wiresInto = referencesIn(animation)
   const warned = new Set(
     problems.filter((p) => p.kind === 'collision').map((p) => pairOf(p.nodeId!, p.relatedNodeIds?.[0] ?? p.nodeId!)),
@@ -101,7 +107,7 @@ export function contradictionsIn(
   )
 
   const found = new Set<string>()
-  let joined = false
+  let completedWaitForAll = false
   const compare = (played: Played) => {
     if (!played.ended) found.add('The loop never ended')
     for (const [index, count] of played.counts) {
@@ -109,12 +115,13 @@ export function contradictionsIn(
     }
     for (const index of played.passesLeftWaiting) found.add(`A pass of a Repeat ended with Paths waiting at ${ids[index]}`)
     for (const { node, arrivedBy } of played.completions) {
-      if (arrivedBy.length > 1) joined = true
+      if (arrivedBy.length > 1) completedWaitForAll = true
       if (arrivedBy.join() !== wiresInto[node]!.join()) {
         found.add(`${ids[node]} completed without exactly one Path from each wire into it`)
       }
     }
-    if (played.mostPaths > boardBudget.paths.most) {
+    // Said as what must hold, so that a figure that is not a number fails too.
+    if (!(played.mostPaths <= boardBudget.paths.most)) {
       found.add(`${played.mostPaths} Paths ran at once, and the Analyser counts ${boardBudget.paths.most} at most`)
     }
     for (const [key, pair] of unwarned) {
@@ -123,12 +130,13 @@ export function contradictionsIn(
       }
     }
     const seconds = played.milliseconds / 1000
-    if (played.ended && (seconds < loopLength.shortest - TOLERANCE || seconds > loopLength.longest + TOLERANCE)) {
+    const within = seconds >= loopLength.shortest - TOLERANCE && seconds <= loopLength.longest + TOLERANCE
+    if (played.ended && !within) {
       found.add(`The loop took ${seconds} seconds, and the Loop Length is ${loopLength.shortest} to ${loopLength.longest}`)
     }
   }
   for (let i = 0; i < plays; i++) compare(play(animation, random))
-  return { contradictions: [...found], joined }
+  return { contradictions: [...found], completedWaitForAll }
 }
 
 /** Two Nodes of a Script, whichever is given first. */
@@ -144,7 +152,11 @@ function listsOf(node: AnimationNode): { at: string; indexes: number[] }[] {
         { at: 'body', indexes: node.body },
         { at: 'done', indexes: node.done },
       ]
-    default:
+    case 'start':
+    case 'wait':
+    case 'waitForAll':
+    case 'setMotor':
+    case 'setBrightness':
       return [{ at: 'next', indexes: node.next }]
   }
 }
@@ -161,25 +173,33 @@ function referencesIn(animation: Animation): Reference[][] {
 /**
  * The Script id of every Node of the Animation, which has only indexes. Found
  * by following both from Start together: a list holds the Nodes wired to its
- * output in the order the wires were drawn.
+ * output in the order the wires were drawn. Where it does not, `lost` says so:
+ * a wire missing from the Animation is one no play of it could miss.
  */
-function scriptIds(script: Script, animation: Animation): string[] {
+function matchToScript(script: Script, animation: Animation): { ids: string[]; lost: string[] } {
   const ids: string[] = []
+  const lost: string[] = []
   ids[animation.start] = script.nodes.find((node) => node.type === 'start')!.id
   const pending = [animation.start]
   for (const index of pending) {
     const node = script.nodes.find((candidate) => candidate.id === ids[index])!
-    listsOf(animation.nodes[index]!).forEach(({ indexes }, i) => {
-      const output = outputsOf(node)[i]!.name
-      const wires = script.wires.filter((wire) => wire.from.nodeId === node.id && wire.from.output === output)
-      indexes.forEach((to, j) => {
+    const lists = listsOf(animation.nodes[index]!)
+    outputsOf(node).forEach(({ name }, i) => {
+      const wired = script.wires
+        .filter((wire) => wire.from.nodeId === node.id && wire.from.output === name)
+        .map((wire) => wire.to.nodeId)
+      const indexes = lists[i]?.indexes ?? []
+      indexes.slice(0, wired.length).forEach((to, j) => {
         if (ids[to] !== undefined) return
-        ids[to] = wires[j]!.to.nodeId
+        ids[to] = wired[j]!
         pending.push(to)
       })
+      if (indexes.map((to) => ids[to]).join() !== wired.join()) {
+        lost.push(`The Animation does not hold the wires that leave ${node.id} by ${name}`)
+      }
     })
   }
-  return ids
+  return { ids, lost }
 }
 
 /** Whether two Nodes are Sets of the same property and share a Cocoon, by the layout in the file. */

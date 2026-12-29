@@ -115,6 +115,21 @@ describe('comparing what the Analyser says with what the simulator sees', () => 
     expect(foundIn(across, accepting(across))).toContain('A pass of a Repeat ended with Paths waiting at all')
   })
 
+  it('finds a wire of the Script that the Animation lost', () => {
+    const found = foundIn(forked, ({ animation }) => ({
+      animation: { ...animation!, nodes: animation!.nodes.map((n) => (n.type === 'start' ? { ...n, next: n.next.slice(0, 3) } : n)) },
+    }))
+    expect(found).toContain('The Animation does not hold the wires that leave start by next')
+  })
+
+  it('finds a figure that is not a number', () => {
+    const found = foundIn(forked, ({ boardBudget }) => ({
+      boardBudget: { ...boardBudget!, paths: { most: NaN, limit: 16 } },
+      loopLength: { shortest: NaN, longest: NaN, typical: NaN },
+    }))
+    expect(found).toHaveLength(2)
+  })
+
   it('finds a Script refused for a reason the generator should never give', () => {
     const empty = script({ nodes: [start, node('blank', 'wait', { duration: null })], wires: [wire('start', 'blank')] })
     expect(foundIn(empty)).toEqual(['The generator made a Script refused for emptyField'])
@@ -124,7 +139,7 @@ describe('comparing what the Analyser says with what the simulator sees', () => 
 describe('what a failure prints', () => {
   it('is the seed, the contradictions and the Script as code for an Analyser test', () => {
     const small = script({ nodes: [start, wait('a', 1)], wires: [wire('start', 'a')] })
-    const text = failureText({ generated: 10, accepted: 4, joined: 2, failures: [{ seed: 42, script: small, contradictions: ['It hung'] }] })
+    const text = failureText({ generated: 10, accepted: 4, completedWaitForAll: 2, failures: [{ seed: 42, script: small, contradictions: ['It hung'] }] })
 
     expect(text).toContain('seed 42')
     expect(text).toContain('It hung')
@@ -134,6 +149,15 @@ describe('what a failure prints', () => {
 })
 
 describe('a run of the fuzz', () => {
+  it('reports the seed and the Script when the Analyser throws', () => {
+    const throwing: typeof analyse = () => {
+      throw new Error('no such Node')
+    }
+    const { failures } = fuzz({ seed: 5, scripts: 2, plays: 1 }, throwing)
+    expect(failures.map((failure) => failure.seed)).toEqual([5, 6])
+    expect(failures[0]!.contradictions).toEqual(['Error: no such Node'])
+  })
+
   it('gives each Script its own seed, so that one can be run again on its own', () => {
     const lying: typeof analyse = (s, board) => ({ ...analyse(s, board), loopLength: null })
     const all = fuzz({ seed: 1, scripts: 20, plays: 2 }, lying)

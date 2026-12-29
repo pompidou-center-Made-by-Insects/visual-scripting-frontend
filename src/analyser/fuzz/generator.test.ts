@@ -11,7 +11,7 @@ const share = (has: (script: Script) => boolean) => scripts.filter(has).length /
 const controlWires = (s: Script) => s.wires.filter((w) => w.from.output !== VALUE)
 const idsOf = (s: Script, type: NodeType) => s.nodes.filter((n) => n.type === type).map((n) => n.id)
 /** The Wait for Alls that several wires lead to. */
-const joins = (s: Script) =>
+const waitForAlls = (s: Script) =>
   idsOf(s, 'waitForAll').filter((id) => controlWires(s).filter((w) => w.to.nodeId === id).length > 1)
 /** Every Node that wires lead to from the given ones, themselves included. */
 const onwardsFrom = (s: Script, ids: string[]) => {
@@ -43,22 +43,22 @@ describe('the random Scripts', () => {
     const forks = (s: Script) =>
       controlWires(s).some((a) => controlWires(s).some((b) => a !== b && a.from.nodeId === b.from.nodeId && a.from.output === b.from.output))
     expect(share(forks)).toBeGreaterThan(0.5)
-    expect(share((s) => joins(s).length > 0)).toBeGreaterThan(0.4)
-    // A Random Choice ahead of a join.
-    expect(share((s) => joins(s).some((id) => onwardsFrom(s, idsOf(s, 'randomChoice')).has(id)))).toBeGreaterThan(0.15)
+    expect(share((s) => waitForAlls(s).length > 0)).toBeGreaterThan(0.4)
+    // A Random Choice ahead of a Wait for All.
+    expect(share((s) => waitForAlls(s).some((id) => onwardsFrom(s, idsOf(s, 'randomChoice')).has(id)))).toBeGreaterThan(0.15)
 
-    // A join inside a Repeat Body, and one that a Body and Nodes outside it both lead to.
-    const joinsOfBody = (across: boolean) => (s: Script) =>
+    // A Wait for All inside a Repeat Body, and one that a Body and Nodes outside it both lead to.
+    const sharedWithBody = (across: boolean) => (s: Script) =>
       idsOf(s, 'repeat').some((repeat) => {
         const body = bodyOf(s, repeat)
-        return joins(s).some(
+        return waitForAlls(s).some(
           (id) =>
             body.has(id) &&
             controlWires(s).some((w) => w.to.nodeId === id && !body.has(w.from.nodeId) && w.from.nodeId !== repeat) === across,
         )
       })
-    expect(share(joinsOfBody(false))).toBeGreaterThan(0.05)
-    expect(share(joinsOfBody(true))).toBeGreaterThan(0.05)
+    expect(share(sharedWithBody(false))).toBeGreaterThan(0.05)
+    expect(share(sharedWithBody(true))).toBeGreaterThan(0.05)
   })
 
   it('have Sets both instant and with a duration', () => {

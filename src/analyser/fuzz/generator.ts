@@ -49,6 +49,10 @@ interface Exit {
   output: string
 }
 
+/** The fields a Random Number may feed, by what its range has to fit. */
+const randomFields = ['duration', 'value', 'count'] as const
+type RandomField = (typeof randomFields)[number]
+
 /** A part of a Script: the Nodes to begin it with, and where Paths come out of it. */
 interface Section {
   entries: string[]
@@ -120,10 +124,10 @@ class Draft {
 
   /** Parallel Paths, each brought by a wire of its own to a Wait for All. */
   private joined(): Section {
-    const join = this.add('waitForAll', {})
+    const waitForAll = this.add('waitForAll', {})
     const paths = Array.from({ length: this.random.whole(1, 3) }, () => this.sequence())
-    for (const path of paths) this.lead(this.asOne(path.exits), this.lone(join))
-    return { entries: paths.flatMap((path) => path.entries), exits: [{ nodeId: join, output: NEXT }] }
+    for (const path of paths) this.lead(this.asOne(path.exits), this.lone(waitForAll))
+    return { entries: paths.flatMap((path) => path.entries), exits: [{ nodeId: waitForAll, output: NEXT }] }
   }
 
   /** Brings several exits to one Node, as is needed when only one of them is ever taken. */
@@ -153,6 +157,12 @@ class Draft {
     const body = this.fork(this.random.whole(1, 2))
     this.lead([{ nodeId: repeat, output: BODY }], body)
     const done = { nodeId: repeat, output: DONE }
+    // Now and then a second Repeat runs the same Body, beside the first.
+    if (this.random.chance(0.15)) {
+      const beside = this.add('repeat', { count: this.random.whole(1, 3) })
+      this.lead([{ nodeId: beside, output: BODY }], body)
+      return { entries: [repeat, beside], exits: [done, { nodeId: beside, output: DONE }] }
+    }
     // Once in a while a Path leads on out of the Body, which runs what follows once a pass.
     return { entries: [repeat], exits: this.random.chance(0.1) ? [done, ...body.exits] : [done] }
   }
@@ -184,8 +194,8 @@ class Draft {
   }
 
   private wireAnywhere() {
-    const joins = this.script.nodes.filter((n) => n.type === 'waitForAll')
-    const to = joins.length > 0 && this.random.chance(0.5) ? this.random.pick(joins) : this.random.pick(this.script.nodes)
+    const waitForAlls = this.script.nodes.filter((n) => n.type === 'waitForAll')
+    const to = waitForAlls.length > 0 && this.random.chance(0.5) ? this.random.pick(waitForAlls) : this.random.pick(this.script.nodes)
     this.wire(this.random.pick(this.exits()), to.id)
   }
 
@@ -197,21 +207,21 @@ class Draft {
 
   /** Wires Random Numbers into some of the fields, now and then the same one into several. */
   feedRandomNumbers() {
-    const made: { id: string; feeds: string }[] = []
+    const made: { id: string; feeds: RandomField }[] = []
     for (const { id, type } of this.script.nodes) {
-      for (const field of definitionOf(type).fields) {
-        if (field.name !== 'duration' && field.name !== 'value' && field.name !== 'count') continue
+      const names: string[] = definitionOf(type).fields.map((field) => field.name)
+      for (const name of randomFields.filter((field) => names.includes(field))) {
         if (!this.random.chance(0.15)) continue
-        const shared = made.filter((number) => number.feeds === field.name)
+        const shared = made.filter((number) => number.feeds === name)
         const from =
-          shared.length > 0 && this.random.chance(0.3) ? this.random.pick(shared).id : this.add('randomNumber', this.range(field.name))
-        made.push({ id: from, feeds: field.name })
-        this.script = connect(this.script, { from: { nodeId: from, output: VALUE }, to: { nodeId: id, input: field.name } })
+          shared.length > 0 && this.random.chance(0.3) ? this.random.pick(shared).id : this.add('randomNumber', this.range(name))
+        made.push({ id: from, feeds: name })
+        this.script = connect(this.script, { from: { nodeId: from, output: VALUE }, to: { nodeId: id, input: name } })
       }
     }
   }
 
-  private range(feeds: 'duration' | 'value' | 'count'): NumberRange {
+  private range(feeds: RandomField): NumberRange {
     if (feeds === 'count') return this.between(1, 3)
     if (feeds === 'value') return this.between(0, 255)
     // A random duration moves in half seconds, so both its ends are on one.

@@ -19,9 +19,9 @@ const run = hunting
 it('plays random Scripts and sees nothing the Analyser said could not happen', { timeout: 3_600_000 }, () => {
   const result = fuzz(run)
   if (hunting) {
-    const { generated, accepted, joined } = result
+    const { generated, accepted, completedWaitForAll } = result
     console.log(
-      `Seeds ${run.seed} to ${run.seed + run.scripts - 1}: ${generated} Scripts generated, ${accepted} accepted, ${joined} of them completing a Wait for All with several wires.`,
+      `Seeds ${run.seed} to ${run.seed + run.scripts - 1}: ${generated} Scripts generated, ${accepted} accepted, ${completedWaitForAll} of them completing a Wait for All with several wires.`,
     )
   }
   if (result.failures.length > 0) expect.fail(failureText(result))
@@ -29,6 +29,6 @@ it('plays random Scripts and sees nothing the Analyser said could not happen', {
   // A fuzz that hardly plays anything proves nothing.
   if (!hunting) {
     expect(result.accepted).toBeGreaterThan(run.scripts / 2)
-    expect(result.joined).toBeGreaterThan(run.scripts / 10)
+    expect(result.completedWaitForAll).toBeGreaterThan(run.scripts / 10)
   }
 })

@@ -44,6 +44,7 @@ A test states a Script as plain data and asserts on what `analyse` returns. It n
 4. Add its Loop Length rule to `src/analyser/loopLength.ts`, test-first: how long it is from the moment a Path begins the Node until every Path that continues from it has ended.
 5. Say which property of a Cocoon it acts on, if any, in `propertyOf` in `src/analyser/collisions.ts`, so the collision warning knows it.
 6. Describe its Animation form in [`docs/animation-format.md`](docs/animation-format.md).
+7. Give the fuzz its run-time behaviour in `src/analyser/fuzz/simulator.ts` and a place in the Scripts of `generator.ts` there.
 
 The compiler points at steps 2, 3, 4 and 5 once step 1 is done. A new kind of field (beyond those in `FieldDefinition`) also needs a case in `src/editor/canvas/fields.tsx`.
 
@@ -92,7 +93,7 @@ The Uno R3's three limits are conservative choices explained in the profile, not
 
 `src/analyser/fuzz/` checks the Analyser's promises against a simulator of the Mobile. `generator.ts` makes random Scripts from a seed, `simulator.ts` plays the Animation of each accepted one many times, following [`docs/animation-format.md`](docs/animation-format.md), and `comparison.ts` fails if anything it sees contradicts the Analyser: a Path left waiting, more Paths at once than counted, a collision without a warning, a loop outside the Loop Length. It is all test code: nothing in the editor may import it (ADR 3), and the simulator imports no rule of the Analyser, so that the two cannot share a mistake.
 
-`npm test` plays the same Scripts every time. `npm run fuzz` plays many more from a new seed; the environment variables `FUZZ_SEED`, `FUZZ_SCRIPTS` and `FUZZ_PLAYS` choose others. A failure prints its seed and the smallest failing Script as code: paste it into an ordinary Analyser test, and fix the Analyser with it. A new Node type needs its run-time behaviour in the simulator and a place in the generator.
+`npm test` plays the same Scripts every time. `npm run fuzz` plays many more from a new seed; the environment variables `FUZZ_SEED`, `FUZZ_SCRIPTS` and `FUZZ_PLAYS` choose others. A failure prints its seed and the smallest failing Script as code: paste it into an ordinary Analyser test, and fix the Analyser with it.
 
 ## Script files and autosave
 

@@ -138,7 +138,11 @@ export function play(animation: Animation, random: Random): Played {
         beginAll(node.options[taken]!.next, `${index}.options[${taken}].next`, pass)
         break
       }
-      default:
+      case 'start':
+      case 'wait':
+      case 'waitForAll':
+      case 'setMotor':
+      case 'setBrightness':
         beginAll(node.next, `${index}.next`, pass)
     }
     endPath(pass)
