@@ -144,6 +144,9 @@ export function play(animation: Animation, random: Random): Played {
       case 'setMotor':
       case 'setBrightness':
         beginAll(node.next, `${index}.next`, pass)
+        break
+      default:
+        unplayed(node)
     }
     endPath(pass)
   }
@@ -168,6 +171,11 @@ export function play(animation: Animation, random: Random): Played {
     finish(next)
   }
   return observed(true)
+}
+
+/** The compiler points here when a type of Node is not played: left out, its Path would end there unnoticed. */
+function unplayed(node: never): never {
+  throw new Error(`The simulator does not play ${JSON.stringify(node)}`)
 }
 
 /**

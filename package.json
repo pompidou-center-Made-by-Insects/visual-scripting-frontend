@@ -14,7 +14,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "fuzz": "vitest run src/analyser/fuzz/fuzz.test.ts --mode hunt --silent=false",
-    "rules": "eslint src/script && node checks/files.js",
+    "rules": "eslint src && node checks/files.js",
     "smoke": "npm run build && playwright test",
     "smoke:install": "playwright install --only-shell chromium"
   },

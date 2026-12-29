@@ -20,6 +20,15 @@ const usesTestRunner = (file) =>
   !/^(smoke\/|playwright\.config\.ts$)/.test(file) &&
   /(from|import|require\()\s*['"](vitest|@playwright\/test|node:test)['"]/.test(readFileSync(file, 'utf8'))
 
+/** The smoke run's `test`, which its flows import, only runs in a flow. */
+const usesSmokeTest = (file) =>
+  /\.[cm]?[jt]sx?$/.test(file) &&
+  !file.startsWith('smoke/') &&
+  /(from|import|require\()\s*['"][^'"]*smoke\/editor(\.[jt]s)?['"]/.test(readFileSync(file, 'utf8'))
+
+/** Playwright only runs `*.smoke.ts`, so a flow under any other name would be skipped without a word. */
+const isStrayInSmoke = (file) => file.startsWith('smoke/') && file !== 'smoke/editor.ts'
+
 /** What `npm test` and `npm run smoke` pick up, within the places tests are allowed. */
 const isAllowedTestFile = (file) =>
   /^src\/(script|analyser)\/.*\.test\.ts$/.test(file) || /^smoke\/.*\.smoke\.ts$/.test(file)
@@ -34,7 +43,9 @@ const mayUseAvoidedWord = (file) =>
 const failures = []
 
 for (const file of files.filter((file) => !isAllowedTestFile(file))) {
-  if (isNamedAsTestFile(file) || usesTestRunner(file)) {
+  if (isStrayInSmoke(file)) {
+    failures.push(`${file}: the smoke run only runs smoke/*.smoke.ts, so this would never run (docs/testing.md)`)
+  } else if (isNamedAsTestFile(file) || usesTestRunner(file) || usesSmokeTest(file)) {
     failures.push(`${file}: a test file outside the places the testing rule allows (docs/testing.md)`)
   }
 }

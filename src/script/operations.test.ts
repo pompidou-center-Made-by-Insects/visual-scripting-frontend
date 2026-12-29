@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { dataWire, node, script, wire } from '../analyser/testing'
-import { addNode, canConnect, connect, disconnect, moveNode, newChoiceOption, newScript, removeNode, setField } from './operations'
+import { addNode, canConnect, connect, disconnect, moveNode, moveWire, newChoiceOption, newScript, removeNode, setField } from './operations'
 import type { NodeFields, Script, Wire } from './types'
 
 const instantSet: NodeFields['setBrightness'] = {
@@ -181,6 +181,64 @@ describe('removing a wire', () => {
 
   it('changes nothing when the wire is not there', () => {
     expect(disconnect(s, wire('a', 'b'))).toBe(s)
+  })
+})
+
+describe('moving a wire', () => {
+  const nodes = [
+    node('a', 'wait', { duration: 1 }),
+    node('b', 'wait', { duration: 1 }),
+    node('c', 'wait', { duration: 1 }),
+    node('d', 'wait', { duration: 1 }),
+  ]
+
+  it('takes it off its input and into another, and leaves the others alone', () => {
+    const s = script({ nodes, wires: [wire('a', 'c'), wire('b', 'c')] })
+
+    expect(moveWire(s, wire('a', 'c'), wire('a', 'd').to).wires).toEqual([wire('b', 'c'), wire('a', 'd')])
+    expect(s.wires).toEqual([wire('a', 'c'), wire('b', 'c')])
+  })
+
+  it('keeps the output it leaves by', () => {
+    const again = node('again', 'repeat', { count: 2 })
+    const s = script({ nodes: [...nodes, again], wires: [wire('again', 'a', 'body'), wire('again', 'b', 'done')] })
+
+    expect(moveWire(s, wire('again', 'a', 'body'), wire('again', 'c').to).wires).toEqual([
+      wire('again', 'b', 'done'),
+      wire('again', 'c', 'body'),
+    ])
+  })
+
+  it('leaves the wire where it was when the other input refuses it', () => {
+    const s = script({ nodes, wires: [wire('a', 'b'), wire('b', 'c'), wire('b', 'd')] })
+
+    // Back to a Node that leads here, to its own Node, and beside a wire already there.
+    expect(moveWire(s, wire('b', 'c'), wire('b', 'a').to)).toBe(s)
+    expect(moveWire(s, wire('b', 'c'), wire('b', 'b').to)).toBe(s)
+    expect(moveWire(s, wire('b', 'c'), wire('b', 'd').to)).toBe(s)
+  })
+
+  it('changes nothing when moved to where it is', () => {
+    const s = script({ nodes, wires: [wire('a', 'b')] })
+
+    expect(moveWire(s, wire('a', 'b'), wire('a', 'b').to)).toBe(s)
+  })
+
+  it('changes nothing when the wire is not there', () => {
+    const s = script({ nodes, wires: [wire('a', 'b')] })
+
+    expect(moveWire(s, wire('a', 'c'), wire('a', 'd').to)).toBe(s)
+  })
+
+  it('takes the place of the Value Node already wired into the field a data wire is moved to', () => {
+    const s = script({
+      nodes: [...nodes, node('one', 'randomNumber', { min: 1, max: 2 }), node('two', 'randomNumber', { min: 3, max: 4 })],
+      wires: [dataWire('one', 'a', 'duration'), dataWire('two', 'b', 'duration')],
+    })
+
+    expect(moveWire(s, dataWire('one', 'a', 'duration'), dataWire('one', 'b', 'duration').to).wires).toEqual([
+      dataWire('one', 'b', 'duration'),
+    ])
   })
 })
 

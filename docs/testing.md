@@ -13,6 +13,8 @@ Pure modules have tests; the editor has a smoke run. The pure modules are plain 
 
 **A rule of the language belongs in a test of a pure module**: what a Node exports, what is a problem, how the Loop Length adds up. `README.md` shows the pattern. Do this for every case of a rule. Never check a rule's cases through the browser.
 
+After changing a rule about Paths, Wait for All, collisions, the Loop Length or the board budget, also run `npm run fuzz`, about a minute: `npm test` only has a short, fixed run of it. `README.md` describes [the fuzz](../README.md#the-fuzz).
+
 **What only a browser can show belongs in the smoke run**: that a wire can be dragged between two sockets, that typing in a field changes the Script, that a problem appears in the problems list, that Export downloads a file. One case of each is enough.
 
 ## What gates a change
@@ -35,11 +37,12 @@ npm run rules
 
 It fails, naming the file, when a change breaks one of these:
 
-- **The Script model stays pure.** Nothing in `src/script/` imports Rete, React or the editor, or uses a browser global, even one Node.js has too (`fetch`, timers, `console`). ESLint checks it, with `eslint.config.js`; a comment cannot switch it off. It does not see browser types (`HTMLElement`) or what an imported module imports in turn: leave those out too.
-- **Tests live where they belong**, in the places the table at the top gives. A file named as a test, or importing a test runner, anywhere else is one the commands above would not run, or a test of something the smoke run should cover.
+- **The Script model stays pure.** Nothing in `src/script/` imports Rete, React or the editor, or uses JSX, `require`, `globalThis` or a browser global, even one Node.js has too (`fetch`, timers, `console`). It does not see browser types (`HTMLElement`) or what an imported module imports in turn: leave those out too.
+- **The fuzz's simulator stays apart.** Nothing outside `src/analyser/fuzz/` imports the fuzz, and the simulator imports only the shape of an Animation and its random source.
+- **Tests live where they belong**, in the places the table at the top gives. A file named as a test, or importing a test runner, anywhere else is one the commands above would not run, or a test of something the smoke run should cover. `smoke/` holds only `editor.ts` and flows named `*.smoke.ts`: Playwright would skip any other without saying so.
 - **The Mobile is not called by the last word `GLOSSARY.md` says to avoid for it**, in any file of the repo, on its own or within an identifier. The ADRs, the glossary's own entry, `package-lock.json` and the check itself are exempt.
 
-The last two are in `checks/files.js`. It has no tests, so after changing it, break each rule on purpose and see it fail.
+ESLint checks the first two, with `eslint.config.js`; a comment cannot switch them off. The last two are in `checks/files.js`. Neither file has tests, so after changing one, break each rule on purpose and see it fail.
 
 ## The smoke run
 

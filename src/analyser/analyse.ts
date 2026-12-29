@@ -21,8 +21,7 @@ export interface Analysis {
 
 /**
  * The Analyser: one pure function from a Script and a board profile to its
- * results. Every rule of the language lives behind this function, and it is
- * the only thing the tests call.
+ * results. Every rule of the language lives behind this function.
  */
 export function analyse(script: Script, board: BoardProfile): Analysis {
   const start = singleStart(script)
