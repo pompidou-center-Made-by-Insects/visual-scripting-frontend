@@ -25,7 +25,7 @@ export interface LoopLengthContext {
   after(output: string): LoopLength
   /**
    * The named duration field of this Node as the Animation holds it: the typed seconds, or the range
-   * of the Random Number wired into it, rounded to three decimals.
+   * of the Random Number wired into it. A typed one is rounded to three decimals.
    */
   duration(field: string): LoopLength
   /**

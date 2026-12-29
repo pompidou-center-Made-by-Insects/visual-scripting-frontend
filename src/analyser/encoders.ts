@@ -93,15 +93,8 @@ function set(type: SetNode['type']) {
  * A duration as the Animation holds it: seconds, as the artist types them,
  * rounded to three decimals so that a thousandfold of it is a whole number,
  * which is what the firmware counts in. A Random Number wired in gives its
- * range in seconds, each end rounded the same way.
+ * range in seconds as it is: its ends are always on a half second (`limits.ts`).
  */
 export function exportedSeconds(duration: number | NumberRange | null): AnimationNumber | null {
-  if (duration === null) return null
-  return typeof duration === 'number'
-    ? threeDecimals(duration)
-    : { min: threeDecimals(duration.min), max: threeDecimals(duration.max) }
-}
-
-function threeDecimals(number: number): number {
-  return Math.round(number * 1000) / 1000
+  return typeof duration === 'number' ? Math.round(duration * 1000) / 1000 : duration
 }

@@ -86,12 +86,12 @@ describe('exporting Value Nodes', () => {
     ])
   })
 
-  it('exports a random duration of a Set as a range in seconds, each end rounded to three decimals, beside its typed value', () => {
+  it('exports a random duration of a Set as a range in seconds, beside its typed value', () => {
     const animation = animationOf(
       script({
         nodes: [
           node('start', 'start', {}),
-          node('time', 'randomNumber', { min: 0.12345, max: 3 }),
+          node('time', 'randomNumber', { min: 0.5, max: 3 }),
           node('spin', 'setMotorSpeed', {
             target: { kind: 'branch', branchId: 'b2' },
             value: 200,
@@ -107,7 +107,7 @@ describe('exporting Value Nodes', () => {
       type: 'setMotor',
       target: { branch: 1 },
       value: 200,
-      duration: { min: 0.123, max: 3 },
+      duration: { min: 0.5, max: 3 },
       easing: 'easeOut',
       next: [],
     })
@@ -281,14 +281,42 @@ describe('problems with Value Nodes', () => {
           kind: 'rangeDoesNotFit',
           nodeId: 'hold',
           relatedNodeIds: ['pause'],
-          message: 'Random Number (-1 to 5) does not fit "Seconds" of Wait, which takes 0 seconds or more.',
+          message: 'Random Number (-1 to 5) does not fit "Seconds" of Wait, which takes seconds in steps of 0.5 (0, 0.5, 1, 1.5, …).',
         },
       ])
       expect(analysis.animation).toBeNull()
     })
 
+    it('is an error when either end of a random duration is not on a half second', () => {
+      for (const [min, max] of [
+        [1.2, 5],
+        [1, 5.25],
+      ] as const) {
+        const analysis = analyse(waitFor(min, max), unoR3)
+
+        expect(analysis.problems).toMatchObject([
+          { severity: 'error', kind: 'rangeDoesNotFit', nodeId: 'hold', relatedNodeIds: ['pause'] },
+        ])
+        expect(analysis.animation).toBeNull()
+        expect(analysis.loopLength).toBeNull()
+      }
+    })
+
+    it('leaves a typed duration free to be any number of seconds', () => {
+      const analysis = analyse(
+        script({
+          nodes: [node('start', 'start', {}), node('hold', 'wait', { duration: 1.2 })],
+          wires: [wire('start', 'hold')],
+        }),
+        unoR3,
+      )
+
+      expect(analysis.problems).toEqual([])
+      expect(analysis.animation?.nodes[1]).toMatchObject({ duration: 1.2 })
+    })
+
     it('is no problem for a duration that is not whole seconds or is far above 255', () => {
-      expect(problemsOf(waitFor(0, 0.25))).toEqual([])
+      expect(problemsOf(waitFor(0, 0.5))).toEqual([])
       expect(problemsOf(waitFor(300.5, 1000))).toEqual([])
     })
 

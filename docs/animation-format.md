@@ -136,7 +136,7 @@ Wait: holds its Path for a duration, changing nothing.
 
 | Field      | Type             | Meaning |
 | ---------- | ---------------- | ------- |
-| `duration` | number ≥ 0 with at most three decimals, or a [range](#random-values) of them | How long to wait, in seconds. |
+| `duration` | number ≥ 0 with at most three decimals, or a [range](#random-durations) in steps of 0.5 | How long to wait, in seconds. |
 | `next`     | array of integer | See [`next`](#next). |
 
 #### `randomChoice`
@@ -277,7 +277,7 @@ The two properties are independent: a Node changes only the one its `type` names
 | `target`    | object           | What to act on. See [Targets](#targets). |
 | `value`     | see the table above | The value the property has when the Set ends. |
 | `perCocoon` | boolean          | Present exactly when `value` is random. See [`perCocoon`](#percocoon). |
-| `duration`  | number ≥ 0 with at most three decimals, or a [range](#random-values) of them | How long the change takes, in seconds. 0 is instant. |
+| `duration`  | number ≥ 0 with at most three decimals, or a [range](#random-durations) in steps of 0.5 | How long the change takes, in seconds. 0 is instant. |
 | `easing`    | string           | How the change is paced. See [Easing](#easing). Ignored when `duration` is 0. |
 | `next`      | array of integer | See [`next`](#next). |
 
@@ -316,12 +316,12 @@ A random number is an object with exactly two keys:
 
 | Field | Type    | Meaning |
 | ----- | ------- | ------- |
-| `min` | integer | The least the value can be. |
-| `max` | integer | The most the value can be. `max` ≥ `min`. |
+| `min` | number | The least the value can be. |
+| `max` | number | The most the value can be. `max` ≥ `min`. |
 
-- The Mobile draws a whole number from `min` to `max`, **both included**. How the draw is distributed is the firmware's to choose; the artist expects every value to be about as likely as any other.
+- The Mobile draws a value from `min` to `max`, **both included**. For a level or a count, both ends and the value drawn are whole numbers. For a duration, both ends and the value drawn are multiples of 0.5 seconds; see [Random durations](#random-durations). How the draw is distributed is the firmware's to choose; the artist expects every value to be about as likely as any other.
 - A range is told apart from a plain number by being an object rather than a number.
-- `min` and `max` are always within what the field accepts: 0–255 for the `value` of a Motor Speed or Brightness Node, 1–255 for the `count` of a Repeat. The editor refuses to export a range that is not.
+- `min` and `max` are always within what the field accepts: 0–255 for the `value` of a Motor Speed or Brightness Node, 1–255 for the `count` of a Repeat, a multiple of 0.5 from 0 up for a `duration`. The editor refuses to export a range that is not.
 - `min` and `max` may be equal. The range is then still an object, and always draws that one number.
 
 ### Random durations
@@ -332,7 +332,7 @@ A random number is an object with exactly two keys:
 { "type": "wait", "duration": { "min": 2, "max": 6.5 }, "next": [] }
 ```
 
-`min` and `max` are **seconds with at most three decimals**, like every duration: the artist gives the range in seconds and the editor rounds each end on its own. Both are ≥ 0. The duration is drawn once each time the Node runs, and holds for that run.
+`min` and `max` are **seconds in steps of 0.5**, and ≥ 0. The editor refuses to export a random duration with an end that is not on a step. A single, fixed duration has no such limit. The Mobile draws in the same steps: multiply both ends by 2, draw a whole number between them, both included, and halve it. The range above gives 2, 2.5, 3 and so on up to 6.5 seconds, and nothing in between. The duration is drawn once each time the Node runs, and holds for that run.
 
 ### Random counts
 
