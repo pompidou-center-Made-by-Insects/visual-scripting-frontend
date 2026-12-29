@@ -1,5 +1,5 @@
 import { BODY, DONE, NEXT } from '../script/catalog'
-import type { NodeOf, NodeType, NumberRange, RampFields, SetFields, Target } from '../script/types'
+import type { NodeOf, NodeType, NumberRange, SetFields, Target } from '../script/types'
 import type { AnimationNode, AnimationNumber, AnimationOption, AnimationTarget } from './animation'
 import { isEasing, weights } from './limits'
 
@@ -35,7 +35,7 @@ export const encoders: { [T in NodeType]: Encoder<T> } = {
   start: (_node, ctx) => ({ type: 'start', next: ctx.next(NEXT) }),
 
   wait: (_node, ctx) => {
-    const duration = milliseconds(ctx.number('duration'))
+    const duration = exportedSeconds(ctx.number('duration'))
     if (duration === null) return null
     return { type: 'wait', duration, next: ctx.next(NEXT) }
   },
@@ -58,67 +58,50 @@ export const encoders: { [T in NodeType]: Encoder<T> } = {
 
   waitForAll: (_node, ctx) => ({ type: 'waitForAll', arrivals: ctx.arrivals(), next: ctx.next(NEXT) }),
 
-  setMotorSpeed: set('setMotor', level),
-  rampMotorSpeed: ramp('rampMotor', level),
-  setBrightness: set('setBrightness', level),
-  rampBrightness: ramp('rampBrightness', level),
+  setMotorSpeed: set('setMotor'),
+  setBrightness: set('setBrightness'),
 
   randomNumber: inlined,
 }
 
 type SetNode = Extract<AnimationNode, { target: AnimationTarget; value: unknown }>
-type RampNode = Extract<SetNode, { duration: unknown }>
-type InstantNode = Exclude<SetNode, RampNode>
 
-/** Reads the `value` field of a Set or Ramp in its Animation form, or `null` while it holds no valid value. */
-type EncodeValue<E> = (ctx: EncodeContext) => E | null
-
-/** The encoder of a Set. */
-function set<N extends InstantNode>(type: N['type'], value: EncodeValue<N['value']>) {
-  return (node: { fields: SetFields<unknown> }, ctx: EncodeContext): AnimationNode | null => {
-    const common = targetAndValue(node.fields, ctx, value)
-    if (!common) return null
-    return { type, ...common, next: ctx.next(NEXT) } as N
+/**
+ * The encoder of a Set: the property it changes is in its type, the rest of
+ * its form is the same for every Set. `duration` and `easing` are always
+ * present, so that a duration of 0 is an ordinary Set that happens to be
+ * instant; `perCocoon` only says how a random value is drawn, so it is
+ * exported only beside one.
+ */
+function set(type: SetNode['type']) {
+  return (node: { fields: SetFields<number> }, ctx: EncodeContext): AnimationNode | null => {
+    const { target, perCocoon, easing } = node.fields
+    if (target === null) return null
+    const animationTarget = ctx.target(target)
+    // Motor Speed and Brightness: a whole number from 0 to 255, or a range of them.
+    const value = ctx.number('value')
+    const duration = exportedSeconds(ctx.number('duration'))
+    if (!animationTarget || value === null || duration === null || !isEasing(easing)) return null
+    const common = ctx.wired('value')
+      ? { target: animationTarget, value, perCocoon: perCocoon === true }
+      : { target: animationTarget, value }
+    return { type, ...common, duration, easing, next: ctx.next(NEXT) }
   }
-}
-
-/** The encoder of a Ramp: a Set's fields, plus how long it takes and how it eases. */
-function ramp<N extends RampNode>(type: N['type'], value: EncodeValue<N['value']>) {
-  return (node: { fields: RampFields<unknown> }, ctx: EncodeContext): AnimationNode | null => {
-    const common = targetAndValue(node.fields, ctx, value)
-    const duration = milliseconds(ctx.number('duration'))
-    const { easing } = node.fields
-    if (!common || duration === null || !isEasing(easing)) return null
-    return { type, ...common, duration, easing, next: ctx.next(NEXT) } as N
-  }
-}
-
-/** `perCocoon` only says how a random value is drawn, so it is exported only beside one. */
-function targetAndValue<E>(fields: SetFields<unknown>, ctx: EncodeContext, encodeValue: EncodeValue<E>) {
-  if (fields.target === null) return null
-  const target = ctx.target(fields.target)
-  const value = encodeValue(ctx)
-  if (!target || value === null) return null
-  return ctx.wired('value') ? { target, value, perCocoon: fields.perCocoon === true } : { target, value }
-}
-
-/** Motor Speed and Brightness: a whole number from 0 to 255, or a range of them. */
-function level(ctx: EncodeContext): AnimationNumber | null {
-  return ctx.number('value')
 }
 
 /**
- * Durations are typed in seconds and exported in whole milliseconds. A Random
- * Number wired in gives its range in seconds, exported as a range of
- * milliseconds.
+ * A duration as the Animation holds it: seconds, as the artist types them,
+ * rounded to three decimals so that a thousandfold of it is a whole number,
+ * which is what the firmware counts in. A Random Number wired in gives its
+ * range in seconds, each end rounded the same way.
  */
-export function milliseconds(seconds: number | NumberRange | null): AnimationNumber | null {
-  if (seconds === null) return null
-  return typeof seconds === 'number'
-    ? toMilliseconds(seconds)
-    : { min: toMilliseconds(seconds.min), max: toMilliseconds(seconds.max) }
+export function exportedSeconds(duration: number | NumberRange | null): AnimationNumber | null {
+  if (duration === null) return null
+  return typeof duration === 'number'
+    ? threeDecimals(duration)
+    : { min: threeDecimals(duration.min), max: threeDecimals(duration.max) }
 }
 
-function toMilliseconds(seconds: number): number {
-  return Math.round(seconds * 1000)
+function threeDecimals(number: number): number {
+  return Math.round(number * 1000) / 1000
 }

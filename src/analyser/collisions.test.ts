@@ -18,9 +18,10 @@ const mobile: Target = { kind: 'mobile' }
 
 const start = node('start', 'start', {})
 const wait = (id: string, seconds = 1) => node(id, 'wait', { duration: seconds })
-const setBrightness = (id: string, target: Target) => node(id, 'setBrightness', { target, value: 200 })
-const rampBrightness = (id: string, target: Target) =>
-  node(id, 'rampBrightness', { target, value: 200, duration: 5, easing: 'linear' })
+const setBrightness = (id: string, target: Target) => node(id, 'setBrightness', { target, value: 200, duration: 0, easing: 'linear' })
+/** A Set Brightness over 5 seconds: still in progress while a parallel Path acts on the same Cocoon. */
+const gradualBrightness = (id: string, target: Target) =>
+  node(id, 'setBrightness', { target, value: 200, duration: 5, easing: 'linear' })
 
 const repeat = (id: string, count: number) => node(id, 'repeat', { count })
 const waitForAll = (id: string) => node(id, 'waitForAll', {})
@@ -32,8 +33,8 @@ describe('the collision warning', () => {
   it('warns, naming both Nodes, when parallel Paths act on the same property of the same Cocoon, and still exports', () => {
     const { problems, animation } = analysisOf(
       script({
-        nodes: [start, rampBrightness('fade', cocoon('c1')), setBrightness('flash', cocoon('c1'))],
-        wires: [wire('start', 'fade'), wire('start', 'flash')],
+        nodes: [start, gradualBrightness('dim', cocoon('c1')), setBrightness('flash', cocoon('c1'))],
+        wires: [wire('start', 'dim'), wire('start', 'flash')],
       }),
     )
 
@@ -42,8 +43,8 @@ describe('the collision warning', () => {
         severity: 'warning',
         kind: 'collision',
         message:
-          'Ramp Brightness and Set Brightness may run at the same time, on parallel Paths, and both act on the Brightness of Cocoon 1. Whichever runs later wins.',
-        nodeId: 'fade',
+          'Two Set Brightness Nodes may run at the same time, on parallel Paths, and both act on the Brightness of Cocoon 1. Whichever runs later wins.',
+        nodeId: 'dim',
         relatedNodeIds: ['flash'],
       },
     ])
@@ -54,23 +55,23 @@ describe('the collision warning', () => {
     expect(
       collisionsOf(
         script({
-          nodes: [start, wait('a'), wait('b'), rampBrightness('fade', cocoon('c1')), setBrightness('flash', cocoon('c1'))],
-          wires: [wire('start', 'a'), wire('start', 'b'), wire('a', 'fade'), wire('b', 'flash')],
+          nodes: [start, wait('a'), wait('b'), gradualBrightness('dim', cocoon('c1')), setBrightness('flash', cocoon('c1'))],
+          wires: [wire('start', 'a'), wire('start', 'b'), wire('a', 'dim'), wire('b', 'flash')],
         }),
       ),
-    ).toEqual([['fade', 'flash']])
+    ).toEqual([['dim', 'flash']])
   })
 
   it('warns about a Node that parallel Paths both lead to, since it may run twice at once', () => {
     const { problems } = analysisOf(
       script({
-        nodes: [start, wait('a'), wait('b', 2), rampBrightness('fade', cocoon('c1'))],
-        wires: [wire('start', 'a'), wire('start', 'b'), wire('a', 'fade'), wire('b', 'fade')],
+        nodes: [start, wait('a'), wait('b', 2), gradualBrightness('dim', cocoon('c1'))],
+        wires: [wire('start', 'a'), wire('start', 'b'), wire('a', 'dim'), wire('b', 'dim')],
       }),
     )
 
     expect(problems).toEqual([
-      { severity: 'warning', kind: 'collision', message: expect.stringContaining('twice'), nodeId: 'fade' },
+      { severity: 'warning', kind: 'collision', message: expect.stringContaining('twice'), nodeId: 'dim' },
     ])
   })
 
@@ -140,7 +141,7 @@ describe('the collision warning', () => {
 
     it('does not warn about a Node with no Target yet', () => {
       const unset = script({
-        nodes: [start, setBrightness('one', mobile), node('other', 'setBrightness', { target: null, value: 1 })],
+        nodes: [start, setBrightness('one', mobile), node('other', 'setBrightness', { target: null, value: 1, duration: 0, easing: 'linear' })],
         wires: [wire('start', 'one'), wire('start', 'other')],
       })
 
@@ -151,20 +152,20 @@ describe('the collision warning', () => {
   describe('the two properties of a Cocoon', () => {
     const c1 = cocoon('c1')
     const acts = {
-      setMotor: node('setMotor', 'setMotorSpeed', { target: c1, value: 9 }),
-      rampMotor: node('rampMotor', 'rampMotorSpeed', { target: c1, value: 9, duration: 1, easing: 'linear' }),
-      setBrightness: node('setBrightness', 'setBrightness', { target: c1, value: 9 }),
-      rampBrightness: node('rampBrightness', 'rampBrightness', { target: c1, value: 9, duration: 1, easing: 'linear' }),
+      setMotor: node('setMotor', 'setMotorSpeed', { target: c1, value: 9, duration: 0, easing: 'linear' }),
+      gradualMotor: node('gradualMotor', 'setMotorSpeed', { target: c1, value: 9, duration: 1, easing: 'linear' }),
+      setBrightness: node('setBrightness', 'setBrightness', { target: c1, value: 9, duration: 0, easing: 'linear' }),
+      gradualBrightness: node('gradualBrightness', 'setBrightness', { target: c1, value: 9, duration: 1, easing: 'linear' }),
     }
     const allTogether = script({
       nodes: [start, ...Object.values(acts)],
       wires: Object.keys(acts).map((id) => wire('start', id)),
     })
 
-    it('do not collide with each other: on one Cocoon, only the Set and the Ramp of the same property warn', () => {
+    it('do not collide with each other: on one Cocoon, only two Sets of the same property warn', () => {
       expect(collisionsOf(allTogether)).toEqual([
-        ['setMotor', 'rampMotor'],
-        ['setBrightness', 'rampBrightness'],
+        ['setMotor', 'gradualMotor'],
+        ['setBrightness', 'gradualBrightness'],
       ])
     })
 
@@ -183,8 +184,8 @@ describe('the collision warning', () => {
       expect(
         collisionsOf(
           script({
-            nodes: [start, rampBrightness('fade', cocoon('c1')), wait('hold'), setBrightness('flash', cocoon('c1'))],
-            wires: [wire('start', 'fade'), wire('fade', 'hold'), wire('hold', 'flash')],
+            nodes: [start, gradualBrightness('dim', cocoon('c1')), wait('hold'), setBrightness('flash', cocoon('c1'))],
+            wires: [wire('start', 'dim'), wire('dim', 'hold'), wire('hold', 'flash')],
           }),
         ),
       ).toEqual([])
@@ -194,8 +195,8 @@ describe('the collision warning', () => {
       expect(
         collisionsOf(
           script({
-            nodes: [start, setBrightness('first', mobile), rampBrightness('fade', cocoon('c1')), setBrightness('flash', cocoon('c2'))],
-            wires: [wire('start', 'first'), wire('first', 'fade'), wire('first', 'flash')],
+            nodes: [start, setBrightness('first', mobile), gradualBrightness('dim', cocoon('c1')), setBrightness('flash', cocoon('c2'))],
+            wires: [wire('start', 'first'), wire('first', 'dim'), wire('first', 'flash')],
           }),
         ),
       ).toEqual([])
@@ -205,12 +206,12 @@ describe('the collision warning', () => {
       expect(
         collisionsOf(
           script({
-            nodes: [start, rampBrightness('fade', cocoon('c1')), setBrightness('flash', cocoon('c1')), setBrightness('aside', branch('b1'))],
-            wires: [wire('start', 'fade'), wire('fade', 'flash'), wire('start', 'aside')],
+            nodes: [start, gradualBrightness('dim', cocoon('c1')), setBrightness('flash', cocoon('c1')), setBrightness('aside', branch('b1'))],
+            wires: [wire('start', 'dim'), wire('dim', 'flash'), wire('start', 'aside')],
           }),
         ),
       ).toEqual([
-        ['fade', 'aside'],
+        ['dim', 'aside'],
         ['aside', 'flash'],
       ])
     })
@@ -221,8 +222,8 @@ describe('the collision warning', () => {
       expect(
         collisionsOf(
           script({
-            nodes: [start, choice('pick', { a: 1, b: 3 }), rampBrightness('fade', cocoon('c1')), setBrightness('flash', cocoon('c1'))],
-            wires: [wire('start', 'pick'), wire('pick', 'fade', 'a'), wire('pick', 'flash', 'b')],
+            nodes: [start, choice('pick', { a: 1, b: 3 }), gradualBrightness('dim', cocoon('c1')), setBrightness('flash', cocoon('c1'))],
+            wires: [wire('start', 'pick'), wire('pick', 'dim', 'a'), wire('pick', 'flash', 'b')],
           }),
         ),
       ).toEqual([])
@@ -232,11 +233,11 @@ describe('the collision warning', () => {
       expect(
         collisionsOf(
           script({
-            nodes: [start, choice('pick', { a: 1, b: 3 }), rampBrightness('fade', cocoon('c1')), setBrightness('flash', cocoon('c1'))],
-            wires: [wire('start', 'pick'), wire('pick', 'fade', 'a'), wire('pick', 'flash', 'a')],
+            nodes: [start, choice('pick', { a: 1, b: 3 }), gradualBrightness('dim', cocoon('c1')), setBrightness('flash', cocoon('c1'))],
+            wires: [wire('start', 'pick'), wire('pick', 'dim', 'a'), wire('pick', 'flash', 'a')],
           }),
         ),
-      ).toEqual([['fade', 'flash']])
+      ).toEqual([['dim', 'flash']])
     })
 
     it('warn against a Path that runs alongside the Random Choice', () => {
@@ -247,14 +248,14 @@ describe('the collision warning', () => {
               start,
               choice('pick', { a: 1, b: 3 }),
               setBrightness('aside', mobile),
-              rampBrightness('fade', cocoon('c1')),
+              gradualBrightness('dim', cocoon('c1')),
               setBrightness('flash', cocoon('c1')),
             ],
-            wires: [wire('start', 'pick'), wire('start', 'aside'), wire('pick', 'fade', 'a'), wire('pick', 'flash', 'b')],
+            wires: [wire('start', 'pick'), wire('start', 'aside'), wire('pick', 'dim', 'a'), wire('pick', 'flash', 'b')],
           }),
         ),
       ).toEqual([
-        ['aside', 'fade'],
+        ['aside', 'dim'],
         ['aside', 'flash'],
       ])
     })
@@ -267,22 +268,22 @@ describe('the collision warning', () => {
           script({
             nodes: [
               start,
-              rampBrightness('fade', cocoon('c1')),
+              gradualBrightness('dim', cocoon('c1')),
               setBrightness('flash', cocoon('c1')),
               waitForAll('both'),
               setBrightness('after', mobile),
             ],
             wires: [
-              wire('start', 'fade'),
+              wire('start', 'dim'),
               wire('start', 'flash'),
-              wire('fade', 'both'),
+              wire('dim', 'both'),
               wire('flash', 'both'),
               wire('both', 'after'),
             ],
           }),
         ),
         // The two it joins still run alongside each other.
-      ).toEqual([['fade', 'flash']])
+      ).toEqual([['dim', 'flash']])
     })
 
     it('does not keep what follows it from warning against a Path it does not join', () => {
@@ -291,17 +292,17 @@ describe('the collision warning', () => {
           script({
             nodes: [
               start,
-              rampBrightness('fade', cocoon('c1')),
+              gradualBrightness('dim', cocoon('c1')),
               wait('hold'),
               setBrightness('aside', cocoon('c2')),
               waitForAll('both'),
               setBrightness('after', mobile),
             ],
             wires: [
-              wire('start', 'fade'),
+              wire('start', 'dim'),
               wire('start', 'hold'),
               wire('start', 'aside'),
-              wire('fade', 'both'),
+              wire('dim', 'both'),
               wire('hold', 'both'),
               wire('both', 'after'),
             ],
@@ -319,7 +320,7 @@ describe('the collision warning', () => {
               wait('one'),
               wait('other'),
               // Begun alongside the wire into the Wait for All, and not joined by it.
-              rampBrightness('stray', cocoon('c1')),
+              gradualBrightness('stray', cocoon('c1')),
               waitForAll('both'),
               setBrightness('after', cocoon('c1')),
             ],
@@ -342,8 +343,8 @@ describe('the collision warning', () => {
       expect(
         collisionsOf(
           script({
-            nodes: [start, repeat('again', 3), rampBrightness('fade', cocoon('c1')), setBrightness('flash', cocoon('c1'))],
-            wires: [wire('start', 'again'), wire('again', 'fade', BODY), wire('again', 'flash', DONE)],
+            nodes: [start, repeat('again', 3), gradualBrightness('dim', cocoon('c1')), setBrightness('flash', cocoon('c1'))],
+            wires: [wire('start', 'again'), wire('again', 'dim', BODY), wire('again', 'flash', DONE)],
           }),
         ),
       ).toEqual([])
@@ -353,11 +354,11 @@ describe('the collision warning', () => {
       expect(
         collisionsOf(
           script({
-            nodes: [start, repeat('again', 3), rampBrightness('fade', cocoon('c1')), setBrightness('flash', cocoon('c1'))],
-            wires: [wire('start', 'again'), wire('again', 'fade', BODY), wire('again', 'flash', BODY)],
+            nodes: [start, repeat('again', 3), gradualBrightness('dim', cocoon('c1')), setBrightness('flash', cocoon('c1'))],
+            wires: [wire('start', 'again'), wire('again', 'dim', BODY), wire('again', 'flash', BODY)],
           }),
         ),
-      ).toEqual([['fade', 'flash']])
+      ).toEqual([['dim', 'flash']])
     })
 
     it('warns between a Path that runs alongside it and both its Body and its Done', () => {
@@ -369,20 +370,20 @@ describe('the collision warning', () => {
               repeat('again', 3),
               wait('hold'),
               setBrightness('aside', mobile),
-              rampBrightness('fade', cocoon('c1')),
+              gradualBrightness('dim', cocoon('c1')),
               setBrightness('flash', cocoon('c2')),
             ],
             wires: [
               wire('start', 'again'),
               wire('start', 'hold'),
               wire('hold', 'aside'),
-              wire('again', 'fade', BODY),
+              wire('again', 'dim', BODY),
               wire('again', 'flash', DONE),
             ],
           }),
         ),
       ).toEqual([
-        ['fade', 'aside'],
+        ['dim', 'aside'],
         ['flash', 'aside'],
       ])
     })
@@ -395,14 +396,14 @@ describe('the collision warning', () => {
               start,
               repeat('again', 3),
               wait('hold'),
-              rampBrightness('fade', cocoon('c1')),
+              gradualBrightness('dim', cocoon('c1')),
               waitForAll('both'),
               setBrightness('after', cocoon('c1')),
             ],
             wires: [
               wire('start', 'again'),
               wire('start', 'hold'),
-              wire('again', 'fade', BODY),
+              wire('again', 'dim', BODY),
               wire('again', 'both', DONE),
               wire('hold', 'both'),
               wire('both', 'after'),
@@ -418,12 +419,12 @@ describe('the collision warning', () => {
       script({
         nodes: [
           start,
-          rampBrightness('fade', cocoon('c1')),
+          gradualBrightness('dim', cocoon('c1')),
           setBrightness('flash', cocoon('c1')),
           node('empty', 'wait', { duration: null }),
           wait('stray'),
         ],
-        wires: [wire('start', 'fade'), wire('start', 'flash'), wire('flash', 'empty')],
+        wires: [wire('start', 'dim'), wire('start', 'flash'), wire('flash', 'empty')],
       }),
     )
 
@@ -440,8 +441,8 @@ describe('the collision warning', () => {
     expect(
       collisionsOf(
         script({
-          nodes: [start, wait('loose'), rampBrightness('fade', cocoon('c1')), setBrightness('flash', cocoon('c1'))],
-          wires: [wire('loose', 'fade'), wire('loose', 'flash')],
+          nodes: [start, wait('loose'), gradualBrightness('dim', cocoon('c1')), setBrightness('flash', cocoon('c1'))],
+          wires: [wire('loose', 'dim'), wire('loose', 'flash')],
         }),
       ),
     ).toEqual([])

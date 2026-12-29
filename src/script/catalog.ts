@@ -1,4 +1,4 @@
-import type { Easing, NodeFields, NodeType, NumberRange, ScriptNode, Target } from './types'
+import type { Easing, FieldValue, NodeFields, NodeType, NumberRange, Script, ScriptNode, Target } from './types'
 
 /**
  * The Node catalog: what each Node type is called, where it is found, which
@@ -23,7 +23,26 @@ export interface PortDefinition {
   label?: string
 }
 
-export type FieldDefinition<Name extends string = string> =
+export type FieldDefinition<Name extends string = string> = FieldShape<Name> & {
+  /**
+   * When the field is shown, as a condition on the Node's other fields and the
+   * data wires into them. Left out, the field is always shown. A hidden field
+   * keeps its value, is validated and is exported like any other; only the
+   * canvas leaves it out, by reading a Node's fields with `fieldsOf`. A
+   * condition sees whether a field is wired, so it need never hide one that is.
+   */
+  shownWhen?: (node: FieldView) => boolean
+}
+
+/** What a field's `shownWhen` condition sees of its Node. */
+export interface FieldView {
+  /** The Node's fields, by name. */
+  fields: Readonly<Record<string, FieldValue>>
+  /** Whether a Value Node is wired into the named field. */
+  wired(field: string): boolean
+}
+
+type FieldShape<Name extends string> =
   | { kind: 'target'; name: Name; label: string }
   | ({ kind: 'number'; name: Name; label: string } & NumberRange)
   | { kind: 'seconds'; name: Name; label: string }
@@ -98,7 +117,7 @@ export const weightLimits: NumberRange = { min: 1, max: 255 }
 /** What Motor Speed and Brightness may be: a whole number in this range. */
 export const levelLimits: NumberRange = { min: 0, max: 255 }
 
-/** The four easings a Ramp can have, as the artist reads them. */
+/** The four easings a Set can have, as the artist reads them. */
 export const easingLabels: Record<Easing, string> = {
   linear: 'Linear',
   easeIn: 'Ease in',
@@ -106,11 +125,20 @@ export const easingLabels: Record<Easing, string> = {
   easeInOut: 'Ease in-out',
 }
 
-// The fields every Set and Ramp is built from.
+// The fields every Set is built from, and the Wait's duration.
 const targetField = { kind: 'target', name: 'target', label: 'Target' } as const
 const levelField = (label: string) => ({ kind: 'number', name: 'value', label, ...levelLimits }) as const
-const durationField = { kind: 'seconds', name: 'duration', label: 'Seconds' } as const
-const easingField = { kind: 'easing', name: 'easing', label: 'Easing' } as const
+const secondsField = (label: string) => ({ kind: 'seconds', name: 'duration', label }) as const
+const durationField = secondsField('Seconds')
+/** A Set's duration reads as "over this many seconds"; 0 is instant. */
+const overField = secondsField('Over seconds')
+/** Easing makes a difference only to a Set that takes time, so it is shown only while the duration is not 0 or is wired. */
+const easingField = {
+  kind: 'easing',
+  name: 'easing',
+  label: 'Easing',
+  shownWhen: ({ fields, wired }: FieldView) => wired('duration') || fields.duration !== 0,
+} as const
 const perCocoonField = { kind: 'toggle', name: 'perCocoon', label: 'Vary per Cocoon' } as const
 
 const wholeMobile: Target = { kind: 'mobile' }
@@ -182,18 +210,8 @@ export const catalog: { [T in NodeType]: NodeDefinition<T> } = {
     category: 'motor',
     inputs: [{ name: IN }],
     outputs: [{ name: NEXT }],
-    fields: [targetField, levelField('Speed'), perCocoonField],
-    defaults: { target: wholeMobile, value: 255, perCocoon: false },
-    userManaged: true,
-  },
-  rampMotorSpeed: {
-    type: 'rampMotorSpeed',
-    label: 'Ramp Motor Speed',
-    category: 'motor',
-    inputs: [{ name: IN }],
-    outputs: [{ name: NEXT }],
-    fields: [targetField, levelField('To speed'), perCocoonField, durationField, easingField],
-    defaults: { target: wholeMobile, value: 255, perCocoon: false, duration: 1, easing: 'linear' },
+    fields: [targetField, levelField('Speed'), perCocoonField, overField, easingField],
+    defaults: { target: wholeMobile, value: 255, perCocoon: false, duration: 0, easing: 'linear' },
     userManaged: true,
   },
   setBrightness: {
@@ -202,18 +220,8 @@ export const catalog: { [T in NodeType]: NodeDefinition<T> } = {
     category: 'light',
     inputs: [{ name: IN }],
     outputs: [{ name: NEXT }],
-    fields: [targetField, levelField('Brightness'), perCocoonField],
-    defaults: { target: wholeMobile, value: 255, perCocoon: false },
-    userManaged: true,
-  },
-  rampBrightness: {
-    type: 'rampBrightness',
-    label: 'Ramp Brightness',
-    category: 'light',
-    inputs: [{ name: IN }],
-    outputs: [{ name: NEXT }],
-    fields: [targetField, levelField('To brightness'), perCocoonField, durationField, easingField],
-    defaults: { target: wholeMobile, value: 255, perCocoon: false, duration: 1, easing: 'linear' },
+    fields: [targetField, levelField('Brightness'), perCocoonField, overField, easingField],
+    defaults: { target: wholeMobile, value: 255, perCocoon: false, duration: 0, easing: 'linear' },
     userManaged: true,
   },
   randomNumber: {
@@ -236,6 +244,11 @@ export function definitionOf(type: NodeType): NodeDefinition {
   return catalog[type] as NodeDefinition
 }
 
+/** Whether a Node type is a Value Node: it supplies values over data wires and is never run itself. */
+export function isValueNode(type: NodeType): boolean {
+  return definitionOf(type).supplies !== undefined
+}
+
 /**
  * The control-flow outputs of a Node. They are the ones its catalog definition
  * lists, except on a Random Choice, which has one output per option, named by
@@ -246,6 +259,26 @@ export function outputsOf(node: ScriptNode): PortDefinition[] {
     return node.fields.options.map((option, index) => ({ name: option.id, label: optionLabel(index) }))
   }
   return definitionOf(node.type).outputs
+}
+
+/**
+ * The fields a Node shows: those its catalog definition lists, in order, except
+ * any whose `shownWhen` condition does not hold. Only the canvas reads this;
+ * everything that validates, saves or exports a Node reads the definition's
+ * whole list, so a hidden field keeps its value.
+ */
+export function fieldsOf(script: Script, node: ScriptNode): FieldDefinition[] {
+  const view: FieldView = {
+    fields: node.fields as Record<string, FieldValue>,
+    wired: (field) =>
+      script.wires.some(
+        (wire) =>
+          wire.to.nodeId === node.id &&
+          wire.to.input === field &&
+          script.nodes.some((from) => from.id === wire.from.nodeId && isValueNode(from.type)),
+      ),
+  }
+  return definitionOf(node.type).fields.filter((field) => field.shownWhen?.(view) ?? true)
 }
 
 /** What the artist calls an option of a Random Choice: by its place, counted from 1. */

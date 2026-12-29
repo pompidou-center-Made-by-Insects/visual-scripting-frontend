@@ -1,4 +1,4 @@
-import { definitionOf, outputsOf, VALUE, wiredValueKind } from './catalog'
+import { definitionOf, isValueNode, outputsOf, VALUE, wiredValueKind } from './catalog'
 import { jsonCopy } from './jsonCopy'
 import { defaultMobileSetup } from './mobile'
 import type { ChoiceOption, FieldValue, NodeType, Position, Script, ScriptNode, Wire } from './types'
@@ -124,7 +124,7 @@ export function connect(script: Script, wire: Wire): Script {
 /** Whether a wire carries a value from a Value Node into a field, rather than control flow. */
 export function isDataWire(script: Script, wire: Wire): boolean {
   const from = script.nodes.find((n) => n.id === wire.from.nodeId)
-  return from !== undefined && definitionOf(from.type).supplies !== undefined
+  return from !== undefined && isValueNode(from.type)
 }
 
 function sameEnd(a: Wire, b: Wire): boolean {

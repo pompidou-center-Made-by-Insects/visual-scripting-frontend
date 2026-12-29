@@ -16,17 +16,15 @@ const propertyOf: Record<NodeType, Property | null> = {
   repeat: null,
   waitForAll: null,
   setMotorSpeed: 'Motor Speed',
-  rampMotorSpeed: 'Motor Speed',
   setBrightness: 'Brightness',
-  rampBrightness: 'Brightness',
   randomNumber: null,
 }
 
 /**
  * The collision warning: one for every two Nodes that may run at the same
  * time, on parallel Paths, and act on the same property of a Cocoon they
- * share. On the Mobile the later command wins and cancels a Ramp still
- * running on that property, which the artist may not have meant.
+ * share. On the Mobile the latest Set wins and cancels any Set still in
+ * progress on that property, which the artist may not have meant.
  *
  * Whether two Nodes may run at the same time is read from the flow alone
  * (`parallelIn`), not from how long anything takes: Nodes on parallel Paths

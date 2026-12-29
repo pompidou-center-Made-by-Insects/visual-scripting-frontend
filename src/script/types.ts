@@ -36,7 +36,7 @@ export interface NumberRange {
   max: number
 }
 
-/** How a Ramp moves from the old value to the new one. */
+/** How a Set moves from the old value to the new one over its duration. */
 export type Easing = 'linear' | 'easeIn' | 'easeOut' | 'easeInOut'
 
 /** One output of a Random Choice, and how likely it is to be the one taken. */
@@ -53,7 +53,10 @@ export interface ChoiceOption {
 
 // --- Nodes -----------------------------------------------------------------
 
-/** A Set: an instant change of one property of a Target to an absolute value. */
+/**
+ * A Set: a change of one property of a Target to an absolute value over a
+ * duration. A duration of 0 makes it instant.
+ */
 export interface SetFields<Value> {
   target: Target | null
   /** The typed value. A Value Node wired into the field takes its place. */
@@ -63,12 +66,9 @@ export interface SetFields<Value> {
    * draws its own instead of all sharing one. Left out means off.
    */
   perCocoon?: boolean
-}
-
-/** A Ramp: a gradual change of one property of a Target to an absolute value. */
-export interface RampFields<Value> extends SetFields<Value> {
   /** In seconds, as the artist types it. A Value Node wired into the field takes its place. */
   duration: number | null
+  /** How the change is paced. Kept while the duration is 0, when it makes no difference. */
   easing: Easing
 }
 
@@ -91,10 +91,8 @@ export interface NodeFields {
   }
   /** Motor Speed, 0–255. */
   setMotorSpeed: SetFields<number>
-  rampMotorSpeed: RampFields<number>
   /** Brightness, 0–255. */
   setBrightness: SetFields<number>
-  rampBrightness: RampFields<number>
   /** Runs everything wired to its Body output `count` times, then continues from Done. */
   repeat: {
     /** How many passes of Body, a whole number. A Random Number wired into the field takes its place. */

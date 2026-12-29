@@ -13,7 +13,7 @@ describe('exporting Value Nodes', () => {
         nodes: [
           node('start', 'start', {}),
           node('speed', 'randomNumber', { min: 80, max: 200 }),
-          node('spin', 'setMotorSpeed', { target: { kind: 'branch', branchId: 'b1' }, value: 255, perCocoon: false }),
+          node('spin', 'setMotorSpeed', { target: { kind: 'branch', branchId: 'b1' }, value: 255, perCocoon: false, duration: 0, easing: 'linear' }),
         ],
         wires: [wire('start', 'spin'), dataWire('speed', 'spin', 'value')],
       }),
@@ -23,7 +23,7 @@ describe('exporting Value Nodes', () => {
     expect(analysis.problems).toEqual([])
     expect(analysis.animation?.nodes).toEqual([
       { type: 'start', next: [1] },
-      { type: 'setMotor', target: { branch: 0 }, value: { min: 80, max: 200 }, perCocoon: false, next: [] },
+      { type: 'setMotor', target: { branch: 0 }, value: { min: 80, max: 200 }, perCocoon: false, duration: 0, easing: 'linear', next: [] },
     ])
   })
 
@@ -33,14 +33,14 @@ describe('exporting Value Nodes', () => {
         nodes: [
           node('start', 'start', {}),
           node('amount', 'randomNumber', { min: 10, max: 90 }),
-          node('spin', 'setMotorSpeed', { target: { kind: 'mobile' }, value: null }),
-          node('glow', 'rampBrightness', {
+          node('spin', 'setMotorSpeed', { target: { kind: 'mobile' }, value: null, duration: 0, easing: 'linear' }),
+          node('glow', 'setBrightness', {
             target: { kind: 'cocoon', cocoonId: 'c4' },
             value: null,
             duration: 2,
             easing: 'linear',
           }),
-          node('dim', 'setBrightness', { target: { kind: 'mobile' }, value: 30 }),
+          node('dim', 'setBrightness', { target: { kind: 'mobile' }, value: 30, duration: 0, easing: 'linear' }),
         ],
         wires: [
           wire('start', 'spin'),
@@ -54,21 +54,21 @@ describe('exporting Value Nodes', () => {
 
     expect(animation?.nodes).toEqual([
       { type: 'start', next: [1] },
-      { type: 'setMotor', target: { mobile: true }, value: { min: 10, max: 90 }, perCocoon: false, next: [2] },
+      { type: 'setMotor', target: { mobile: true }, value: { min: 10, max: 90 }, perCocoon: false, duration: 0, easing: 'linear', next: [2] },
       {
-        type: 'rampBrightness',
+        type: 'setBrightness',
         target: { cocoon: 3 },
         value: { min: 10, max: 90 },
         perCocoon: false,
-        duration: 2000,
+        duration: 2,
         easing: 'linear',
         next: [3],
       },
-      { type: 'setBrightness', target: { mobile: true }, value: 30, next: [] },
+      { type: 'setBrightness', target: { mobile: true }, value: 30, duration: 0, easing: 'linear', next: [] },
     ])
   })
 
-  it('exports a random duration of a Wait as a range in milliseconds', () => {
+  it('exports a random duration of a Wait as a range in seconds', () => {
     const animation = animationOf(
       script({
         nodes: [
@@ -82,17 +82,17 @@ describe('exporting Value Nodes', () => {
 
     expect(animation?.nodes).toEqual([
       { type: 'start', next: [1] },
-      { type: 'wait', duration: { min: 2000, max: 6500 }, next: [] },
+      { type: 'wait', duration: { min: 2, max: 6.5 }, next: [] },
     ])
   })
 
-  it('exports a random duration of a Ramp as a range in milliseconds, beside its typed value', () => {
+  it('exports a random duration of a Set as a range in seconds, each end rounded to three decimals, beside its typed value', () => {
     const animation = animationOf(
       script({
         nodes: [
           node('start', 'start', {}),
-          node('time', 'randomNumber', { min: 0.5, max: 3 }),
-          node('spin', 'rampMotorSpeed', {
+          node('time', 'randomNumber', { min: 0.12345, max: 3 }),
+          node('spin', 'setMotorSpeed', {
             target: { kind: 'branch', branchId: 'b2' },
             value: 200,
             duration: null,
@@ -104,10 +104,10 @@ describe('exporting Value Nodes', () => {
     )
 
     expect(animation?.nodes[1]).toEqual({
-      type: 'rampMotor',
+      type: 'setMotor',
       target: { branch: 1 },
       value: 200,
-      duration: { min: 500, max: 3000 },
+      duration: { min: 0.123, max: 3 },
       easing: 'easeOut',
       next: [],
     })
@@ -123,8 +123,10 @@ describe('exporting Value Nodes', () => {
             target: { kind: 'branch', branchId: 'b1' },
             value: null,
             perCocoon: true,
+            duration: 0,
+            easing: 'linear',
           }),
-          node('together', 'rampBrightness', {
+          node('together', 'setBrightness', {
             target: { kind: 'mobile' },
             value: null,
             perCocoon: false,
@@ -142,13 +144,13 @@ describe('exporting Value Nodes', () => {
     )
 
     expect(animation?.nodes.slice(1)).toEqual([
-      { type: 'setBrightness', target: { branch: 0 }, value: { min: 0, max: 255 }, perCocoon: true, next: [2] },
+      { type: 'setBrightness', target: { branch: 0 }, value: { min: 0, max: 255 }, perCocoon: true, duration: 0, easing: 'linear', next: [2] },
       {
-        type: 'rampBrightness',
+        type: 'setBrightness',
         target: { mobile: true },
         value: { min: 0, max: 255 },
         perCocoon: false,
-        duration: 1000,
+        duration: 1,
         easing: 'linear',
         next: [],
       },
@@ -160,13 +162,13 @@ describe('exporting Value Nodes', () => {
       script({
         nodes: [
           node('start', 'start', {}),
-          node('light', 'setBrightness', { target: { kind: 'branch', branchId: 'b1' }, value: 90, perCocoon: true }),
+          node('light', 'setBrightness', { target: { kind: 'branch', branchId: 'b1' }, value: 90, perCocoon: true, duration: 0, easing: 'linear' }),
         ],
         wires: [wire('start', 'light')],
       }),
     )
 
-    expect(animation?.nodes[1]).toEqual({ type: 'setBrightness', target: { branch: 0 }, value: 90, next: [] })
+    expect(animation?.nodes[1]).toEqual({ type: 'setBrightness', target: { branch: 0 }, value: 90, duration: 0, easing: 'linear', next: [] })
   })
 
   it('does not export a Value Node no Node draws from, and raises no problem for it', () => {
@@ -185,7 +187,7 @@ describe('exporting Value Nodes', () => {
     expect(analysis.problems).toEqual([])
     expect(analysis.animation?.nodes).toEqual([
       { type: 'start', next: [1] },
-      { type: 'wait', duration: 1000, next: [] },
+      { type: 'wait', duration: 1, next: [] },
     ])
   })
 })
@@ -194,7 +196,7 @@ describe('problems with Value Nodes', () => {
   /** Start, then a Set Motor Speed drawing its Speed from `source`. */
   const spinFrom = (source: ReturnType<typeof node>) =>
     script({
-      nodes: [node('start', 'start', {}), source, node('spin', 'setMotorSpeed', { target: { kind: 'mobile' }, value: 0 })],
+      nodes: [node('start', 'start', {}), source, node('spin', 'setMotorSpeed', { target: { kind: 'mobile' }, value: 0, duration: 0, easing: 'linear' })],
       wires: [wire('start', 'spin'), dataWire(source.id, 'spin', 'value')],
     })
 
@@ -297,7 +299,7 @@ describe('problems with Value Nodes', () => {
             node('start', 'start', {}),
             node('amount', 'randomNumber', { min: 0, max: 1000 }),
             node('hold', 'wait', { duration: null }),
-            node('spin', 'setMotorSpeed', { target: { kind: 'mobile' }, value: null }),
+            node('spin', 'setMotorSpeed', { target: { kind: 'mobile' }, value: null, duration: 0, easing: 'linear' }),
           ],
           wires: [
             wire('start', 'hold'),
@@ -325,7 +327,7 @@ describe('problems with Value Nodes', () => {
   describe('a typed value beyond what its field accepts', () => {
     const spinAt = (value: number) =>
       script({
-        nodes: [node('start', 'start', {}), node('spin', 'setMotorSpeed', { target: { kind: 'mobile' }, value })],
+        nodes: [node('start', 'start', {}), node('spin', 'setMotorSpeed', { target: { kind: 'mobile' }, value, duration: 0, easing: 'linear' })],
         wires: [wire('start', 'spin')],
       })
 
@@ -369,7 +371,7 @@ describe('problems with Value Nodes', () => {
         nodes: [
           node('start', 'start', {}),
           node('speed', 'randomNumber', { min: 900, max: 1 }),
-          node('stray', 'setMotorSpeed', { target: { kind: 'mobile' }, value: null }),
+          node('stray', 'setMotorSpeed', { target: { kind: 'mobile' }, value: null, duration: 0, easing: 'linear' }),
         ],
         wires: [dataWire('speed', 'stray', 'value')],
       }),

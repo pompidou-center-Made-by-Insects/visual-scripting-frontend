@@ -6,26 +6,36 @@ import { dataWire, node, script, wire } from './testing'
 const loopLengthOf = (s: Parameters<typeof analyse>[0]) => analyse(s, unoR3).loopLength
 
 const wait = (id: string, seconds: number | null) => node(id, 'wait', { duration: seconds })
-const ramp = (id: string, seconds: number | null) =>
-  node(id, 'rampBrightness', { target: { kind: 'mobile' }, value: 200, duration: seconds, easing: 'linear' })
-const set = (id: string) => node(id, 'setBrightness', { target: { kind: 'mobile' }, value: 200 })
+const set = (id: string, seconds: number | null) =>
+  node(id, 'setBrightness', { target: { kind: 'mobile' }, value: 200, duration: seconds, easing: 'linear' })
 
 describe('Loop Length', () => {
-  it('adds up the Nodes of a sequence: a Wait or Ramp takes its duration, a Set takes no time', () => {
+  it('adds up the Nodes of a sequence: a Wait or Set takes its duration, and a Set with duration 0 takes no time', () => {
     const loopLength = loopLengthOf(
       script({
-        nodes: [node('start', 'start', {}), wait('hold', 2), set('on'), ramp('fade', 3.5)],
-        wires: [wire('start', 'hold'), wire('hold', 'on'), wire('on', 'fade')],
+        nodes: [node('start', 'start', {}), wait('hold', 2), set('on', 0), set('dim', 3.5)],
+        wires: [wire('start', 'hold'), wire('hold', 'on'), wire('on', 'dim')],
       }),
     )
 
-    expect(loopLength).toEqual({ shortest: 5500, longest: 5500, typical: 5500 })
+    expect(loopLength).toEqual({ shortest: 5.5, longest: 5.5, typical: 5.5 })
+  })
+
+  it('is in seconds like the Animation, counting a duration as it is exported: rounded to three decimals', () => {
+    const loopLength = loopLengthOf(
+      script({
+        nodes: [node('start', 'start', {}), wait('hold', 0.33333), set('dim', 2.5)],
+        wires: [wire('start', 'hold'), wire('hold', 'dim')],
+      }),
+    )
+
+    expect(loopLength).toEqual({ shortest: 2.833, longest: 2.833, typical: 2.833 })
   })
 
   it('takes as long as the longest of parallel Paths', () => {
     const loopLength = loopLengthOf(
       script({
-        nodes: [node('start', 'start', {}), wait('short', 1), ramp('long', 4), wait('longer', 2), wait('both', 10)],
+        nodes: [node('start', 'start', {}), wait('short', 1), set('long', 4), wait('longer', 2), wait('both', 10)],
         wires: [
           wire('start', 'both'),
           // Two Paths from one output: 1 s against 4 s + 2 s.
@@ -36,7 +46,7 @@ describe('Loop Length', () => {
       }),
     )
 
-    expect(loopLength).toEqual({ shortest: 16000, longest: 16000, typical: 16000 })
+    expect(loopLength).toEqual({ shortest: 16, longest: 16, typical: 16 })
   })
 
   it('counts a random duration as its minimum in shortest, its maximum in longest and its midpoint in typical', () => {
@@ -46,13 +56,13 @@ describe('Loop Length', () => {
           node('start', 'start', {}),
           node('pause', 'randomNumber', { min: 2, max: 6 }),
           wait('hold', null),
-          ramp('fade', 3),
+          set('dim', 3),
         ],
-        wires: [wire('start', 'hold'), wire('hold', 'fade'), dataWire('pause', 'hold', 'duration')],
+        wires: [wire('start', 'hold'), wire('hold', 'dim'), dataWire('pause', 'hold', 'duration')],
       }),
     )
 
-    expect(loopLength).toEqual({ shortest: 5000, longest: 9000, typical: 7000 })
+    expect(loopLength).toEqual({ shortest: 5, longest: 9, typical: 7 })
   })
 
   it('lets every Node wired to one Random Number draw its own duration', () => {
@@ -62,7 +72,7 @@ describe('Loop Length', () => {
           node('start', 'start', {}),
           node('pause', 'randomNumber', { min: 1, max: 2 }),
           wait('a', 0),
-          ramp('b', 0),
+          set('b', 0),
         ],
         wires: [
           wire('start', 'a'),
@@ -73,7 +83,7 @@ describe('Loop Length', () => {
       }),
     )
 
-    expect(loopLength).toEqual({ shortest: 2000, longest: 4000, typical: 3000 })
+    expect(loopLength).toEqual({ shortest: 2, longest: 4, typical: 3 })
   })
 
   it('compares parallel Paths separately for shortest, longest and typical', () => {
@@ -90,29 +100,29 @@ describe('Loop Length', () => {
     )
 
     // The random Path can be over before the fixed one, or outlast it.
-    expect(loopLength).toEqual({ shortest: 4000, longest: 9000, typical: 5000 })
+    expect(loopLength).toEqual({ shortest: 4, longest: 9, typical: 5 })
   })
 
   it('does not count Nodes that are not connected to Start', () => {
     const loopLength = loopLengthOf(
       script({
-        nodes: [node('start', 'start', {}), wait('hold', 2), wait('stray', 60), ramp('strayFade', 30)],
-        wires: [wire('start', 'hold'), wire('stray', 'strayFade')],
+        nodes: [node('start', 'start', {}), wait('hold', 2), wait('stray', 60), set('strayDim', 30)],
+        wires: [wire('start', 'hold'), wire('stray', 'strayDim')],
       }),
     )
 
-    expect(loopLength).toEqual({ shortest: 2000, longest: 2000, typical: 2000 })
+    expect(loopLength).toEqual({ shortest: 2, longest: 2, typical: 2 })
   })
 
   it('counts a Node two Paths lead to once on each Path, not twice over', () => {
     const loopLength = loopLengthOf(
       script({
-        nodes: [node('start', 'start', {}), wait('quick', 1), wait('slow', 3), ramp('shared', 5)],
+        nodes: [node('start', 'start', {}), wait('quick', 1), wait('slow', 3), set('shared', 5)],
         wires: [wire('start', 'quick'), wire('start', 'slow'), wire('quick', 'shared'), wire('slow', 'shared')],
       }),
     )
 
-    expect(loopLength).toEqual({ shortest: 8000, longest: 8000, typical: 8000 })
+    expect(loopLength).toEqual({ shortest: 8, longest: 8, typical: 8 })
   })
 
   it('is no time at all for a Start with nothing wired to it', () => {
@@ -138,8 +148,8 @@ describe('Loop Length', () => {
   it('is unknown while a duration that counts is empty or has no usable range', () => {
     const withHold = (hold: ReturnType<typeof wait>, pause: { min: number | null; max: number | null }) =>
       script({
-        nodes: [node('start', 'start', {}), node('pause', 'randomNumber', pause), hold, ramp('fade', 3)],
-        wires: [wire('start', 'hold'), wire('hold', 'fade')],
+        nodes: [node('start', 'start', {}), node('pause', 'randomNumber', pause), hold, set('dim', 3)],
+        wires: [wire('start', 'hold'), wire('hold', 'dim')],
       })
     const wired = (pause: { min: number | null; max: number | null }) => {
       const s = withHold(wait('hold', 1), pause)
@@ -160,7 +170,7 @@ describe('Loop Length', () => {
       }),
     )
 
-    expect(loopLength).toEqual({ shortest: 2000, longest: 2000, typical: 2000 })
+    expect(loopLength).toEqual({ shortest: 2, longest: 2, typical: 2 })
   })
 
   it('is unknown, not endless, for a Script whose wires form a cycle', () => {

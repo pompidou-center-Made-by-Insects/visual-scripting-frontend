@@ -10,6 +10,7 @@ import {
   copyNodes,
   definitionOf,
   disconnect,
+  fieldsOf,
   moveNode,
   outputsOf,
   pasteNodes,
@@ -262,9 +263,13 @@ export function createCanvas(container: HTMLElement, store: ScriptStore): Canvas
       }
       for (const node of script.nodes) {
         const existing = editor.getNode(node.id)
-        if (!existing) await editor.addNode(buildNode(node, store))
-        // Wires from an output that has gone were removed above, and wires from a new one are added below.
-        else if (showOutputs(existing, node)) await area.update('node', node.id)
+        if (!existing) await editor.addNode(buildNode(node, script, store))
+        else {
+          // Wires from an output that has gone were removed above, and wires from a new one are added below.
+          const outputsChanged = showOutputs(existing, node)
+          const fieldsChanged = showFields(existing, node, script, store)
+          if (outputsChanged || fieldsChanged) await area.update('node', node.id)
+        }
         const view = area.nodeViews.get(node.id)
         if (view && (view.position.x !== node.position.x || view.position.y !== node.position.y)) {
           await area.translate(node.id, node.position)
@@ -319,7 +324,7 @@ export function createCanvas(container: HTMLElement, store: ScriptStore): Canvas
 }
 
 /** A Rete Node for a Script Node: ports and fields straight from the catalog. */
-function buildNode(node: ScriptNode, store: ScriptStore): CanvasNode {
+function buildNode(node: ScriptNode, script: Script, store: ScriptStore): CanvasNode {
   const definition = definitionOf(node.type)
   const canvasNode = new CanvasNode(definition.label)
   canvasNode.id = node.id
@@ -333,20 +338,45 @@ function buildNode(node: ScriptNode, store: ScriptStore): CanvasNode {
     // One Value Node can feed many fields.
     canvasNode.addOutput(VALUE, new ClassicPreset.Output(valueSockets[definition.supplies], undefined, true))
   }
-  for (const field of definition.fields) {
-    const control = new FieldControl(store, node.id, field)
+  showFields(canvasNode, node, script, store)
+  return canvasNode
+}
+
+/**
+ * Gives a Rete Node the fields its Script Node shows (`fieldsOf`), in catalog
+ * order, and says whether that changed anything. Most fields are always
+ * shown; a Set's easing comes and goes with its duration.
+ */
+function showFields(canvasNode: CanvasNode, node: ScriptNode, script: Script, store: ScriptStore): boolean {
+  const definition = definitionOf(node.type)
+  const shown = fieldsOf(script, node)
+  let changed = false
+  definition.fields.forEach((field, index) => {
+    // A field a Value Node can be wired into is a Rete input (a socket beside the control); any other is a control.
     const accepts = wiredValueKind(field)
-    if (!accepts) {
-      canvasNode.addControl(field.name, control)
-      continue
+    const has = accepts ? canvasNode.hasInput(field.name) : canvasNode.hasControl(field.name)
+    const wanted = shown.includes(field)
+    if (has === wanted) return
+    changed = true
+    if (!wanted) {
+      if (accepts) canvasNode.removeInput(field.name)
+      else canvasNode.removeControl(field.name)
+      return
     }
-    // A field a Value Node can be wired into has a socket beside it, named after the field. Rete is told
-    // it takes several wires so that it leaves replacing the wire already there to the Script model.
+    const control = new FieldControl(store, node.id, field)
+    if (!accepts) {
+      control.index = index
+      canvasNode.addControl(field.name, control)
+      return
+    }
+    // The socket is named after the field. Rete is told it takes several wires so that it leaves
+    // replacing the wire already there to the Script model. It sorts after the control-flow inputs.
     const input = new ClassicPreset.Input(valueSockets[accepts], undefined, true)
+    input.index = definition.inputs.length + index
     input.addControl(control)
     canvasNode.addInput(field.name, input)
-  }
-  return canvasNode
+  })
+  return changed
 }
 
 /**

@@ -4,7 +4,7 @@ This document is for the firmware developer who builds the converter from an Ani
 
 **Keeping this document true.** It describes exactly what the editor exports today, and nothing the editor does not yet export. Every change that adds to or alters the Animation JSON (a new Node type, a new field, a new Target kind, a new value form) must update this document in the same PR. If the editor and this document disagree, that is a bug in whichever changed last.
 
-Words such as Mobile, Branch, Cocoon, Node, Target, Path and Set are defined in [`GLOSSARY.md`](../GLOSSARY.md); a Ramp Node is the gradual form of a Set, defined there under Set. Why the format is flat and index-based is explained in [ADR 2](adr/0002-export-format-shaped-by-the-uno.md); why the Animation is a program the hardware interprets, not a timeline, in [ADR 1](adr/0001-animation-is-an-interpreted-program.md). The run-time behaviour the firmware must implement is specified in the "Run-time semantics" section of the editor spec (issue #1); this document covers only the file.
+Words such as Mobile, Branch, Cocoon, Node, Target, Path and Set are defined in [`GLOSSARY.md`](../GLOSSARY.md). Why the format is flat and index-based is explained in [ADR 2](adr/0002-export-format-shaped-by-the-uno.md); why the Animation is a program the hardware interprets, not a timeline, in [ADR 1](adr/0001-animation-is-an-interpreted-program.md). The run-time behaviour the firmware must implement is specified in the "Run-time semantics" section of the editor spec (issue #1); this document covers only the file.
 
 ## An example
 
@@ -20,8 +20,8 @@ Start, then set the Brightness of Branch 2 to 120, then wait 2.5 seconds:
   "start": 0,
   "nodes": [
     { "type": "start", "next": [1] },
-    { "type": "setBrightness", "target": { "branch": 1 }, "value": 120, "next": [2] },
-    { "type": "wait", "duration": 2500, "next": [] }
+    { "type": "setBrightness", "target": { "branch": 1 }, "value": 120, "duration": 0, "easing": "linear", "next": [2] },
+    { "type": "wait", "duration": 2.5, "next": [] }
   ]
 }
 ```
@@ -38,7 +38,7 @@ Start, then set the Brightness of Branch 2 to 120, then wait 2.5 seconds:
 ## Conventions
 
 - **Everything is numbered from 0**: Cocoons, Branches and Nodes.
-- **Durations are whole milliseconds.** The artist types seconds; the editor multiplies by 1000 and rounds to the nearest millisecond.
+- **Durations are seconds**, as a decimal number rounded to three places, so multiplying by 1000 gives a whole number of milliseconds. The artist types seconds; the editor rounds them.
 - **Levels are integers from 0 to 255**: Motor Speed and Brightness.
 - **Any level, duration or Repeat count can be random.** Where this document says a field holds a level, a duration or a count, it holds either one number or a `{ "min": …, "max": … }` range. See [Random values](#random-values).
 - **Every value is absolute.** A Node says what a property becomes ("to 200"), never by how much it changes.
@@ -52,7 +52,7 @@ Start, then set the Brightness of Branch 2 to 120, then wait 2.5 seconds:
 
 The version goes up when a file could be misread by a converter written for the previous version: a field changes meaning, or a file uses a form the previous version did not define (for example a new Target form). While the editor and the firmware are being built together towards the first release, new Node types are added to version 1 and recorded here.
 
-The types `setWhite`, `rampWhite`, `setColor` and `rampColor` appeared in earlier drafts of this document and must never be emitted or accepted.
+The types `setWhite`, `rampWhite`, `setColor`, `rampColor`, `rampMotor` and `rampBrightness` appeared in earlier drafts of this document and must never be emitted or accepted.
 
 ## The Mobile's layout
 
@@ -95,10 +95,10 @@ Every Node is an object with a `type` string that says which fields it has.
 
 There is no fork Node: an artist starts parallel Paths by wiring one output to several Nodes, and the file says so only by `next` holding several indexes. Any Node's `next` can, including Start's. The entries are in the order the artist drew the wires; the order carries no meaning, because all of them begin together.
 
-Here a Ramp of the motors finishes, and then a Set Brightness, a Set Motor Speed and a Wait all begin at once:
+Here a Set of the motors over 3 seconds finishes, and then a Set Brightness, a Set Motor Speed and a Wait all begin at once:
 
 ```json
-{ "type": "rampMotor", "target": { "mobile": true }, "value": 120, "duration": 3000, "easing": "easeIn", "next": [2, 3, 4] }
+{ "type": "setMotor", "target": { "mobile": true }, "value": 120, "duration": 3, "easing": "easeIn", "next": [2, 3, 4] }
 ```
 
 Paths may also meet again: two Nodes can name the same index in their `next`. The Node at that index is in the array once. It runs once for every Path that begins it, each run on its own; only a [`waitForAll`](#waitforall) makes several Paths into one.
@@ -130,13 +130,13 @@ Start is a Node in the array, not just an index at the top level, so that severa
 Wait: holds its Path for a duration, changing nothing.
 
 ```json
-{ "type": "wait", "duration": 2500, "next": [] }
-{ "type": "wait", "duration": { "min": 2000, "max": 6500 }, "next": [] }
+{ "type": "wait", "duration": 2.5, "next": [] }
+{ "type": "wait", "duration": { "min": 2, "max": 6.5 }, "next": [] }
 ```
 
 | Field      | Type             | Meaning |
 | ---------- | ---------------- | ------- |
-| `duration` | integer ≥ 0, or a [range](#random-values) of them | How long to wait, in milliseconds. |
+| `duration` | number ≥ 0 with at most three decimals, or a [range](#random-values) of them | How long to wait, in seconds. |
 | `next`     | array of integer | See [`next`](#next). |
 
 #### `randomChoice`
@@ -226,10 +226,10 @@ There is no list of the Nodes it waits for. A `waitForAll` is referred to like a
 ```json
 "nodes": [
   { "type": "start", "next": [1, 2] },
-  { "type": "wait", "duration": 1000, "next": [3] },
-  { "type": "wait", "duration": 3000, "next": [3] },
+  { "type": "wait", "duration": 1, "next": [3] },
+  { "type": "wait", "duration": 3, "next": [3] },
   { "type": "waitForAll", "arrivals": 2, "next": [4] },
-  { "type": "setBrightness", "target": { "mobile": true }, "value": 255, "next": [] }
+  { "type": "setBrightness", "target": { "mobile": true }, "value": 255, "duration": 0, "easing": "linear", "next": [] }
 ]
 ```
 
@@ -250,56 +250,44 @@ A counter per `waitForAll` is all the Mobile needs: it does not have to know whi
 - It may be among the Nodes another `waitForAll` waits for. Its `next` then brings that one a single arrival.
 - When a `randomChoice` before it can take the Animation another way entirely, no Path arrives and the count stays 0 for that loop.
 
-#### The Set and Ramp Nodes
+#### The Set Nodes
 
-A Cocoon has two properties, and each has a Set and a Ramp:
+A Cocoon has two properties, and each has a Set:
 
-| Property     | Set             | Ramp             | `value` |
-| ------------ | --------------- | ---------------- | ------- |
-| Motor Speed  | `setMotor`      | `rampMotor`      | integer, 0–255. 0 is stopped; the motor turns one way only. |
-| Brightness   | `setBrightness` | `rampBrightness` | integer, 0–255. 0 is off, 255 is full; a linear level, see [Brightness](#brightness). |
+| Property     | `type`          | `value` |
+| ------------ | --------------- | ------- |
+| Motor Speed  | `setMotor`      | integer, 0–255. 0 is stopped; the motor turns one way only. |
+| Brightness   | `setBrightness` | integer, 0–255. 0 is off, 255 is full; a linear level, see [Brightness](#brightness). |
+
+A Set changes the property from whatever value it has when the Set begins to `value`, over `duration` seconds, paced by `easing`. It occupies its Path for that time: its `next` begins when the Set ends. With a `duration` of 0 the property takes `value` at once and `next` begins at the same moment.
 
 Each `value` can instead be random: a [range](#random-values) of integers 0–255. The Node then also has `perCocoon`.
 
 The two properties are independent: a Node changes only the one its `type` names, on every Cocoon in its Target.
 
-**A Set** changes the property instantly and takes no time: its `next` begins at the same moment.
-
 ```json
-{ "type": "setBrightness", "target": { "cocoon": 3 }, "value": 255, "next": [2] }
-{ "type": "setMotor", "target": { "branch": 0 }, "value": 180, "next": [] }
-{ "type": "setBrightness", "target": { "mobile": true }, "value": 64, "next": [] }
+{ "type": "setBrightness", "target": { "cocoon": 3 }, "value": 255, "duration": 0, "easing": "linear", "next": [2] }
+{ "type": "setMotor", "target": { "branch": 0 }, "value": 200, "duration": 2.5, "easing": "easeInOut", "next": [1, 2] }
+{ "type": "setBrightness", "target": { "cocoon": 1 }, "value": 0, "duration": 0.75, "easing": "easeOut", "next": [] }
+{ "type": "setBrightness", "target": { "mobile": true }, "value": 64, "duration": 0, "easing": "linear", "next": [] }
 ```
 
 | Field       | Type             | Meaning |
 | ----------- | ---------------- | ------- |
 | `target`    | object           | What to act on. See [Targets](#targets). |
-| `value`     | see the table above | The value the property takes. |
+| `value`     | see the table above | The value the property has when the Set ends. |
 | `perCocoon` | boolean          | Present exactly when `value` is random. See [`perCocoon`](#percocoon). |
+| `duration`  | number ≥ 0 with at most three decimals, or a [range](#random-values) of them | How long the change takes, in seconds. 0 is instant. |
+| `easing`    | string           | How the change is paced. See [Easing](#easing). Ignored when `duration` is 0. |
 | `next`      | array of integer | See [`next`](#next). |
 
-**A Ramp** changes the property gradually, from whatever value it has when the Ramp begins to `value`, over `duration`. It occupies its Path for that time: its `next` begins when the Ramp ends. A Ramp has every field of a Set, plus two:
+Every Set has the same fields, `duration` and `easing` included, so that the flash record and the interpreter have one case: an instant Set is a Set whose `duration` is 0, not a Node of its own, and a converter must not drop the two fields from it.
 
-```json
-{ "type": "rampMotor", "target": { "branch": 0 }, "value": 200, "duration": 2500, "easing": "easeInOut", "next": [1, 2] }
-{ "type": "rampBrightness", "target": { "cocoon": 1 }, "value": 0, "duration": 750, "easing": "easeOut", "next": [] }
-{ "type": "rampBrightness", "target": { "mobile": true }, "value": 255, "duration": 10000, "easing": "easeIn", "next": [3] }
-```
-
-| Field       | Type             | Meaning |
-| ----------- | ---------------- | ------- |
-| `target`    | object           | What to act on. See [Targets](#targets). |
-| `value`     | see the table above | The value the property has when the Ramp ends. |
-| `perCocoon` | boolean          | Present exactly when `value` is random. See [`perCocoon`](#percocoon). |
-| `duration`  | integer ≥ 0, or a [range](#random-values) of them | How long the Ramp takes, in milliseconds. |
-| `easing`    | string           | How the change is paced. See [Easing](#easing). |
-| `next`      | array of integer | See [`next`](#next). |
-
-Two Paths running at once can address the same property of the same Cocoon. The file does nothing to prevent it. The run-time rule (editor spec, issue #1) is that the latest command wins and cancels any Ramp still running on that property of that Cocoon; other properties and other Cocoons are unaffected. Nothing is reset when the Animation restarts: every property carries over from one loop to the next.
+Two Paths running at once can address the same property of the same Cocoon. The file does nothing to prevent it. The run-time rule (editor spec, issue #1) is that the latest Set wins and cancels any Set still in progress on that property of that Cocoon; other properties and other Cocoons are unaffected. A Set with a `duration` of 0 completes at once, so it can cancel but never be cancelled. Nothing is reset when the Animation restarts: every property carries over from one loop to the next.
 
 ## Easing
 
-`easing` is present on every Ramp and is one of four strings:
+`easing` is present on every Set, is ignored when the Set's `duration` is 0, and is one of four strings:
 
 | `easing`      | The change… |
 | ------------- | ----------- |
@@ -338,13 +326,13 @@ A random number is an object with exactly two keys:
 
 ### Random durations
 
-`duration`, on `wait` and on every Ramp, can be a range in the same form:
+`duration`, on `wait` and on every Set, can be a range in the same form:
 
 ```json
-{ "type": "wait", "duration": { "min": 2000, "max": 6500 }, "next": [] }
+{ "type": "wait", "duration": { "min": 2, "max": 6.5 }, "next": [] }
 ```
 
-`min` and `max` are **whole milliseconds**, like every duration: the artist gives the range in seconds and the editor converts each end. Both are ≥ 0. The duration is drawn once each time the Node runs, and holds for that run.
+`min` and `max` are **seconds with at most three decimals**, like every duration: the artist gives the range in seconds and the editor rounds each end on its own. Both are ≥ 0. The duration is drawn once each time the Node runs, and holds for that run.
 
 ### Random counts
 
@@ -358,7 +346,7 @@ A random number is an object with exactly two keys:
 
 ### `perCocoon`
 
-A Set or a Ramp whose `value` is random also has `perCocoon`, which says how many draws a Target of several Cocoons gets:
+A Set whose `value` is random also has `perCocoon`, which says how many draws a Target of several Cocoons gets:
 
 | `perCocoon` | Meaning |
 | ----------- | ------- |
@@ -366,17 +354,17 @@ A Set or a Ramp whose `value` is random also has `perCocoon`, which says how man
 | `true`      | Each Cocoon in the Target draws its own value. |
 
 ```json
-{ "type": "setBrightness", "target": { "branch": 0 }, "value": { "min": 0, "max": 255 }, "perCocoon": true, "next": [2] }
+{ "type": "setBrightness", "target": { "branch": 0 }, "value": { "min": 0, "max": 255 }, "perCocoon": true, "duration": 0, "easing": "linear", "next": [2] }
 ```
 
 - `perCocoon` is present exactly when `value` is a range, and absent when `value` is a single number, where there is nothing to draw.
-- It applies to `value` only. A random `duration` is always drawn once for the Node, whatever `perCocoon` says, because a Ramp occupies its Path for one duration; a Node with a fixed `value` and a random `duration` has no `perCocoon`.
+- It applies to `value` only. A random `duration` is always drawn once for the Node, whatever `perCocoon` says, because a Set occupies its Path for one duration; a Node with a fixed `value` and a random `duration` has no `perCocoon`.
 - On a Target of one Cocoon the two mean the same.
 
-All of it together, a Ramp whose value and duration are both random:
+All of it together, a Set whose value and duration are both random:
 
 ```json
-{ "type": "rampMotor", "target": { "branch": 0 }, "value": { "min": 80, "max": 200 }, "perCocoon": false, "duration": { "min": 2000, "max": 6000 }, "easing": "easeInOut", "next": [1, 2] }
+{ "type": "setMotor", "target": { "branch": 0 }, "value": { "min": 80, "max": 200 }, "perCocoon": false, "duration": { "min": 2, "max": 6 }, "easing": "easeInOut", "next": [1, 2] }
 ```
 
 ## Targets

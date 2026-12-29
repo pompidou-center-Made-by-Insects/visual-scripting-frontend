@@ -52,7 +52,7 @@ describe('the problems list', () => {
         script({
           nodes: [
             node('start', 'start', {}),
-            node('light', 'setBrightness', { target: { kind: 'mobile' }, value: null }),
+            node('light', 'setBrightness', { target: { kind: 'mobile' }, value: null, duration: 0, easing: 'linear' }),
             node('hold', 'wait', { duration: 1 }),
           ],
           wires: [wire('start', 'light'), wire('light', 'hold')],
@@ -72,9 +72,9 @@ describe('the problems list', () => {
       nodes: [
         node('stray', 'wait', { duration: 9 }),
         node('start', 'start', {}),
-        node('stray light', 'setBrightness', { target: { kind: 'mobile' }, value: 1 }),
+        node('stray light', 'setBrightness', { target: { kind: 'mobile' }, value: 1, duration: 0, easing: 'linear' }),
         node('hold', 'wait', { duration: 1 }),
-        node('light', 'setBrightness', { target: { kind: 'cocoon', cocoonId: 'c1' }, value: 7 }),
+        node('light', 'setBrightness', { target: { kind: 'cocoon', cocoonId: 'c1' }, value: 7, duration: 0, easing: 'linear' }),
       ],
       wires: [wire('stray', 'stray light'), wire('start', 'hold'), wire('hold', 'light'), wire('stray', 'light')],
     })
@@ -96,8 +96,8 @@ describe('the problems list', () => {
     it('are left out of the Animation, which is still exported with the rest indexed without gaps', () => {
       expect(analyse(withStrays, unoR3).animation?.nodes).toEqual([
         { type: 'start', next: [1] },
-        { type: 'wait', duration: 1000, next: [2] },
-        { type: 'setBrightness', target: { cocoon: 0 }, value: 7, next: [] },
+        { type: 'wait', duration: 1, next: [2] },
+        { type: 'setBrightness', target: { cocoon: 0 }, value: 7, duration: 0, easing: 'linear', next: [] },
       ])
     })
 
@@ -136,7 +136,7 @@ describe('the problems list', () => {
 describe('a Target that is no longer in the Mobile Setup', () => {
   const lighting = (target: Parameters<typeof node<'setBrightness'>>[2]['target']) =>
     script({
-      nodes: [node('start', 'start', {}), node('light', 'setBrightness', { target, value: 5 })],
+      nodes: [node('start', 'start', {}), node('light', 'setBrightness', { target, value: 5, duration: 0, easing: 'linear' })],
       wires: [wire('start', 'light')],
     })
 
@@ -199,7 +199,7 @@ describe('a Target that is no longer in the Mobile Setup', () => {
       script({
         nodes: [
           node('start', 'start', {}),
-          node('stray', 'setBrightness', { target: { kind: 'branch', branchId: 'gone' }, value: 5 }),
+          node('stray', 'setBrightness', { target: { kind: 'branch', branchId: 'gone' }, value: 5, duration: 0, easing: 'linear' }),
         ],
       }),
       unoR3,

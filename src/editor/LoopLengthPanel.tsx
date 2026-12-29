@@ -14,11 +14,11 @@ export function LoopLengthPanel(props: { loopLength: LoopLength | null }) {
       {loopLength ? (
         <dl>
           <dt>Shortest</dt>
-          <dd>{seconds(loopLength.shortest)}</dd>
+          <dd>{formatSeconds(loopLength.shortest)}</dd>
           <dt>Longest</dt>
-          <dd>{seconds(loopLength.longest)}</dd>
+          <dd>{formatSeconds(loopLength.longest)}</dd>
           <dt>Typical (approximate)</dt>
-          <dd>≈ {seconds(loopLength.typical)}</dd>
+          <dd>≈ {formatSeconds(loopLength.typical)}</dd>
         </dl>
       ) : (
         <p className="hint">Not known yet. It is shown once the errors in the problems list are fixed.</p>
@@ -27,7 +27,7 @@ export function LoopLengthPanel(props: { loopLength: LoopLength | null }) {
   )
 }
 
-/** Milliseconds as seconds, to the hundredth, without trailing zeros: "5.5 s". */
-function seconds(milliseconds: number): string {
-  return `${Number((milliseconds / 1000).toFixed(2))} s`
+/** Seconds to the hundredth, without trailing zeros: "5.5 s". */
+function formatSeconds(seconds: number): string {
+  return `${Number(seconds.toFixed(2))} s`
 }
