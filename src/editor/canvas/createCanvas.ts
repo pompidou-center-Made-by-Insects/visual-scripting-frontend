@@ -1,7 +1,7 @@
 import { createRoot } from 'react-dom/client'
 import { ClassicPreset, NodeEditor, type GetSchemes } from 'rete'
 import { AreaExtensions, AreaPlugin } from 'rete-area-plugin'
-import { ConnectionPlugin, Presets as ConnectionPresets } from 'rete-connection-plugin'
+import { ClassicFlow, ConnectionPlugin, type SocketData } from 'rete-connection-plugin'
 import { MinimapPlugin, type MinimapExtra } from 'rete-minimap-plugin'
 import { Presets as ReactPresets, ReactPlugin, type ReactArea2D } from 'rete-react-plugin'
 import {
@@ -12,6 +12,7 @@ import {
   disconnect,
   fieldsOf,
   moveNode,
+  moveWire,
   outputsOf,
   pasteNodes,
   removeNode,
@@ -29,6 +30,8 @@ import {
 import type { Problem } from '../../analyser/problems'
 import type { ScriptStore } from '../store'
 import { FieldControl, FieldControlView, ValueSocketView } from './fields'
+import { MoveWireFlow } from './moveWireFlow'
+import { WireView } from './WireView'
 
 /**
  * The editor canvas: a thin Rete layer over the Script model.
@@ -74,6 +77,9 @@ const valueSockets: Record<ValueKind, ClassicPreset.Socket> = {
   number: new ClassicPreset.Socket('number'),
 }
 
+/** How far the pointer may move, in pixels, between press and release for it to be a click. */
+const clickTolerance = 4
+
 export function createCanvas(container: HTMLElement, store: ScriptStore): Canvas {
   const editor = new NodeEditor<Schemes>()
   const area = new AreaPlugin<Schemes, AreaExtra>(container)
@@ -86,12 +92,19 @@ export function createCanvas(container: HTMLElement, store: ScriptStore): Canvas
     ReactPresets.classic.setup({
       customize: {
         control: (data) => (data.payload instanceof FieldControl ? FieldControlView : null),
+        connection: () => WireView,
         socket: (data) => (data.payload === flowSocket ? ReactPresets.classic.Socket : ValueSocketView),
       },
     }),
   )
   render.addPreset(ReactPresets.minimap.setup({ size: 180 }))
-  connection.addPreset(ConnectionPresets.classic.setup())
+  // Dragging from an input takes off a wire that is there; any other drag draws a new wire.
+  connection.addPreset((socket) => {
+    const wire = wireToTakeFrom(socket)
+    return wire
+      ? new MoveWireFlow(wire, { lift: () => liftWire(wire), drop: (to) => dropWire(wire, to) })
+      : new ClassicFlow()
+  })
 
   editor.use(area)
   area.use(connection)
@@ -122,11 +135,6 @@ export function createCanvas(container: HTMLElement, store: ScriptStore): Canvas
         store.update((script) => connect(script, wire))
         break
       }
-      case 'connectionremoved': {
-        const wire = wireOf(context.data)
-        store.update((script) => disconnect(script, wire))
-        break
-      }
     }
     return context
   })
@@ -147,8 +155,96 @@ export function createCanvas(container: HTMLElement, store: ScriptStore): Canvas
   const selectedNodeIds = () =>
     [...selector.entities.values()].filter((e) => e.label === 'node').map((e) => e.id)
 
-  /** Removes the selected Nodes from the Script (Start stays). */
+  // --- Selecting a wire, and moving it ----------------------------------------
+
+  /** The wire the artist clicked. A wire and Nodes are never selected together. */
+  let selectedWire: Wire | null = null
+  /** The wire being dragged off its input. It stays in the Script, hidden, until it is dropped. */
+  let liftedWire: Wire | null = null
+
+  /** Puts the marks on the wires' elements; `styles.css` draws them. */
+  function applyWireMarks() {
+    for (const existing of editor.getConnections()) {
+      const element = area.connectionViews.get(existing.id)?.element
+      if (!element) continue
+      const wire = wireOf(existing)
+      element.toggleAttribute('data-wire-selected', selectedWire !== null && sameWire(selectedWire, wire))
+      element.toggleAttribute('data-wire-lifted', liftedWire !== null && sameWire(liftedWire, wire))
+    }
+  }
+
+  /** Selects this wire instead of any other, or none. */
+  function selectWire(wire: Wire | null) {
+    selectedWire = wire
+    applyWireMarks()
+    if (!wire) return
+    void selector.unselectAll()
+    // In front of the other wires, but behind every Node: wires come before Nodes in the page.
+    const view = editor.getConnections().find((existing) => sameWire(wireOf(existing), wire))
+    const element = view && area.connectionViews.get(view.id)?.element
+    const nodeElements = new Set<Element>([...area.nodeViews.values()].map((nodeView) => nodeView.element))
+    const { holder } = area.area.content
+    const firstNode = [...holder.children].find((child) => nodeElements.has(child))
+    if (element && firstNode) area.area.content.reorder(element, firstNode)
+  }
+
+  /** The wire that dragging from this socket takes off: the selected one if it ends here, else the first. */
+  function wireToTakeFrom(socket: SocketData): Wire | undefined {
+    if (socket.side !== 'input') return undefined
+    const wires = editor
+      .getConnections()
+      .map(wireOf)
+      .filter((wire) => wire.to.nodeId === socket.nodeId && wire.to.input === socket.key)
+    return wires.find((wire) => selectedWire && sameWire(wire, selectedWire)) ?? wires[0]
+  }
+
+  function liftWire(wire: Wire) {
+    liftedWire = wire
+    applyWireMarks()
+  }
+
+  /** Ends the drag of a wire, as one edit: it moves to the input it was dropped on, or is disconnected. */
+  function dropWire(wire: Wire, to: Wire['to'] | null) {
+    liftedWire = null
+    store.update((script) => (to ? moveWire(script, wire, to) : disconnect(script, wire)))
+    // The selection goes with the wire. If the wire was refused, `reconcile` clears the selection.
+    if (to && selectedWire && sameWire(selectedWire, wire)) selectedWire = { from: wire.from, to }
+    applyWireMarks()
+  }
+
+  /** Where the canvas was pressed, off any Node or socket (they keep their presses to themselves). */
+  let press: { x: number; y: number; target: EventTarget | null } | null = null
+
+  function onPointerDown(event: PointerEvent) {
+    press = event.button === 0 ? { x: event.clientX, y: event.clientY, target: event.target } : null
+  }
+
+  /** A press that did not move is a click: it selects the wire under it, or nothing. One that moved panned the canvas. */
+  function onPointerUp(event: PointerEvent) {
+    const pressed = press
+    press = null
+    if (!pressed || Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) > clickTolerance) return
+    const { target } = pressed
+    const clicked = editor
+      .getConnections()
+      .find((existing) => target instanceof Node && area.connectionViews.get(existing.id)?.element.contains(target))
+    selectWire(clicked ? wireOf(clicked) : null)
+  }
+  container.addEventListener('pointerdown', onPointerDown)
+  window.addEventListener('pointerup', onPointerUp)
+
+  area.addPipe((context) => {
+    if (context.type === 'nodepicked') selectWire(null)
+    return context
+  })
+
+  /** Removes the selected wire, or the selected Nodes, from the Script (Start stays). */
   function deleteSelection() {
+    const wire = selectedWire
+    if (wire) {
+      store.update((script) => disconnect(script, wire))
+      return
+    }
     const selected = selectedNodeIds()
     store.update((script) => selected.reduce(removeNode, script))
   }
@@ -181,6 +277,7 @@ export function createCanvas(container: HTMLElement, store: ScriptStore): Canvas
     // Once the canvas shows the new Nodes, select them, so they can be dragged into place or pasted over.
     queue = queue.then(async () => {
       if (destroyed) return
+      selectWire(null)
       await selector.unselectAll()
       for (const id of pasted) {
         if (editor.getNode(id)) await selectable.select(id, true)
@@ -204,6 +301,11 @@ export function createCanvas(container: HTMLElement, store: ScriptStore): Canvas
       } else if (!inField && key === 'v') {
         paste()
       }
+      return
+    }
+    if (event.key === 'Escape' && !inField) {
+      selectWire(null)
+      void selector.unselectAll()
       return
     }
     if (event.key !== 'Delete' && event.key !== 'Backspace') return
@@ -290,8 +392,11 @@ export function createCanvas(container: HTMLElement, store: ScriptStore): Canvas
     requestAnimationFrame(() => {
       if (!destroyed) refreshMinimap()
     })
-    // Nodes added just now have their elements only from here on.
+    // Nodes and wires added just now have their elements only from here on.
     applyMarks()
+    const selected = selectedWire
+    if (selected && !store.get().wires.some((wire) => sameWire(wire, selected))) selectedWire = null
+    applyWireMarks()
   }
 
   // Rete's changes are asynchronous, so reconciles run one after another, each against the latest Script.
@@ -318,6 +423,8 @@ export function createCanvas(container: HTMLElement, store: ScriptStore): Canvas
       destroyed = true
       unsubscribe()
       window.removeEventListener('keydown', onKeyDown)
+      container.removeEventListener('pointerdown', onPointerDown)
+      window.removeEventListener('pointerup', onPointerUp)
       area.destroy()
     },
   }

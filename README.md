@@ -56,9 +56,13 @@ The compiler points at steps 2, 3, 4 and 5 once step 1 is done. A new kind of fi
 
 The Script is the single source of truth, held in the store (`src/editor/store.ts`). Every edit is `store.update(operation, mergeKey?)` with an operation from the Script model, and the store keeps the Scripts it has held: `undo()`, `redo()`, `canUndo()` and `canRedo()` (`useHistory` for React). Each edit is one undo step. Edits passed the same `mergeKey` within a second of each other are one step; fields use it for continuous edits only (typing a number), never for a click.
 
-Copy and paste are Script model operations (`copyNodes` and `pasteNodes` in `src/script/clipboard.ts`); the canvas only supplies the selection and the shortcuts. Undo and redo are Ctrl+Z and Ctrl+Shift+Z or Ctrl+Y, copy and paste Ctrl+C and Ctrl+V, and Delete removes the selected Nodes. The canvas also shows a minimap (`rete-minimap-plugin`) for finding the way around a large Script.
+Copy and paste are Script model operations (`copyNodes` and `pasteNodes` in `src/script/clipboard.ts`); the canvas only supplies the selection and the shortcuts. Undo and redo are Ctrl+Z and Ctrl+Shift+Z or Ctrl+Y, copy and paste Ctrl+C and Ctrl+V, and Delete removes the selected Nodes or the selected wire. The canvas also shows a minimap (`rete-minimap-plugin`) for finding the way around a large Script.
 
 Because undo, redo, paste and opening a file all just replace the Script, the canvas needs no code for them: it changes Rete's Nodes and connections to match whatever Script the store holds.
+
+### Selecting and moving wires
+
+Clicking a wire selects it, one at a time and never together with Nodes; Escape or a click on empty canvas selects nothing. Dragging from an input takes off the selected wire if it ends there, and otherwise the first wire into that input. The drag is one edit, made on the drop (`moveWire` or `disconnect`): until then the wire stays in the Script and is only hidden (`src/editor/canvas/moveWireFlow.ts`). The selection belongs to the canvas and is never saved.
 
 ### Value Nodes and data wires
 
