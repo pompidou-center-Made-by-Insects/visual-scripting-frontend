@@ -2,7 +2,7 @@ import type { BaseSchemes } from 'rete'
 import { Flow, type SocketData } from 'rete-connection-plugin'
 import type { Wire } from '../../script'
 
-type Pick = Parameters<Flow<BaseSchemes, never[]>['pick']>[0]
+type PickParams = Parameters<Flow<BaseSchemes, never[]>['pick']>[0]
 type Context<Schemes extends BaseSchemes, K extends unknown[]> = Parameters<Flow<Schemes, K>['pick']>[1]
 
 /**
@@ -27,7 +27,7 @@ export class MoveWireFlow<Schemes extends BaseSchemes, K extends unknown[]> exte
     super()
   }
 
-  async pick({ socket, event }: Pick, context: Context<Schemes, K>): Promise<void> {
+  async pick({ socket, event }: PickParams, context: Context<Schemes, K>): Promise<void> {
     if (event === 'up') {
       this.finish(socket.side === 'input' ? { nodeId: socket.nodeId, input: socket.key } : null)
       return
