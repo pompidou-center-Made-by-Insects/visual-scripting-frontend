@@ -19,7 +19,8 @@ Needs Node.js 22.12 or later, on an even-numbered release: 22, 24, or 26 and up.
 ```sh
 npm install
 npm run dev        # the editor, served locally
-npm test           # the Analyser's tests
+npm test           # the Analyser's tests, with a short run of the fuzz
+npm run fuzz       # a long hunt with the fuzz, about a minute
 npm run typecheck
 npm run build      # typecheck, then a static site in dist/
 ```
@@ -86,6 +87,12 @@ The board budget (`src/analyser/boardBudget.ts`) says whether the Script fits on
 - **The most Paths at once** is worked out from the flow in `src/analyser/pathCount.ts`, against `maxPaths`. Wires begun together add up, a Random Choice counts its busiest option, a Repeat counts the busier of Body and Done, and what follows a Wait for All is counted beside only the Paths that were never on their way to it. It takes no account of how long anything lasts, so it may say more than can really happen, never fewer. A Node type that begins its exits in a new way needs a case there.
 
 The Uno R3's three limits are conservative choices explained in the profile, not measurements; the firmware developer should confirm them.
+
+### The fuzz
+
+`src/analyser/fuzz/` checks the Analyser's promises against a simulator of the Mobile. `generator.ts` makes random Scripts from a seed, `simulator.ts` plays the Animation of each accepted one many times, following [`docs/animation-format.md`](docs/animation-format.md), and `comparison.ts` fails if anything it sees contradicts the Analyser: a Path left waiting, more Paths at once than counted, a collision without a warning, a loop outside the Loop Length. It is all test code: nothing in the editor may import it (ADR 3), and the simulator imports no rule of the Analyser, so that the two cannot share a mistake.
+
+`npm test` plays the same Scripts every time. `npm run fuzz` plays many more from a new seed; the environment variables `FUZZ_SEED`, `FUZZ_SCRIPTS` and `FUZZ_PLAYS` choose others. A failure prints its seed and the smallest failing Script as code: paste it into an ordinary Analyser test, and fix the Analyser with it. A new Node type needs its run-time behaviour in the simulator and a place in the generator.
 
 ## Script files and autosave
 

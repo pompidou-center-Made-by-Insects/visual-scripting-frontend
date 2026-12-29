@@ -1,0 +1,92 @@
+import { describe, expect, it } from 'vitest'
+import { BODY, catalog, VALUE } from '../../script/catalog'
+import type { NodeType, Script } from '../../script/types'
+import { dataWire, node, script, wire } from '../testing'
+import { asTestCode, randomScript } from './generator'
+import { seededRandom } from './random'
+
+const scripts = Array.from({ length: 500 }, (_, seed) => randomScript(seededRandom(seed)))
+const share = (has: (script: Script) => boolean) => scripts.filter(has).length / scripts.length
+
+const controlWires = (s: Script) => s.wires.filter((w) => w.from.output !== VALUE)
+const idsOf = (s: Script, type: NodeType) => s.nodes.filter((n) => n.type === type).map((n) => n.id)
+/** The Wait for Alls that several wires lead to. */
+const joins = (s: Script) =>
+  idsOf(s, 'waitForAll').filter((id) => controlWires(s).filter((w) => w.to.nodeId === id).length > 1)
+/** Every Node that wires lead to from the given ones, themselves included. */
+const onwardsFrom = (s: Script, ids: string[]) => {
+  const reached = new Set(ids)
+  for (const id of reached) for (const w of controlWires(s)) if (w.from.nodeId === id) reached.add(w.to.nodeId)
+  return reached
+}
+const bodyOf = (s: Script, repeat: string) =>
+  onwardsFrom(s, controlWires(s).filter((w) => w.from.nodeId === repeat && w.from.output === BODY).map((w) => w.to.nodeId))
+
+describe('the random Scripts', () => {
+  it('are the same again for the same seed', () => {
+    expect(randomScript(seededRandom(7))).toEqual(randomScript(seededRandom(7)))
+    expect(randomScript(seededRandom(7))).not.toEqual(randomScript(seededRandom(8)))
+  })
+
+  it('are small, with one Start', () => {
+    for (const s of scripts) {
+      expect(idsOf(s, 'start')).toHaveLength(1)
+      expect(s.nodes.length).toBeLessThanOrEqual(30)
+    }
+  })
+
+  it.each(Object.keys(catalog) as NodeType[])('hold %s often', (type) => {
+    expect(share((s) => idsOf(s, type).length > 0)).toBeGreaterThan(0.2)
+  })
+
+  it('have the hard shapes often', () => {
+    const forks = (s: Script) =>
+      controlWires(s).some((a) => controlWires(s).some((b) => a !== b && a.from.nodeId === b.from.nodeId && a.from.output === b.from.output))
+    expect(share(forks)).toBeGreaterThan(0.5)
+    expect(share((s) => joins(s).length > 0)).toBeGreaterThan(0.4)
+    // A Random Choice ahead of a join.
+    expect(share((s) => joins(s).some((id) => onwardsFrom(s, idsOf(s, 'randomChoice')).has(id)))).toBeGreaterThan(0.15)
+
+    // A join inside a Repeat Body, and one that a Body and Nodes outside it both lead to.
+    const joinsOfBody = (across: boolean) => (s: Script) =>
+      idsOf(s, 'repeat').some((repeat) => {
+        const body = bodyOf(s, repeat)
+        return joins(s).some(
+          (id) =>
+            body.has(id) &&
+            controlWires(s).some((w) => w.to.nodeId === id && !body.has(w.from.nodeId) && w.from.nodeId !== repeat) === across,
+        )
+      })
+    expect(share(joinsOfBody(false))).toBeGreaterThan(0.05)
+    expect(share(joinsOfBody(true))).toBeGreaterThan(0.05)
+  })
+
+  it('have Sets both instant and with a duration', () => {
+    const sets = scripts.flatMap((s) => s.nodes.flatMap((n) => (n.type === 'setBrightness' || n.type === 'setMotorSpeed' ? [n.fields] : [])))
+    const instant = sets.filter((fields) => fields.duration === 0).length / sets.length
+    expect(instant).toBeGreaterThan(0.2)
+    expect(instant).toBeLessThan(0.8)
+  })
+
+  it('have Random Numbers wired into durations, values and counts, a duration on half seconds', () => {
+    const fed = scripts.flatMap((s) =>
+      s.wires.flatMap((w) => {
+        const source = s.nodes.find((n) => n.id === w.from.nodeId)
+        return source?.type === 'randomNumber' ? [{ field: w.to.input, ...source.fields }] : []
+      }),
+    )
+    expect(new Set(fed.map((f) => f.field))).toEqual(new Set(['duration', 'value', 'count']))
+    for (const { min, max } of fed.filter((f) => f.field === 'duration')) {
+      expect(Number.isInteger(min! * 2) && Number.isInteger(max! * 2)).toBe(true)
+    }
+  })
+})
+
+describe('a Script written out for an Analyser test', () => {
+  it('is code that builds the same Script with the helpers of testing.ts', () => {
+    for (const s of scripts.slice(0, 50)) {
+      const build = new Function('script', 'node', 'wire', 'dataWire', `return ${asTestCode(s)}`)
+      expect(build(script, node, wire, dataWire)).toEqual(s)
+    }
+  })
+})
