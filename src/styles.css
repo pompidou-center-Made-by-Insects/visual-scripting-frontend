@@ -192,6 +192,42 @@ button.primary {
   background-size: 20px 20px;
 }
 
+/*
+ * The invisible, wider line under a wire, which takes the pointer (`WireView`). It lies below the
+ * visible lines of all wires, so pointing right at a line always finds that wire and not a neighbour.
+ */
+.wire-hit-area {
+  position: absolute;
+  z-index: -1;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.wire-hit-area path {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 20px;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+
+/* The wire under the pointer, the wire selected, and the wire being dragged off its input (`applyWireMarks`). */
+.canvas :where(:has(> .wire-hit-area):hover) [data-testid='connection'] path {
+  stroke: #1f4e79;
+  stroke-width: 7px;
+}
+
+.canvas [data-wire-selected] [data-testid='connection'] path {
+  stroke: #d6247f;
+  stroke-width: 8px;
+}
+
+.canvas [data-wire-lifted] {
+  display: none;
+}
+
 /* A Node's field, inside Rete's Node. */
 .field {
   display: block;

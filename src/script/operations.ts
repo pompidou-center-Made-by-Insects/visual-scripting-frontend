@@ -136,6 +136,17 @@ export function disconnect(script: Script, wire: Wire): Script {
   return { ...script, wires: script.wires.filter((w) => !sameWire(w, wire)) }
 }
 
+/** Moves the end of a wire to another input, as one edit. Not allowed where the wire could not be added (`canConnect`). */
+export function moveWire(script: Script, wire: Wire, to: Wire['to']): Script {
+  const moved = { from: wire.from, to }
+  if (sameWire(wire, moved)) return script
+  const without = disconnect(script, wire)
+  // A wire the Script does not have cannot be moved.
+  if (without === script) return script
+  const after = connect(without, moved)
+  return after === without ? script : after
+}
+
 export function sameWire(a: Wire, b: Wire): boolean {
   return (
     a.from.nodeId === b.from.nodeId &&
