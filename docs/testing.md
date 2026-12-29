@@ -1,11 +1,11 @@
 # Testing
 
-Pure modules have tests; the editor has a smoke run.
+Pure modules have tests; the editor has a smoke run. The pure modules are plain data and pure functions: the Analyser (`src/analyser/`) and the Script model (`src/script/`), which includes the undo and redo history. Their tests sit beside them.
 
 | | Tests | Smoke run |
 | --- | --- | --- |
 | Command | `npm test` | `npm run smoke` |
-| Lives in | `src/**/*.test.ts` | `smoke/*.smoke.ts` |
+| Lives in | `src/analyser/` and `src/script/`, as `*.test.ts` | `smoke/*.smoke.ts` |
 | Runs | in Node, in seconds, with no browser | the built site, in headless Chromium |
 | Answers | is each rule of the language right? | does the editor really edit the Script, and show what the Analyser returns? |
 
@@ -14,6 +14,32 @@ Pure modules have tests; the editor has a smoke run.
 **A rule of the language belongs in a test of a pure module**: what a Node exports, what is a problem, how the Loop Length adds up. `README.md` shows the pattern. Do this for every case of a rule. Never check a rule's cases through the browser.
 
 **What only a browser can show belongs in the smoke run**: that a wire can be dragged between two sockets, that typing in a field changes the Script, that a problem appears in the problems list, that Export downloads a file. One case of each is enough.
+
+## What gates a change
+
+Every pull request runs these, and shows the result of each (`.github/workflows/checks.yml`). A push to `main` runs the same checks before the deploy, and a failure in any of them stops it.
+
+| Check | Locally |
+| --- | --- |
+| Automated tests | `npm test` |
+| Rule checks | `npm run rules` |
+| Typecheck, build and smoke run | `npm run smoke` |
+
+When the smoke run fails there, its screenshots are kept with the run. Open the failed run from the check on the pull request, go to its Summary and download the `smoke-screenshots` artifact at the bottom, or use `gh run download <run id> -n smoke-screenshots`. Nothing is kept when the smoke run passes.
+
+## The rule checks
+
+```sh
+npm run rules
+```
+
+It fails, naming the file, when a change breaks one of these:
+
+- **The Script model stays pure.** Nothing in `src/script/` imports Rete, React or the editor, or uses anything a browser provides, even what Node.js provides too (`fetch`, timers, `console`). ESLint checks it, with `eslint.config.js`; a comment cannot switch it off.
+- **Tests live where they belong**, in the places the table at the top gives. A test file anywhere else is one the commands above would not run, or a test of something the smoke run should cover.
+- **The Mobile is not called by the last word `GLOSSARY.md` says to avoid for it**, in any file of the repo, on its own or within an identifier. The ADRs and the glossary's own entry are exempt.
+
+The last two are in `checks/files.js`. It has no tests, so after changing it, break each rule on purpose and see it fail.
 
 ## The smoke run
 
