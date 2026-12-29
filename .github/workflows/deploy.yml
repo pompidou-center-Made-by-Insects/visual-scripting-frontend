@@ -23,7 +23,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      # The Analyser's tests. A failure here stops the job, so nothing is deployed.
+      # The automated tests. A failure here stops the job, so nothing is deployed.
       - run: npm test
       # Typechecks, then builds the static site into dist/.
       - run: npm run build

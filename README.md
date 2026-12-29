@@ -10,7 +10,7 @@ Vocabulary is defined in [`GLOSSARY.md`](GLOSSARY.md); decisions are recorded in
 
 Open the link in a desktop browser. There is nothing to install and no account.
 
-Every push to `main` runs the Analyser's tests, builds the site and publishes it to GitHub Pages (`.github/workflows/deploy.yml`). A failing test or typecheck stops the deploy, and the last published version stays up. The site is built with relative asset paths, so it works from the Pages sub-path.
+Every push to `main` runs the automated tests, builds the site and publishes it to GitHub Pages (`.github/workflows/deploy.yml`). A failing test or typecheck stops the deploy, and the last published version stays up. The site is built with relative asset paths, so it works from the Pages sub-path.
 
 ## Running it
 
@@ -19,7 +19,7 @@ Needs Node.js 22.12 or later, on an even-numbered release: 22, 24, or 26 and up.
 ```sh
 npm install
 npm run dev        # the editor, served locally
-npm test           # the Analyser's tests
+npm test           # the automated tests, no browser needed
 npm run typecheck
 npm run build      # typecheck, then a static site in dist/
 ```
@@ -28,12 +28,12 @@ npm run build      # typecheck, then a static site in dist/
 
 | Folder          | What it holds |
 | --------------- | ------------- |
-| `src/script/`   | The **Script model**: a Script as plain data (Nodes, wires, Mobile Setup), the Node catalog, and the operations that edit a Script. No dependency on Rete, React or the browser. |
-| `src/analyser/` | The **Analyser**: `analyse(script, board)`, one pure function from a Script and a board profile to everything the editor knows about it (the Animation JSON, the problems list, the Loop Length and the board budget). Every rule of the language lives here, and it is the only module with automated tests. |
+| `src/script/`   | The **Script model**: a Script as plain data (Nodes, wires, Mobile Setup), the Node catalog, the operations that edit a Script, and its undo and redo history. No dependency on Rete, React or the browser. |
+| `src/analyser/` | The **Analyser**: `analyse(script, board)`, one pure function from a Script and a board profile to everything the editor knows about it (the Animation JSON, the problems list, the Loop Length and the board budget). Every rule of the language lives here. |
 | `src/boards/`   | **Board profiles**: the known boards and their limits, which the board budget is measured against. Moving to another board is a new profile here. |
-| `src/editor/`   | The React app. `store.ts` holds the Script being edited and its undo history. `canvas/` is a thin Rete v2 layer that shows the Script and turns what the artist does into Script model operations. `MobileSetupPanel.tsx` edits the Mobile Setup through the operations in `src/script/mobile.ts`. |
+| `src/editor/`   | The React app. `store.ts` holds the Script being edited, with its history, for React. `canvas/` is a thin Rete v2 layer that shows the Script and turns what the artist does into Script model operations. `MobileSetupPanel.tsx` edits the Mobile Setup through the operations in `src/script/mobile.ts`. |
 
-A test states a Script as plain data and asserts on what `analyse` returns. It never involves Rete or a browser. See `src/analyser/export.test.ts` for the pattern.
+Which modules have automated tests is stated in [`CLAUDE.md`](CLAUDE.md). A test states its input as plain data and asserts on what the function returns; `src/analyser/testing.ts` has helpers for stating a Script. See `src/analyser/export.test.ts` and `src/script/operations.test.ts` for the pattern.
 
 ### Adding a Node type
 
@@ -54,7 +54,7 @@ The compiler points at steps 2, 3, 4 and 5 once step 1 is done. A new kind of fi
 
 ### The store: undo, redo, copy and paste
 
-The Script is the single source of truth, held in the store (`src/editor/store.ts`). Every edit is `store.update(operation, mergeKey?)` with an operation from the Script model, and the store keeps the Scripts it has held: `undo()`, `redo()`, `canUndo()` and `canRedo()` (`useHistory` for React). Each edit is one undo step. Edits passed the same `mergeKey` within a second of each other are one step; fields use it for continuous edits only (typing a number), never for a click.
+The Script is the single source of truth, held in the store (`src/editor/store.ts`). Every edit is `store.update(operation, mergeKey?)` with an operation from the Script model, and the store keeps the Scripts it has held, as a history that is plain data (`src/script/history.ts`): `undo()`, `redo()`, `canUndo()` and `canRedo()` (`useHistory` for React). Each edit is one undo step. Edits passed the same `mergeKey` within a second of each other are one step; fields use it for continuous edits only (typing a number), never for a click.
 
 Copy and paste are Script model operations (`copyNodes` and `pasteNodes` in `src/script/clipboard.ts`); the canvas only supplies the selection and the shortcuts. Undo and redo are Ctrl+Z and Ctrl+Shift+Z or Ctrl+Y, copy and paste Ctrl+C and Ctrl+V, and Delete removes the selected Nodes. The canvas also shows a minimap (`rete-minimap-plugin`) for finding the way around a large Script.
 

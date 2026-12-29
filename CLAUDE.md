@@ -14,7 +14,7 @@ Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/ag
 
 ## Code
 
-Module layout, commands and how to add a Node type are in `README.md`. Only the Analyser (`src/analyser/`) has automated tests; `src/script/` must not import Rete, React or browser APIs.
+Module layout, commands and how to add a Node type are in `README.md`. Pure modules (plain data and pure functions: the Analyser in `src/analyser/` and the Script model in `src/script/`) have automated tests beside them, run by `npm test` with no browser. `src/script/` must not import Rete, React or browser APIs.
 
 ### Animation JSON format
 
