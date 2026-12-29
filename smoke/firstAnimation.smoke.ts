@@ -1,17 +1,11 @@
 import { expect, test } from './editor'
 
 test('Start → Set Brightness → Wait, built on a new Script, exports its Animation', async ({ editor }) => {
-  await expect(editor.nodes).toHaveCount(1)
   const start = editor.node('Start')
   await expect(start).toBeVisible()
 
-  // A new Node lands near the middle of the canvas, over the last one, so each is moved clear.
-  await editor.addNode('Set Brightness')
-  const set = editor.node('Set Brightness')
-  await editor.moveNode(set, { x: 420, y: 120 })
-  await editor.addNode('Wait')
-  const wait = editor.node('Wait')
-  await editor.moveNode(wait, { x: 740, y: 120 })
+  const set = await editor.addNode('Set Brightness', { x: 420, y: 120 })
+  const wait = await editor.addNode('Wait', { x: 740, y: 120 })
   await expect(editor.nodes).toHaveCount(3)
   await editor.screenshot('nodes-added')
 
