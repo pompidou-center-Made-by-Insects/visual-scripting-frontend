@@ -61,12 +61,12 @@ describe('exporting a Set', () => {
     ).toMatchObject({ duration: 0.333 })
   })
 
-  it('exports a Random Number wired into the duration as a range in seconds, each end rounded', () => {
+  it('exports a Random Number wired into the duration as a range in seconds', () => {
     const animation = animationOf(
       script({
         nodes: [
           node('start', 'start', {}),
-          node('time', 'randomNumber', { min: 0.12345, max: 2.5 }),
+          node('time', 'randomNumber', { min: 0.5, max: 2.5 }),
           node('n', 'setMotorSpeed', { target: { kind: 'mobile' }, value: 200, duration: 0, easing: 'easeOut' }),
         ],
         wires: [wire('start', 'n'), dataWire('time', 'n', 'duration')],
@@ -77,7 +77,7 @@ describe('exporting a Set', () => {
       type: 'setMotor',
       target: { mobile: true },
       value: 200,
-      duration: { min: 0.123, max: 2.5 },
+      duration: { min: 0.5, max: 2.5 },
       easing: 'easeOut',
       next: [],
     })

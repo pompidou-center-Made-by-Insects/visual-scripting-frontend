@@ -1,6 +1,6 @@
 import { definitionOf, VALUE, wiredValueKind, type FieldDefinition } from '../script/catalog'
 import type { NumberRange, Script, ScriptNode } from '../script/types'
-import { acceptedBy, anyNumber } from './limits'
+import { acceptedBy, acceptedWhenRandom, anyNumber } from './limits'
 
 /**
  * The Value Node a field of a Node draws from, or `null` when the field holds
@@ -40,17 +40,18 @@ function typedIn(node: ScriptNode, name: string): unknown {
 /**
  * The number the named field of a Node ends up with: the typed number, or the
  * range of the Random Number wired into the field. `null` while that is not
- * something the field accepts (`acceptedBy`), so everything that reads a
+ * something the field accepts (`acceptedBy`, `acceptedWhenRandom`), so everything that reads a
  * number field agrees on what is valid.
  */
 export function numberOf(script: Script, node: ScriptNode, fieldName: string): number | NumberRange | null {
   const field = fieldNamed(node, fieldName)
   const accepts = field && acceptedBy(field)
-  if (!accepts) return null
+  const acceptsRandom = field && acceptedWhenRandom(field)
+  if (!accepts || !acceptsRandom) return null
   const source = valueNodeInto(script, node, field)
   if (source) {
     const range = rangeOf(source)
-    return range && accepts.fits(range.min) && accepts.fits(range.max) ? range : null
+    return range && acceptsRandom.fits(range.min) && acceptsRandom.fits(range.max) ? range : null
   }
   const typed = typedIn(node, fieldName)
   return accepts.fits(typed) ? typed : null

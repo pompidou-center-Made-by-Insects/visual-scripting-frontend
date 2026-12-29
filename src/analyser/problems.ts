@@ -3,7 +3,7 @@ import { targetExists } from '../script/mobile'
 import type { MobileSetup, Script, ScriptNode, Target } from '../script/types'
 import { collisionProblems } from './collisions'
 import type { Flow } from './flow'
-import { acceptedBy, isEasing, weights } from './limits'
+import { acceptedBy, acceptedWhenRandom, isEasing, weights } from './limits'
 import { rangeOf, valueNodeInto } from './values'
 import { waitForAllProblems } from './waitForAll'
 
@@ -253,16 +253,17 @@ function unacceptedValues(node: ScriptNode, script: Script): Problem[] {
       problems.push(unaccepted(field, `be one of ${Object.values(easingLabels).join(', ')}`))
     }
     const limits = acceptedBy(field)
-    if (!limits) continue
+    const randomLimits = acceptedWhenRandom(field)
+    if (!limits || !randomLimits) continue
     const source = valueNodeInto(script, node, field)
     if (source) {
       // A Random Number with no range yet has its own error.
       const range = rangeOf(source)
-      if (!range || (limits.fits(range.min) && limits.fits(range.max))) continue
+      if (!range || (randomLimits.fits(range.min) && randomLimits.fits(range.max))) continue
       problems.push({
         severity: 'error',
         kind: 'rangeDoesNotFit',
-        message: `${definitionOf(source.type).label} (${range.min} to ${range.max}) does not fit "${field.label}" of ${definition.label}, which takes ${limits.described}.`,
+        message: `${definitionOf(source.type).label} (${range.min} to ${range.max}) does not fit "${field.label}" of ${definition.label}, which takes ${randomLimits.described}.`,
         nodeId: node.id,
         relatedNodeIds: [source.id],
       })
