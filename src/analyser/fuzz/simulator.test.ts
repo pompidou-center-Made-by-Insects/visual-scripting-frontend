@@ -74,14 +74,14 @@ describe('playing an Animation', () => {
 })
 
 describe('playing random durations', () => {
-  it('draws in steps of half a second, both ends included', () => {
-    const lengths = playsOf(start(1), wait({ min: 0.5, max: 2 })).map((p) => p.milliseconds)
-    expect(distinct(lengths)).toEqual([500, 1000, 1500, 2000])
+  it('draws in steps of 0.05 seconds, both ends included', () => {
+    const lengths = playsOf(start(1), wait({ min: 0.05, max: 0.3 })).map((p) => p.milliseconds)
+    expect(distinct(lengths)).toEqual([50, 100, 150, 200, 250, 300])
   })
 
   it('reaches both ends of a range that is not a whole number of steps', () => {
-    const lengths = playsOf(start(1), set({ min: 0.1, max: 0.8 })).map((p) => p.milliseconds)
-    expect(distinct(lengths)).toEqual([100, 600, 800])
+    const lengths = playsOf(start(1), set({ min: 0.01, max: 0.08 })).map((p) => p.milliseconds)
+    expect(distinct(lengths)).toEqual([10, 60, 80])
   })
 })
 
@@ -143,12 +143,12 @@ describe('playing a Repeat', () => {
 })
 
 describe('playing a shared number', () => {
-  const draw = (min: number, max: number, step: 1 | 0.5, ...next: number[]): AnimationNode => ({ type: 'draw', slot: 0, min, max, step, next })
+  const draw = (min: number, max: number, step: 1 | 0.05, ...next: number[]): AnimationNode => ({ type: 'draw', slot: 0, min, max, step, next })
 
   it('is the same for every Node that reads it, in the steps it was drawn in', () => {
-    const plays = playsOf(start(1), draw(1, 2, 0.5, 2), wait({ shared: 0 }, 3), wait({ shared: 0 }))
+    const plays = playsOf(start(1), draw(0.05, 0.3, 0.05, 2), wait({ shared: 0 }, 3), wait({ shared: 0 }))
 
-    expect(distinct(plays.map((p) => p.milliseconds))).toEqual([2000, 3000, 4000])
+    expect(distinct(plays.map((p) => p.milliseconds))).toEqual([100, 200, 300, 400, 500, 600])
     expect(plays.flatMap((p) => [...p.staleReads])).toEqual([])
   })
 
