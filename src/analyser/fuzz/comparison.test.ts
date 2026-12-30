@@ -55,7 +55,7 @@ describe('comparing what the Analyser says with what the simulator sees', () => 
       nodes: [
         start,
         dim('set', { kind: 'mobile' }),
-        node('change', 'changeBrightness', { target: { kind: 'cocoon', cocoonId: 'c1' }, direction: 'down', amount: 9, duration: 1, easing: 'linear' }),
+        node('change', 'changeBrightness', { target: { kind: 'cocoon', cocoonId: 'c1' }, direction: 'down', amount: 0, duration: 1, easing: 'linear' }),
       ],
       wires: [wire('start', 'set'), wire('start', 'change')],
     })
@@ -74,6 +74,21 @@ describe('comparing what the Analyser says with what the simulator sees', () => 
     expect(foundIn(twice, () => ({ problems: [] }))).toEqual([
       'dim and dim ran at once on the same property of a shared Cocoon, with no collision warning',
     ])
+  })
+
+  it('finds a known level that goes past a limit with no warning, and none that is unknown on some way', () => {
+    const c1: Target = { kind: 'cocoon', cocoonId: 'c1' }
+    const change = node('change', 'changeBrightness', { target: c1, direction: 'down', amount: 10, duration: 0, easing: 'linear' })
+    const known = script({ nodes: [start, dim('set', c1), change], wires: [wire('start', 'set'), wire('set', 'change')] })
+    const silent = () => ({ problems: [] })
+    expect(foundIn(known)).toEqual([])
+    expect(foundIn(known, silent)).toEqual(['change took a known level to -1, with no warning that it could'])
+
+    const mostlyKnown = script({
+      nodes: [start, node('choice', 'randomChoice', { options: [{ id: 'x', weight: 255 }, { id: 'y', weight: 1 }] }), dim('set', c1), change],
+      wires: [wire('start', 'choice'), wire('choice', 'set', 'x'), wire('choice', 'change', 'y'), wire('set', 'change')],
+    })
+    expect(foundIn(mostlyKnown, silent)).toEqual([])
   })
 
   it('finds a loop shorter than the shortest or longer than the longest, by a millisecond', () => {

@@ -3,7 +3,7 @@ import { outputsOf } from '../../script/catalog'
 import type { Script } from '../../script/types'
 import { analyse, type Analysis } from '../analyse'
 import type { Animation, AnimationNode } from '../animation'
-import type { ProblemKind } from '../problems'
+import type { Problem, ProblemKind } from '../problems'
 import { asTestCode, randomScript } from './generator'
 import { seededRandom, type Random } from './random'
 import { cocoonsOf, play, propertyOf, togetherKey, type Played, type Reference } from './simulator'
@@ -107,6 +107,7 @@ export function contradictionsIn(
   )
 
   const found = new Set<string>()
+  const levels = watchLevels(animation, ids, warned, problems)
   let completedWaitForAll = false
   const compare = (played: Played) => {
     if (!played.ended) found.add('The loop never ended')
@@ -130,6 +131,7 @@ export function contradictionsIn(
         found.add(`${pair} ran at once on the same property of a shared Cocoon, with no collision warning`)
       }
     }
+    levels.watch(played)
     const seconds = played.milliseconds / 1000
     const within = seconds >= loopLength.shortest - TOLERANCE && seconds <= loopLength.longest + TOLERANCE
     if (played.ended && !within) {
@@ -137,7 +139,49 @@ export function contradictionsIn(
     }
   }
   for (let i = 0; i < plays; i++) compare(play(animation, random))
+  // A way to a Change with no Set on it may not have been taken yet, which would make its level unknown.
+  for (let i = 0; i < MOST_PLAYS_FOR_LEVELS && levels.past().length > 0; i++) {
+    levels.watch(play(animation, random, { stubborn: i % 2 === 0 }))
+  }
+  for (const contradiction of levels.past()) found.add(contradiction)
   return { contradictions: [...found], completedWaitForAll }
+}
+
+/** How many more plays to look for a way on which a level is unknown, before saying that the Analyser missed a warning. */
+const MOST_PLAYS_FOR_LEVELS = 2000
+
+/**
+ * Watches for a Change that goes past 0 or 255 from a known level with no
+ * warning. Going by what is seen, a level is known when a Set made it so
+ * earlier in the loop, and neither that Set nor any Node that has moved it
+ * since, nor the Change, may run beside another on it: those have a collision
+ * warning. One play in which the level is unknown at a Change is enough for the
+ * Analyser to be right to say nothing of it.
+ */
+function watchLevels(animation: Animation, ids: string[], collisions: Set<string>, problems: Problem[]) {
+  const warned = new Set(problems.filter((p) => p.kind === 'changeMightReachLimit').map((p) => p.nodeId))
+  const contested = new Set<string>()
+  animation.nodes.forEach((one, a) =>
+    animation.nodes.forEach((other, b) => {
+      if (!actOnTheSame(animation, one, other) || !collisions.has(pairOf(ids[a]!, ids[b]!))) return
+      if (!('target' in one) || !('target' in other)) return
+      const covered = cocoonsOf(other.target, animation)
+      for (const cocoon of cocoonsOf(one.target, animation)) if (covered.includes(cocoon)) contested.add(`${a} ${cocoon}`)
+    }),
+  )
+  const unknown = new Set<string>()
+  const past = new Map<string, string>()
+  return {
+    watch({ moves }: Played) {
+      for (const { node, cocoon, since, unheld } of moves) {
+        if (!('amount' in animation.nodes[node]!) || warned.has(ids[node])) continue
+        const key = `${node} ${cocoon}`
+        if (!since || [...since, node].some((mover) => contested.has(`${mover} ${cocoon}`))) unknown.add(key)
+        else if (unheld < 0 || unheld > 255) past.set(key, `${ids[node]} took a known level to ${unheld}, with no warning that it could`)
+      }
+    },
+    past: () => [...past].filter(([key]) => !unknown.has(key)).map(([, contradiction]) => contradiction),
+  }
 }
 
 /** Two Nodes of a Script, whichever is given first. */

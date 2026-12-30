@@ -335,6 +335,28 @@ describe('playing the levels', () => {
     }
   })
 
+  it('says where a Change would go with no limits, and what moved the level since the latest Set', () => {
+    const { moves } = playOf(start(1), by('up', 0, { next: [2] }), to(200, { next: [3] }), by('up', 100, { next: [4] }), by('down', 1))
+
+    expect(moves.map(({ since }) => since)).toEqual([null, null, [2], [2, 3]])
+    expect(moves.slice(1).map(({ unheld }) => unheld)).toEqual([200, 300, 254])
+  })
+
+  it('takes the same option of a Random Choice every time in a stubborn loop', () => {
+    const choosing = animation(
+      start(1),
+      { type: 'repeat', count: 8, body: [2], done: [] },
+      { type: 'randomChoice', options: [{ weight: 1, next: [3] }, { weight: 1, next: [4] }] },
+      by('up', 1),
+      by('up', 1),
+    )
+    const taken = (stubborn: boolean) =>
+      Array.from({ length: 30 }, (_, seed) => new Set(play(choosing, seededRandom(seed), { stubborn }).moves.map(({ node }) => node)).size)
+
+    expect(Math.max(...taken(false))).toBe(2)
+    expect(taken(true)).toEqual(taken(true).map(() => 1))
+  })
+
   it('begins at any level, since levels carry over from the loop before', () => {
     expect(new Set(playsOf(start(1), by('up', 0)).map((p) => p.moves[0]!.from)).size).toBeGreaterThan(20)
   })
