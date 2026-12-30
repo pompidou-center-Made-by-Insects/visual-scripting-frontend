@@ -11,7 +11,7 @@ export type AnimationTarget = { cocoon: number } | { branch: number } | { mobile
  * A random number that varies per use: drawn by the Mobile between `min` and
  * `max`, both included, every time the Node holding it runs, and as the `value`
  * of a Set once for each Cocoon of the Target. A level or a count is a whole number; a
- * duration is in steps of 0.5 seconds, and so are its ends.
+ * duration is in steps of 0.05 seconds, and so are its ends.
  */
 export interface AnimationRange {
   min: number
@@ -93,7 +93,7 @@ export interface AnimationDraw {
   slot: number
   min: number
   max: number
-  step: 1 | 0.5
+  step: 1 | 0.05
   next: number[]
 }
 

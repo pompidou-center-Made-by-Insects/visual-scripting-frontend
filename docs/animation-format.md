@@ -137,7 +137,7 @@ Wait: holds its Path for a duration, changing nothing.
 
 | Field      | Type             | Meaning |
 | ---------- | ---------------- | ------- |
-| `duration` | number ≥ 0 with at most three decimals, or a [random one](#random-durations) in steps of 0.5 | How long to wait, in seconds. |
+| `duration` | number ≥ 0 with at most three decimals, or a [random one](#random-durations) in steps of 0.05 | How long to wait, in seconds. |
 | `next`     | array of integer | See [`next`](#next). |
 
 #### `randomChoice`
@@ -187,7 +187,7 @@ Repeat: runs a section a number of times, or again and again until some seconds 
 { "type": "repeat", "count": { "min": 2, "max": 5 }, "body": [4, 5], "done": [] }
 { "type": "repeat", "count": { "shared": 0 }, "body": [4], "done": [] }
 { "type": "repeat", "seconds": 10, "body": [4], "done": [7] }
-{ "type": "repeat", "seconds": { "min": 5, "max": 7.5 }, "body": [4], "done": [] }
+{ "type": "repeat", "seconds": { "min": 5, "max": 7.25 }, "body": [4], "done": [] }
 ```
 
 | Field     | Type             | Meaning |
@@ -282,7 +282,7 @@ Draw: draws a random number and keeps it in a slot, for other Nodes to read. It 
 | `slot` | integer          | Which slot to keep the number in, replacing what it held. |
 | `min`  | number           | The least the number can be. A multiple of `step`. |
 | `max`  | number           | The most the number can be. A multiple of `step`, and ≥ `min`. |
-| `step` | `1` or `0.5`     | The number drawn is a multiple of this: a whole number, or a half. |
+| `step` | `1` or `0.05`    | The number drawn is a multiple of this: a whole number, or a duration on a [step of 0.05 seconds](#random-durations). |
 | `next` | array of integer | The Nodes to begin once the number is in the slot. See [`next`](#next). |
 
 #### The Set Nodes
@@ -311,7 +311,7 @@ The two properties are independent: a Node changes only the one its `type` names
 | ----------- | ---------------- | ------- |
 | `target`    | object           | What to act on. See [Targets](#targets). |
 | `value`     | see the table above | The value the property has when the Set ends. |
-| `duration`  | number ≥ 0 with at most three decimals, or a [random one](#random-durations) in steps of 0.5 | How long the change takes, in seconds. 0 is instant. |
+| `duration`  | number ≥ 0 with at most three decimals, or a [random one](#random-durations) in steps of 0.05 | How long the change takes, in seconds. 0 is instant. |
 | `easing`    | string           | How the change is paced. See [Easing](#easing). Ignored when `duration` is 0. |
 | `next`      | array of integer | See [`next`](#next). |
 
@@ -371,7 +371,7 @@ The Mobile needs no rule for when a shared number changes: it changes when a Pat
 - **A slot is never read before it is drawn.** Every Path to a Node that reads a slot runs a `draw` for that slot first.
 - Several `draw`s can name the same slot. They then have the same `min`, `max` and `step`.
 - A Node reads the slot when it begins, and keeps what it read until it ends: a Set under way does not change course when the slot is drawn again.
-- What a slot holds always fits every field that reads it. `step` is 1 when any of them is a level or a count, and 0.5 when all of them are durations. A duration read from a slot is in seconds, like any other.
+- What a slot holds always fits every field that reads it. `step` is 1 when any of them is a level or a count, and 0.05 when all of them are durations. A duration read from a slot is in seconds, like any other.
 - Slots are shared by all Paths. When two Repeats side by side read the same one, a pass of either changes it for both.
 
 ### Ranges
@@ -387,10 +387,10 @@ A number that varies per use is an object with exactly two keys, and is drawn af
 | `min` | number | The least the value can be. |
 | `max` | number | The most the value can be. `max` ≥ `min`. |
 
-- The Mobile draws a value from `min` to `max`, **both included**. For a level or a count, both ends and the value drawn are whole numbers. For a duration, both ends and the value drawn are multiples of 0.5 seconds; see [Random durations](#random-durations). How the draw is distributed is the firmware's to choose; the artist expects every value to be about as likely as any other.
+- The Mobile draws a value from `min` to `max`, **both included**. For a level or a count, both ends and the value drawn are whole numbers. For a duration, both ends and the value drawn are multiples of 0.05 seconds; see [Random durations](#random-durations). How the draw is distributed is the firmware's to choose; the artist expects every value to be about as likely as any other.
 - A range is told apart from a plain number by being an object, and from a slot by its keys.
 - The same range in two Nodes means nothing: nothing is shared between them.
-- `min` and `max` are always within what the field accepts: 0–255 for the `value` of a Motor Speed or Brightness Node, 1–255 for the `count` of a Repeat, a multiple of 0.5 from 0 up for a `duration` or the `seconds` of a Repeat. The editor refuses to export a range that is not.
+- `min` and `max` are always within what the field accepts: 0–255 for the `value` of a Motor Speed or Brightness Node, 1–255 for the `count` of a Repeat, a multiple of 0.05 from 0 up for a `duration` or the `seconds` of a Repeat. The editor refuses to export a range that is not.
 - `min` and `max` may be equal. The range is then still an object, and always draws that one number.
 
 ### Random durations
@@ -398,10 +398,10 @@ A number that varies per use is an object with exactly two keys, and is drawn af
 `duration`, on `wait` and on every Set, and `seconds`, on [`repeat`](#repeat), can be a slot or a range in the same forms:
 
 ```json
-{ "type": "wait", "duration": { "min": 2, "max": 6.5 }, "next": [] }
+{ "type": "wait", "duration": { "min": 0.05, "max": 0.3 }, "next": [] }
 ```
 
-`min` and `max` are **seconds in steps of 0.5**, and ≥ 0. The editor refuses to export a random duration with an end that is not on a step. A single, fixed duration has no such limit. The Mobile draws in the same steps: multiply both ends by 2, draw a whole number between them, both included, and halve it. The range above gives 2, 2.5, 3 and so on up to 6.5 seconds, and nothing in between. The duration is drawn once each time the Node runs, and holds for that run: for a Repeat, until its last pass has ended.
+`min` and `max` are **seconds in steps of 0.05**, and ≥ 0. The editor refuses to export a random duration with an end that is not on a step. A single, fixed duration has no such limit. The Mobile draws in the same steps: multiply both ends by 20 and round each to the nearest whole number, draw a whole number between them, both included, and count it in units of 0.05 seconds, which is 50 milliseconds. The rounding matters: a decimal such as 0.15 is rarely stored exactly, and cutting off the fraction instead can lose a step. The range above gives 0.05, 0.1, 0.15, 0.2, 0.25 or 0.3 seconds, and nothing in between. The duration is drawn once each time the Node runs, and holds for that run: for a Repeat, until its last pass has ended.
 
 ### Random counts
 

@@ -79,7 +79,7 @@ describe('the random Scripts', () => {
     expect(played.length / scripts.length).toBeGreaterThan(0.1)
   })
 
-  it('have Random Numbers wired into durations, values and counts, a duration on half seconds', () => {
+  it('have Random Numbers wired into durations, values and counts, a duration on steps of 0.05 seconds, often between half seconds', () => {
     const fed = scripts.flatMap((s) =>
       s.wires.flatMap((w) => {
         const source = s.nodes.find((n) => n.id === w.from.nodeId)
@@ -88,9 +88,10 @@ describe('the random Scripts', () => {
     )
     expect(new Set(fed.map((f) => f.field))).toEqual(new Set(['duration', 'value', 'count', 'seconds']))
     expect(new Set(fed.map((f) => f.varyPerUse))).toEqual(new Set([true, false]))
-    for (const { min, max } of fed.filter((f) => f.field === 'duration' || f.field === 'seconds')) {
-      expect(Number.isInteger(min! * 2) && Number.isInteger(max! * 2)).toBe(true)
-    }
+    const ends = fed.filter((f) => f.field === 'duration' || f.field === 'seconds').flatMap(({ min, max }) => [min!, max!])
+    // Written with two decimals, one on a step ends in 0 or 5.
+    for (const end of ends) expect(String(end)).toMatch(/^\d+(\.\d|\.\d5)?$/)
+    expect(ends.filter((end) => !Number.isInteger(end * 2)).length / ends.length).toBeGreaterThan(0.5)
   })
 })
 
