@@ -31,8 +31,8 @@ npm run smoke      # the smoke run: the built editor, driven in a real browser
 
 | Folder          | What it holds |
 | --------------- | ------------- |
-| `src/script/`   | The **Script model**: a Script as plain data (Nodes, wires, Mobile Setup), the Node catalog, the operations that edit a Script, and its undo and redo history. |
-| `src/analyser/` | The **Analyser**: `analyse(script, board)`, one pure function from a Script and a board profile to everything the editor knows about it (the Animation JSON, the problems list, the Loop Length and the board budget). Every rule of the language lives here. |
+| `src/script/`   | The **Script model**: a Script as plain data (Nodes, wires, Mobile Setup), the Node catalog, what each field accepts, what each Effect stands for, the operations that edit a Script, and its undo and redo history. |
+| `src/analyser/` | The **Analyser**: `analyse(script, board)`, one pure function from a Script and a board profile to everything the editor knows about it (the Animation JSON, the problems list, the Loop Length and the board budget). Every rule about a whole Script lives here: what it exports, what is a problem in it, how long it takes. What a single field accepts and what an Effect stands for it reads from the Script model. |
 | `src/boards/`   | **Board profiles**: the known boards and their limits, which the board budget is measured against. Moving to another board is a new profile here. |
 | `src/editor/`   | The React app. `store.ts` holds the Script being edited, with its history, for React. `canvas/` is a thin Rete v2 layer that shows the Script and turns what the artist does into Script model operations. `MobileSetupPanel.tsx` edits the Mobile Setup through the operations in `src/script/mobile.ts`. |
 | `smoke/`        | The **smoke run**: the built editor, driven in a real browser. |
