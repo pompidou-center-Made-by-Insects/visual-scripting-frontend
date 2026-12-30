@@ -91,9 +91,9 @@ describe('the random Scripts', () => {
         return source?.type === 'randomNumber' ? [{ field: w.to.input, ...source.fields }] : []
       }),
     )
-    expect(new Set(fed.map((f) => f.field))).toEqual(new Set(['duration', 'value', 'amount', 'count', 'seconds', 'low', 'high', 'pulses']))
+    expect(new Set(fed.map((f) => f.field))).toEqual(new Set(['duration', 'value', 'amount', 'count', 'seconds', 'low', 'high', 'pulses', 'beat']))
     expect(new Set(fed.map((f) => f.varyPerUse))).toEqual(new Set([true, false]))
-    const ends = fed.filter((f) => f.field === 'duration' || f.field === 'seconds').flatMap(({ min, max }) => [min!, max!])
+    const ends = fed.filter((f) => f.field === 'duration' || f.field === 'seconds' || f.field === 'beat').flatMap(({ min, max }) => [min!, max!])
     // Written with two decimals, one on a step ends in 0 or 5.
     for (const end of ends) expect(String(end)).toMatch(/^\d+(\.\d|\.\d5)?$/)
     expect(ends.filter((end) => !Number.isInteger(end * 2)).length / ends.length).toBeGreaterThan(0.5)

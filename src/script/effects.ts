@@ -1,6 +1,7 @@
-import { BODY, catalog, definitionOf, DONE, fieldsInUse, IN, isValueNode, NEXT, propertyLabels, wiredValueKind } from './catalog'
+import { BODY, catalog, definitionOf, DONE, fieldsInUse, IN, isValueNode, NEXT, propertyLabels, VALUE, wiredValueKind } from './catalog'
 import { jsonCopy } from './jsonCopy'
-import { targetExists } from './mobile'
+import { acceptedBy, exportedSeconds } from './limits'
+import { cocoonsOf, targetExists } from './mobile'
 import { withoutCovered } from './places'
 import type {
   CocoonProperty,
@@ -8,6 +9,7 @@ import type {
   EffectType,
   MobileSetup,
   NodeOf,
+  NumberRange,
   OrdinaryNode,
   OrdinaryNodeType,
   Script,
@@ -15,6 +17,7 @@ import type {
   Target,
   Wire,
 } from './types'
+import { numberOf } from './values'
 
 /**
  * What each Effect stands for (ADR 6). This is the one definition of it:
@@ -105,6 +108,75 @@ function takesWire(effect: EffectNode, name: string): boolean {
 
 /** One entry per Effect. The compiler insists on it. */
 const expansions: { [T in EffectType]: (script: Script, effect: NodeOf<T>) => Expansion } = {
+  /**
+   * A Repeat for some seconds. Each pass goes through the Cocoons one after
+   * another, taking no time, gives each an even chance to jump to a random
+   * level, and then waits one beat.
+   *
+   * The Repeat finishes the pass it is in, which lasts one beat at most, so it
+   * is given the Seconds less the longest beat.
+   */
+  flicker: (script, effect) => {
+    const { places, lowest, highest, seconds, beat } = effect.fields
+    const beats = rangeIn(script, effect, 'beat')
+    const time = rangeIn(script, effect, 'seconds')
+    const beatCouldBeNothing = beats !== null && exportedSeconds(beats.min) === 0
+    // In whole thousandths, as exported: the longest beat to the nearest, and the Seconds never up.
+    const longestBeat = beats && Math.round(beats.max * 1000)
+    const passes = time && longestBeat !== null ? thousandthsWithin(time.min) - longestBeat : null
+    const reasons = [
+      ...placesReasons(script.mobile, effect, 'places'),
+      // The Random Number these go to takes any number, so what they may be is said here.
+      ...numberReasons(effect, 'lowest'),
+      ...numberReasons(effect, 'highest'),
+      ...(lowest !== null && highest !== null && lowest > highest
+        ? [`"${labelOf(effect, 'lowest')}" is above "${labelOf(effect, 'highest')}".`]
+        : []),
+      ...(beatCouldBeNothing ? [`"${labelOf(effect, 'beat')}" could be 0 seconds. Every beat must take some time.`] : []),
+      ...(!beatCouldBeNothing && beats && passes !== null && passes <= 0
+        ? [`"${labelOf(effect, 'seconds')}" must be longer than the longest beat, ${beats.max} seconds.`]
+        : []),
+    ]
+    if (reasons.length > 0) return { ok: false, reasons }
+
+    const covered = new Set(places.flatMap((place) => [...cocoonsOf(script.mobile, place)]))
+    const cocoons = script.mobile.cocoons
+      .filter(({ id }) => covered.has(id))
+      .map(({ id }, i) => ({ cocoonId: id, choice: `choice-${i + 1}`, jump: `jump-${i + 1}` }))
+    const [jumps, stays] = ['o1', 'o2']
+    return {
+      ok: true,
+      arrangement: {
+        nodes: [
+          // While its Seconds or its beat has an error of its own, how long it runs does not matter.
+          made('repeat', 'repeat', { runsFor: 'seconds', count: null, seconds: passes === null ? seconds : passes / 1000 }),
+          ...cocoons.flatMap(({ cocoonId, choice, jump }) => [
+            made(choice, 'randomChoice', { options: [{ id: jumps, weight: 1 }, { id: stays, weight: 1 }] }),
+            made(jump, 'setBrightness', { target: { kind: 'cocoon', cocoonId }, value: null, duration: 0, easing: 'linear' }),
+          ]),
+          made('beat', 'wait', { duration: beat }),
+          made('level', 'randomNumber', { min: lowest, max: highest, varyPerUse: true }),
+        ],
+        wires: [
+          path('repeat', cocoons[0]?.choice ?? 'beat', BODY),
+          ...cocoons.flatMap(({ choice, jump }, i) => {
+            const following = cocoons[i + 1]?.choice ?? 'beat'
+            return [path(choice, jump, jumps), path(jump, following), path(choice, following, stays)]
+          }),
+          ...cocoons.map(({ jump }) => value('level', jump, 'value')),
+        ],
+        begins: ['repeat'],
+        ends: { nodeId: 'repeat', output: DONE },
+        feeds: {
+          lowest: [{ nodeId: 'level', input: 'min' }],
+          highest: [{ nodeId: 'level', input: 'max' }],
+          seconds: [{ nodeId: 'repeat', input: 'seconds' }],
+          beat: [{ nodeId: 'beat', input: 'duration' }],
+        },
+      },
+    }
+  },
+
   /** A Repeat. Each pass takes every place side by side up to High and then down to Low. */
   pulse: ({ mobile }, effect) => {
     const { places, property, low, high, seconds, pulses } = effect.fields
@@ -151,6 +223,35 @@ function made<T extends OrdinaryNodeType>(id: string, type: T, fields: NodeOf<T>
 /** A control-flow wire: when `from` fires `output`, `to` begins. */
 function path(from: string, to: string, output: string = NEXT): Wire {
   return { from: { nodeId: from, output }, to: { nodeId: to, input: IN } }
+}
+
+/** A data wire: the field `field` of `to` draws from the Random Number `from`. */
+function value(from: string, to: string, field: string): Wire {
+  return { from: { nodeId: from, output: VALUE }, to: { nodeId: to, input: field } }
+}
+
+/** The least and the most a number field can be, typed or random, or `null` while it is not something the field accepts. */
+function rangeIn(script: Script, effect: EffectNode, field: string): NumberRange | null {
+  const number = numberOf(script, effect, field)
+  return typeof number === 'number' ? { min: number, max: number } : number
+}
+
+/**
+ * The most whole thousandths of a second within a duration. Those of a decimal such as 0.29 may not
+ * come out whole, so the nearest is taken, unless it is more than there is.
+ */
+function thousandthsWithin(seconds: number): number {
+  const nearest = Math.round(seconds * 1000)
+  return nearest / 1000 > seconds ? nearest - 1 : nearest
+}
+
+/** Why a typed number cannot be used, for a field whose value goes where other numbers are accepted. An empty one is no reason. */
+function numberReasons(effect: EffectNode, name: string): string[] {
+  const field = definitionOf(effect.type).fields.find((candidate) => candidate.name === name)
+  const accepts = field && acceptedBy(field)
+  const typed = valueOf(effect, name)
+  if (!accepts || typed === null || typed === undefined || accepts.fits(typed)) return []
+  return [`"${field.label}" must be ${accepts.described}.`]
 }
 
 /** Why a list of places cannot be acted on: it has none, or one is no longer in the Mobile Setup. */
