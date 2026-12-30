@@ -44,6 +44,8 @@ export interface Played {
   staleReads: Set<number>
   /** Every time a Set or a Change began on a Cocoon, in order. */
   moves: Move[]
+  /** The most passes seen in one run of each Repeat. */
+  passes: Map<number, number>
 }
 
 export type Property = 'motorSpeed' | 'brightness'
@@ -110,6 +112,8 @@ interface Pass {
   repeat: number
   /** Asked as each pass ends: whether the Repeat begins another. */
   another: () => boolean
+  /** Which pass this is, from 1. */
+  number: number
   /** When this pass began, against `Slot.drawn`. */
   began: number
   /** How many Paths of this pass have not ended. */
@@ -135,12 +139,22 @@ interface Slot {
   drawn: number
 }
 
-/**
- * Plays one loop. In a `stubborn` one each Random Choice takes the same option
- * every time it runs, for what would hardly ever happen by chance in many
- * passes of a Repeat.
- */
-export function play(animation: Animation, random: Random, { stubborn = false } = {}): Played {
+export interface PlayOptions {
+  /**
+   * Each Random Choice takes the same option every time it runs, for what
+   * would hardly ever happen by chance in many passes of a Repeat.
+   */
+  stubborn?: boolean
+  /**
+   * The most passes to run of each Repeat that runs for some seconds, which
+   * then runs any number up to it, whatever the time: not a loop the Mobile
+   * could always play, but one its Nodes and wires allow.
+   */
+  untimed?: Map<number, number>
+}
+
+/** Plays one loop. */
+export function play(animation: Animation, random: Random, { stubborn = false, untimed }: PlayOptions = {}): Played {
   const running: Path[] = []
   const arrived = new Map<number, { by: Reference; pass: Pass | null }[]>()
   animation.nodes.forEach((node, index) => {
@@ -154,6 +168,7 @@ export function play(animation: Animation, random: Random, { stubborn = false } 
   const slots = new Map<number, Slot>()
   const staleReads = new Set<number>()
   let ticks = 0
+  const passes = new Map<number, number>()
   const habits = new Map<number, number>()
   const moves: Move[] = []
   const anyLevels = () =>
@@ -230,12 +245,18 @@ export function play(animation: Animation, random: Random, { stubborn = false } 
     // Counted as a Path of its own while Body is being begun, so that a pass that begins nothing still ends.
     pass.live = 1
     pass.began = ++ticks
+    pass.number++
+    passes.set(pass.repeat, Math.max(passes.get(pass.repeat) ?? 0, pass.number))
     if (node.type === 'repeat') beginAll(node.body, `${pass.repeat}.body`, pass)
     endPath(pass)
   }
 
   /** Settles how long a Repeat goes on, now that it begins, and gives what decides whether another pass begins. */
   const passesOf = (node: AnimationRepeat, index: number, pass: Pass | null): Pass['another'] => {
+    if (node.seconds !== undefined && untimed) {
+      let more = random.whole(1, untimed.get(index) ?? 1) - 1
+      return () => more-- > 0
+    }
     if (node.seconds !== undefined) {
       const began = now
       const time = drawnMilliseconds(node.seconds, random, readSlot(index, pass))
@@ -251,7 +272,7 @@ export function play(animation: Animation, random: Random, { stubborn = false } 
     switch (node.type) {
       case 'repeat':
         // The Path has not ended: the pass it is in goes on until Done has been begun.
-        beginPass({ repeat: index, another: passesOf(node, index, pass), began: 0, live: 0, outer: pass })
+        beginPass({ repeat: index, another: passesOf(node, index, pass), number: 0, began: 0, live: 0, outer: pass })
         return
       case 'randomChoice': {
         const taken = (stubborn ? habits.get(index) : undefined) ?? drawnOption(node.options, random)
@@ -288,6 +309,7 @@ export function play(animation: Animation, random: Random, { stubborn = false } 
     passesLeftWaiting,
     staleReads,
     moves,
+    passes,
   })
 
   begin(animation.start, 'start', null)

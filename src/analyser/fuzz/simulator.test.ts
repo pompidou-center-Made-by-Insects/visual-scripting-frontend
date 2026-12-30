@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Animation, AnimationNode, AnimationNumber } from '../animation'
 import { seededRandom } from './random'
-import { play, type Played } from './simulator'
+import { play, type Played, type PlayOptions } from './simulator'
 
 const animation = (...nodes: AnimationNode[]): Animation => ({
   version: 1,
@@ -355,6 +355,15 @@ describe('playing the levels', () => {
 
     expect(Math.max(...taken(false))).toBe(2)
     expect(taken(true)).toEqual(taken(true).map(() => 1))
+  })
+
+  it('runs any number of passes of a Repeat for some seconds, up to the most it is given, in an untimed loop', () => {
+    const passing = animation(start(1), { type: 'repeat', seconds: 2, body: [2], done: [] }, wait(1))
+    const passesIn = (options: PlayOptions) =>
+      distinct(Array.from({ length: 60 }, (_, seed) => play(passing, seededRandom(seed), options).passes.get(1)!))
+
+    expect(passesIn({})).toEqual([2])
+    expect(passesIn({ untimed: new Map([[1, 4]]) })).toEqual([1, 2, 3, 4])
   })
 
   it('begins at any level, since levels carry over from the loop before', () => {

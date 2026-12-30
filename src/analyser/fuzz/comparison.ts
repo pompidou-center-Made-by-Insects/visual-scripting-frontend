@@ -112,7 +112,7 @@ export function contradictionsIn(
   )
 
   const found = new Set<string>()
-  const levels = watchLevels(animation, seen, warned, problems)
+  const levels = watchLevels(animation, seen, warned, problems, random)
   let completedWaitForAll = false
   const compare = (played: Played) => {
     if (!played.ended) found.add('The loop never ended')
@@ -145,9 +145,7 @@ export function contradictionsIn(
   }
   for (let i = 0; i < plays; i++) compare(play(animation, random))
   // A way to a Change with no Set on it may not have been taken yet, which would make its level unknown.
-  for (let i = 0; i < MOST_PLAYS_FOR_LEVELS && levels.past().length > 0; i++) {
-    levels.watch(play(animation, random, { stubborn: i % 2 === 0 }))
-  }
+  for (let i = 0; i < MOST_PLAYS_FOR_LEVELS && levels.past().length > 0; i++) levels.lookForUnknown(i)
   for (const contradiction of levels.past()) found.add(contradiction)
   return { contradictions: [...found], completedWaitForAll }
 }
@@ -163,8 +161,12 @@ const MOST_PLAYS_FOR_LEVELS = 2000
  * warning. One play in which the level is unknown at a Change is enough for the
  * Analyser to be right to say nothing of it. `ids` are those the warnings give:
  * the Effect's, for a Node that came from one.
+ *
+ * Like a Collision, whether a level is known is read from the flow and not from
+ * how long anything takes: the Analyser says nothing either when the way that
+ * leaves the level unknown is one there would never be time for.
  */
-function watchLevels(animation: Animation, ids: string[], collisions: Set<string>, problems: Problem[]) {
+function watchLevels(animation: Animation, ids: string[], collisions: Set<string>, problems: Problem[], random: Random) {
   const warned = new Set(problems.filter((p) => p.kind === 'changeMightReachLimit').map((p) => p.nodeId))
   const contested = new Set<string>()
   animation.nodes.forEach((one, a) =>
@@ -177,14 +179,22 @@ function watchLevels(animation: Animation, ids: string[], collisions: Set<string
   )
   const unknown = new Set<string>()
   const past = new Map<string, string>()
+  const passes = new Map<number, number>()
+  const watch = ({ moves, passes: ran }: Played, possible = true) => {
+    if (possible) for (const [repeat, count] of ran) passes.set(repeat, Math.max(passes.get(repeat) ?? 0, count))
+    for (const { node, cocoon, since, unheld } of moves) {
+      if (!('amount' in animation.nodes[node]!) || warned.has(ids[node])) continue
+      const key = `${node} ${cocoon}`
+      if (!since || [...since, node].some((mover) => contested.has(`${mover} ${cocoon}`))) unknown.add(key)
+      else if (possible && (unheld < 0 || unheld > 255)) past.set(key, `${ids[node]} took a known level to ${unheld}, with no warning that it could`)
+    }
+  }
   return {
-    watch({ moves }: Played) {
-      for (const { node, cocoon, since, unheld } of moves) {
-        if (!('amount' in animation.nodes[node]!) || warned.has(ids[node])) continue
-        const key = `${node} ${cocoon}`
-        if (!since || [...since, node].some((mover) => contested.has(`${mover} ${cocoon}`))) unknown.add(key)
-        else if (unheld < 0 || unheld > 255) past.set(key, `${ids[node]} took a known level to ${unheld}, with no warning that it could`)
-      }
+    watch: (played: Played) => watch(played),
+    /** One more play, of a kind that takes ways hardly ever taken otherwise. */
+    lookForUnknown(attempt: number) {
+      const untimed = attempt % 4 < 2 ? passes : undefined
+      watch(play(animation, random, { stubborn: attempt % 2 === 0, untimed }), !untimed)
     },
     past: () => [...past].filter(([key]) => !unknown.has(key)).map(([, contradiction]) => contradiction),
   }
