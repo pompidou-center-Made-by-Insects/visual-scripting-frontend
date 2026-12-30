@@ -192,6 +192,15 @@ export class Editor {
     await this.page.mouse.wheel(0, 100)
   }
 
+  /** Drags the canvas itself from one point of it to another. */
+  async pan(from: Point, to: Point): Promise<void> {
+    const canvas = await boxOf(this.page.locator('.canvas'))
+    await this.page.mouse.move(canvas.x + from.x, canvas.y + from.y)
+    await this.page.mouse.down()
+    await this.page.mouse.move(canvas.x + to.x, canvas.y + to.y, { steps: 5 })
+    await this.page.mouse.up()
+  }
+
   /** Clicks an output without dragging, after which a wire follows the pointer. */
   async clickOutput(node: Locator): Promise<void> {
     await this.outputSocket(node, {}).click()

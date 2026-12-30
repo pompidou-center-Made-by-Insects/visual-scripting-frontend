@@ -110,9 +110,17 @@ test('A new wire dropped on empty canvas offers the Nodes that fit, and adds one
   await expect(editor.wires).toHaveCount(0)
   await expect(editor.nodes).toHaveCount(1)
 
-  // Clicking a socket and then the canvas is no drop, and offers nothing.
+  // Clicking a socket and then the canvas does the same as dragging there.
   await editor.clickOutput(start)
+  await editor.clickCanvas({ x: 420, y: 200 })
+  await expect(editor.menuItems()).toHaveText([/^Flow/, /^Motor/, /^Light/])
+  await expect(editor.wires).toHaveCount(1)
   await editor.clickCanvas(empty)
+  await expect(editor.menu).toHaveCount(0)
+  await expect(editor.wires).toHaveCount(0)
+  // Moving the canvas is not a click: the wire is let go and nothing is offered.
+  await editor.clickOutput(start)
+  await editor.pan({ x: 420, y: 400 }, { x: 440, y: 400 })
   await expect(editor.wires).toHaveCount(0)
   await expect(editor.menu).toHaveCount(0)
 

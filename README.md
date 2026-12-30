@@ -75,7 +75,7 @@ Clicking a wire selects it, one at a time and never together with Nodes; Escape 
 
 Right-clicking a Node offers Cut, Copy and Delete, a wire Delete, and empty canvas Paste and the Nodes to add, by category. `src/editor/canvas/menus.ts` says what each menu holds, `createCanvas.ts` opens it and does what is chosen, and `src/editor/ContextMenu.tsx` only shows the entries it is given and handles the pointer and keyboard. The menu acts on the selection, so a Node that is not selected becomes the only one that is. What is added or pasted lands where the menu was opened. Text and number boxes and the minimap keep the browser's own menu. Presses of the right button are kept from Rete, which would clear the selection. The menu closes whenever the Script or the view changes.
 
-Dropping a new wire on empty canvas opens the same list, with only the Nodes that fit (`nodeTypesFitting`). The one chosen is added already wired, as one edit (`addWiredNode`), and closing the list discards the wire. A new Node type is listed in both without further work.
+Dropping a new wire on empty canvas, or clicking a socket and then empty canvas, opens the same list, with only the Nodes that fit (`nodeTypesFitting`). The one chosen is added already wired, as one edit (`addWiredNode`), and closing the list discards the wire. A new Node type is listed in both without further work.
 
 ### Value Nodes and data wires
 

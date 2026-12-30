@@ -460,12 +460,14 @@ export function createCanvas(
 
   /** Where the pointer was last let go: Rete does not say where a wire was dropped. */
   let released: Menu['at'] = { x: 0, y: 0 }
-  /** Whether the button now held went down on a socket, and whether the one last let go did. */
+  /** Whether the button now held went down on a socket. */
   let pressOnSocket = false
-  let wireDragged = false
+  /** Whether the last release ended a drag from a socket or a click on the canvas, and not a move of the canvas. */
+  let wirePlaced = false
   const onRelease = (event: PointerEvent) => {
     released = { x: event.clientX, y: event.clientY }
-    wireDragged = pressOnSocket
+    // This comes before `onPointerUp`, which forgets the press.
+    wirePlaced = pressOnSocket || press !== null
     pressOnSocket = false
   }
   window.addEventListener('pointerup', onRelease, true)
@@ -473,8 +475,8 @@ export function createCanvas(
   connection.addPipe((context) => {
     // Only new wires come this way: one taken off its input has a flow of its own (`MoveWireFlow`).
     if (context.type === 'connectionpick') pressOnSocket = true
-    // A wire also follows the pointer after a mere click on a socket. A later click on the canvas just lets that one go.
-    if (context.type === 'connectiondrop' && !context.data.created && wireDragged) {
+    // A wire also follows the pointer after a mere click on a socket, until the next click.
+    if (context.type === 'connectiondrop' && !context.data.created && wirePlaced) {
       offerNodesFor(context.data.initial, released)
     }
     return context
