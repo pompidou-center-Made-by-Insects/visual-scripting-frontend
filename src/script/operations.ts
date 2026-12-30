@@ -1,5 +1,4 @@
-import { catalog, definitionOf, fieldsInUse, isValueNode, outputsOf, VALUE, wiredValueKind } from './catalog'
-import { jsonCopy } from './jsonCopy'
+import { catalog, definitionOf, fieldsInUse, isValueNode, newFieldsOf, outputsOf, VALUE, wiredValueKind } from './catalog'
 import { defaultMobileSetup } from './mobile'
 import type { ChoiceOption, FieldValue, NodeType, Position, Script, ScriptNode, Wire } from './types'
 
@@ -20,13 +19,12 @@ export function newScript(): Script {
 
 /** Adds a Node with its default fields. Start cannot be added: a Script has exactly one. */
 export function addNode(script: Script, type: NodeType, position: Position): Script {
-  const definition = definitionOf(type)
-  if (!definition.userManaged) return script
+  if (!definitionOf(type).userManaged) return script
   const node = {
     id: nextNodeId(script),
     type,
     position,
-    fields: jsonCopy(definition.defaults),
+    fields: newFieldsOf(type, script.mobile),
   } as ScriptNode
   return { ...script, nodes: [...script.nodes, node] }
 }

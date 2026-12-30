@@ -141,3 +141,31 @@ test('Expand is greyed out with its reason when the Pulse has no places, or is n
   await expect(editor.reason).toHaveText('Several Nodes are selected. Select only the Effect to expand.')
   await editor.press('Escape')
 })
+
+test('A Wave starts with every Cocoon of the Mobile Setup in order, and expands into steps from left to right', async ({ editor }) => {
+  const start = editor.node('Start')
+  await editor.moveNode(start, { x: 110, y: 40 })
+  await editor.dropWire(start, 'output', { x: 300, y: 40 })
+  await editor.choose('Effects', 'Wave')
+  const wave = editor.node('Wave')
+  await editor.expectWire(start, wave)
+  await expect(editor.places(wave).locator('option:checked')).toHaveText(['Cocoon 1', 'Cocoon 2', 'Cocoon 3', 'Cocoon 4', 'Cocoon 5'])
+  await expect(wave).toContainText('Stands for 14 Nodes')
+  await expect(editor.problemsList).not.toContainText('Wave')
+  await editor.screenshot('wave')
+
+  await editor.places(wave).nth(1).selectOption('Branch 1')
+  await expect(editor.problemsList).toContainText('Wave: Place 1 (Cocoon 1) and place 2 (Branch 1) share a Cocoon')
+  await editor.expectMark(wave, 'error')
+  await editor.places(wave).nth(1).selectOption('Cocoon 2')
+  const collapsed = await editor.exportAnimation()
+
+  await editor.rightClick(wave)
+  await editor.choose('Expand')
+  await expect(editor.nodes).toHaveCount(1 + 14)
+  await editor.expectApart()
+  // Zoomed out, to see all of it in the screenshot.
+  for (let i = 0; i < 12; i++) await editor.zoom({ x: 5, y: 5 })
+  await editor.screenshot('wave-expanded')
+  expect(await editor.exportAnimation()).toEqual(collapsed)
+})
