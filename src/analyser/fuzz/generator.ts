@@ -224,9 +224,10 @@ class Draft {
   private range(feeds: RandomField): NumberRange {
     if (feeds === 'count') return this.between(1, 3)
     if (feeds === 'value' || feeds === 'amount') return this.between(0, 255)
-    // A random duration moves in half seconds, so both its ends are on one.
-    const steps = this.between(0, 6)
-    return { min: steps.min / 2, max: steps.max / 2 }
+    // A random duration moves in steps of 0.05 seconds, so both its ends are on one. Short ones are
+    // often no time at all, or the same as another, and long ones last as long as typed ones.
+    const steps = this.between(0, this.random.pick([6, 60]))
+    return { min: steps.min / 20, max: steps.max / 20 }
   }
 
   private between(least: number, most: number): NumberRange {

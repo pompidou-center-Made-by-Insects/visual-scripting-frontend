@@ -149,14 +149,14 @@ describe('a Random Number that does not vary per use', () => {
 
   const hold = node('hold', 'wait', { duration: null })
 
-  it('is drawn in steps of half a second when only durations read it', () => {
+  it('is drawn in steps of 0.05 seconds when only durations read it', () => {
     const nodes = nodesOf(
-      [start, level({ min: 0.5, max: 6 }), hold],
+      [start, level({ min: 0.05, max: 0.3 }), hold],
       [wire('start', 'hold'), dataWire('level', 'hold', 'duration')],
     )
 
     expect(nodes[1]).toEqual({ type: 'wait', duration: { shared: 0 }, next: [] })
-    expect(nodes[2]).toMatchObject({ type: 'draw', min: 0.5, max: 6, step: 0.5 })
+    expect(nodes[2]).toMatchObject({ type: 'draw', min: 0.05, max: 0.3, step: 0.05 })
   })
 
   it('is drawn in whole numbers when a level reads it beside a duration', () => {

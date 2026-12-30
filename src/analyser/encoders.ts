@@ -102,7 +102,7 @@ function change(type: AnimationChange['type']) {
  * A duration as the Animation holds it: seconds, as the artist types them,
  * rounded to three decimals so that a thousandfold of it is a whole number,
  * which is what the firmware counts in. What a Random Number wired in gives is
- * left as it is: the ends of its range are always on a half second (`limits.ts`).
+ * left as it is: the ends of its range are always on a step of 0.05 seconds (`limits.ts`).
  */
 export function exportedSeconds<RangeOrSlot extends object>(duration: number | RangeOrSlot | null): number | RangeOrSlot | null {
   return typeof duration === 'number' ? Math.round(duration * 1000) / 1000 : duration
