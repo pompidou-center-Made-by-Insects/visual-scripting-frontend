@@ -3,6 +3,7 @@ import { outputsOf } from '../../script/catalog'
 import type { Script } from '../../script/types'
 import { analyse, type Analysis } from '../analyse'
 import type { Animation, AnimationNode } from '../animation'
+import { idOnCanvas, replaceEffects } from '../effects'
 import type { Problem, ProblemKind } from '../problems'
 import { asTestCode, randomScript } from './generator'
 import { seededRandom, type Random } from './random'
@@ -92,8 +93,12 @@ export function contradictionsIn(
     return { contradictions: ['The Analyser gives an Animation with no Loop Length or board budget'], completedWaitForAll: false }
   }
 
-  const { ids, lost } = matchToScript(script, animation)
+  // The Mobile plays the Nodes an Effect stands for, and the Analyser warns about the Effect.
+  const expanded = replaceEffects(script)
+  const { ids, lost } = matchToScript(expanded, animation)
   if (lost.length > 0) return { contradictions: lost, completedWaitForAll: false }
+  const onCanvas = new Map(expanded.nodes.map((node) => [node.id, idOnCanvas(node)]))
+  const seen = ids.map((id) => onCanvas.get(id) ?? id)
   const wiresInto = referencesIn(animation)
   const warned = new Set(
     problems.filter((p) => p.kind === 'collision').map((p) => pairOf(p.nodeId!, p.relatedNodeIds?.[0] ?? p.nodeId!)),
@@ -101,13 +106,13 @@ export function contradictionsIn(
   const unwarned = new Map<string, string>()
   animation.nodes.forEach((one, a) =>
     animation.nodes.forEach((other, b) => {
-      const pair = pairOf(ids[a]!, ids[b]!)
+      const pair = pairOf(seen[a]!, seen[b]!)
       if (a <= b && actOnTheSame(animation, one, other) && !warned.has(pair)) unwarned.set(togetherKey(a, b), pair)
     }),
   )
 
   const found = new Set<string>()
-  const levels = watchLevels(animation, ids, warned, problems)
+  const levels = watchLevels(animation, seen, warned, problems)
   let completedWaitForAll = false
   const compare = (played: Played) => {
     if (!played.ended) found.add('The loop never ended')
@@ -156,7 +161,8 @@ const MOST_PLAYS_FOR_LEVELS = 2000
  * earlier in the loop, and neither that Set nor any Node that has moved it
  * since, nor the Change, may run beside another on it: those have a collision
  * warning. One play in which the level is unknown at a Change is enough for the
- * Analyser to be right to say nothing of it.
+ * Analyser to be right to say nothing of it. `ids` are those the warnings give:
+ * the Effect's, for a Node that came from one.
  */
 function watchLevels(animation: Animation, ids: string[], collisions: Set<string>, problems: Problem[]) {
   const warned = new Set(problems.filter((p) => p.kind === 'changeMightReachLimit').map((p) => p.nodeId))

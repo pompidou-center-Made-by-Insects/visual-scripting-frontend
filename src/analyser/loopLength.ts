@@ -1,5 +1,6 @@
 import { BODY, DONE, NEXT } from '../script/catalog'
-import type { NodeOf, NodeType, NumberRange, Script, ScriptNode } from '../script/types'
+import type { NodeOf, NumberRange, OrdinaryNodeType, Script, ScriptNode } from '../script/types'
+import { isStandIn, type AnalysedNode } from './effects'
 import { exportedSeconds } from './encoders'
 import type { Flow } from './flow'
 import { weights } from './limits'
@@ -47,7 +48,7 @@ export interface LoopLengthContext {
  * The Loop Length rule of one Node type: how long it is from the moment a Path
  * begins the Node until every Path that continues from it has ended.
  */
-export type LoopLengthRule<T extends NodeType> = (node: NodeOf<T>, ctx: LoopLengthContext) => LoopLength
+export type LoopLengthRule<T extends OrdinaryNodeType> = (node: NodeOf<T>, ctx: LoopLengthContext) => LoopLength
 
 /** No time at all. */
 export const NO_TIME: LoopLength = { shortest: 0, longest: 0, typical: 0 }
@@ -149,7 +150,7 @@ const couldTakeNoTime = (pass: LoopLength) => pass.shortest === 0
 const neverRun = () => NO_TIME
 
 /** One rule per Node type. The compiler insists on an entry for each. */
-export const loopLengthRules: { [T in NodeType]: LoopLengthRule<T> } = {
+export const loopLengthRules: { [T in OrdinaryNodeType]: LoopLengthRule<T> } = {
   start: instant,
   wait: timed,
   repeat: repeated,
@@ -188,7 +189,7 @@ export function loopLengthOf(script: Script, flow: Flow): LoopLength | null {
 }
 
 /** The Repeats that run for some seconds with a pass that could take no time. One whose pass is of unknown length is not said to be. */
-export function repeatsThatCouldStick(script: Script, flow: Flow): ScriptNode[] {
+export function repeatsThatCouldStick(script: Script, flow: Flow): AnalysedNode[] {
   return flow.nodes.filter((node) => {
     if (node.type !== 'repeat' || node.fields.runsFor !== 'seconds') return false
     const pass = passLengthOf(script, flow, node)
@@ -202,7 +203,7 @@ export function passLengthOf(script: Script, flow: Flow, repeat: ScriptNode): Lo
 }
 
 /** What `ask` works out from the length of Nodes, each with everything after it, or `null` if any it asks for is unknown. */
-function lengthWith(script: Script, flow: Flow, ask: (from: (node: ScriptNode) => LoopLength) => LoopLength): LoopLength | null {
+function lengthWith(script: Script, flow: Flow, ask: (from: (node: AnalysedNode) => LoopLength) => LoopLength): LoopLength | null {
   const unknown = (): never => {
     throw UNKNOWN
   }
@@ -211,7 +212,9 @@ function lengthWith(script: Script, flow: Flow, ask: (from: (node: ScriptNode) =
   const known = new Map<string, LoopLength>()
   const underway = new Set<string>()
 
-  const from = (node: ScriptNode): LoopLength => {
+  const from = (node: AnalysedNode): LoopLength => {
+    // How long an Effect takes is not known until it can be expanded.
+    if (isStandIn(node)) return unknown()
     const already = known.get(node.id)
     if (already) return already
     if (underway.has(node.id)) return unknown()
@@ -231,7 +234,7 @@ function lengthWith(script: Script, flow: Flow, ask: (from: (node: ScriptNode) =
       },
       unknown,
     }
-    const rule = loopLengthRules[node.type] as LoopLengthRule<NodeType>
+    const rule = loopLengthRules[node.type] as LoopLengthRule<OrdinaryNodeType>
     const length = rule(node, context)
 
     underway.delete(node.id)

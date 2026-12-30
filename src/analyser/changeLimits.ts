@@ -1,6 +1,7 @@
 import { BODY, definitionOf, DONE, levelLimits, NEXT } from '../script/catalog'
 import type { MobileSetup, NodeOf, NumberRange, Script, ScriptNode } from '../script/types'
-import { actsOf, describeShared, type Act } from './collisions'
+import { actsOf, describeCocoons, type Act } from './collisions'
+import { fieldLabelOf, idOnCanvas, labelOf, type AnalysedNode } from './effects'
 import { exportedSeconds } from './encoders'
 import type { Flow, FlowWire } from './flow'
 import { isDirection } from './limits'
@@ -35,31 +36,40 @@ export function changeLimitProblems(script: Script, flow: Flow, mobile: MobileSe
   if (!order) return []
   const context: Context = { script, flow, order, parallel: parallelIn(flow), shared: sharedNumbersOf(script, flow), passes: new Map() }
 
-  const past = new Map<Act, string[]>()
+  const past = new Map<Act, Set<string>>()
   for (const property of new Set(acts.map((act) => act.property))) {
     for (const { id } of mobile.cocoons) {
       const onIt = acts.filter((act) => act.property === property && act.cocoons.has(id))
-      for (const act of changesPastLimit(onIt, context)) past.set(act, [...(past.get(act) ?? []), id])
+      for (const act of changesPastLimit(onIt, context)) past.set(act, new Set(past.get(act)).add(id))
     }
   }
-  // In the order of the flow, like the other problems.
-  return acts.flatMap((act) => {
-    const cocoons = past.get(act)
-    return cocoons ? [mightReachLimit(act.node, describeShared(mobile, act, act, cocoons))] : []
+  // In the order of the flow, like the other problems. The Changes one amount of an Effect feeds are
+  // warned about together, so that the artist reads one warning about that field.
+  const warnings = new Map<string, Act[]>()
+  for (const act of acts.filter((candidate) => past.has(candidate))) {
+    const key = JSON.stringify([idOnCanvas(act.node), amountLabelOf(act.node), goesUp(act.node)])
+    warnings.set(key, [...(warnings.get(key) ?? []), act])
+  }
+  return [...warnings.values()].map((together) => {
+    const cocoons = new Set(together.flatMap((act) => [...past.get(act)!]))
+    return mightReachLimit(together[0]!.node, describeCocoons(mobile, together, cocoons))
   })
 }
 
 const isChange = ({ node }: Act) => 'amount' in node.fields
 
-function mightReachLimit(node: ScriptNode, where: string): Problem {
-  const { label, fields } = definitionOf(node.type)
-  const field = fields.find(({ name }) => name === 'amount')!
-  const upwards = 'direction' in node.fields && node.fields.direction === 'up'
+const goesUp = (node: AnalysedNode) => 'direction' in node.fields && node.fields.direction === 'up'
+
+const amountLabelOf = (node: AnalysedNode) =>
+  fieldLabelOf(node, definitionOf(node.type).fields.find(({ name }) => name === 'amount')!)
+
+function mightReachLimit(node: AnalysedNode, where: string): Problem {
+  const upwards = goesUp(node)
   const limit = upwards ? levelLimits.max : levelLimits.min
   return {
     severity: 'warning',
     kind: 'changeMightReachLimit',
-    message: `${label}: "${field.label}" could take ${where} ${upwards ? 'above' : 'below'} ${limit}. It would stop at ${limit}, before it has moved by the full amount.`,
+    message: `${labelOf(node)}: "${amountLabelOf(node)}" could take ${where} ${upwards ? 'above' : 'below'} ${limit}. It would stop at ${limit}, before it has moved by the full amount.`,
     nodeId: node.id,
   }
 }

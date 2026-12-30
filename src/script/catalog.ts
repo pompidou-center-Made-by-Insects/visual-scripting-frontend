@@ -1,4 +1,4 @@
-import type { Direction, Easing, FieldValue, NodeFields, NodeType, NumberRange, Script, ScriptNode, Target } from './types'
+import type { CocoonProperty, Direction, Easing, FieldValue, NodeFields, NodeType, NumberRange, Script, ScriptNode, Target } from './types'
 
 /**
  * The Node catalog: what each Node type is called, where it is found, which
@@ -7,13 +7,14 @@ import type { Direction, Easing, FieldValue, NodeFields, NodeType, NumberRange, 
  * unless it needs a new kind of field.
  */
 
-export type NodeCategory = 'flow' | 'motor' | 'light' | 'values'
+export type NodeCategory = 'flow' | 'motor' | 'light' | 'values' | 'effects'
 
 export const categoryLabels: Record<NodeCategory, string> = {
   flow: 'Flow',
   motor: 'Motor',
   light: 'Light',
   values: 'Values',
+  effects: 'Effects',
 }
 
 export interface PortDefinition {
@@ -32,6 +33,8 @@ export type FieldDefinition<Name extends string = string> = FieldShape<Name> & {
    * condition sees whether a field is wired, so it need never hide one that is.
    */
   shownWhen?: (node: FieldView) => boolean
+  /** Set on a number or seconds field no Random Number may be wired into, because an Effect calculates with it. */
+  typedOnly?: true
   /**
    * When the field is in use, as a condition on the Node's other fields. Left
    * out, the field is always in use. One that is not keeps its value and is
@@ -61,6 +64,8 @@ type FieldShape<Name extends string> =
   | { kind: 'toggle'; name: Name; label: string }
   /** A bound of a Random Number: any number, since what it may be depends on the fields it is wired into. */
   | { kind: 'bound'; name: Name; label: string }
+  /** The places of an Effect: a list of Targets, in the order the artist gives them. */
+  | { kind: 'places'; name: Name; label: string }
   /** The options of a Random Choice, each with its weight. Every option is also an output of the Node. */
   | { kind: 'options'; name: Name; label: string }
 
@@ -70,9 +75,10 @@ export type ValueKind = 'number'
 /**
  * The kind of value a field accepts from a Value Node over a data wire, or
  * `null` for a field that can only be typed. Every number and duration
- * field of a Node that acts can be wired.
+ * field of a Node that acts can be wired, unless it is `typedOnly`.
  */
 export function wiredValueKind(field: FieldDefinition): ValueKind | null {
+  if (field.typedOnly) return null
   switch (field.kind) {
     case 'number':
     case 'seconds':
@@ -133,6 +139,12 @@ export const easingLabels: Record<Easing, string> = {
   easeIn: 'Ease in',
   easeOut: 'Ease out',
   easeInOut: 'Ease in-out',
+}
+
+/** The properties of a Cocoon, as the artist reads them. */
+export const propertyLabels: Record<CocoonProperty, string> = {
+  brightness: 'Brightness',
+  motorSpeed: 'Motor Speed',
 }
 
 /** The two ways a Change can go, as the artist reads them. */
@@ -290,6 +302,23 @@ export const catalog: { [T in NodeType]: NodeDefinition<T> } = {
       { kind: 'toggle', name: 'varyPerUse', label: 'Vary per use' },
     ],
     defaults: { min: 0, max: 255, varyPerUse: false },
+    userManaged: true,
+  },
+  pulse: {
+    type: 'pulse',
+    label: 'Pulse',
+    category: 'effects',
+    inputs: [{ name: IN }],
+    outputs: [{ name: NEXT }],
+    fields: [
+      { kind: 'places', name: 'places', label: 'Places' },
+      { kind: 'choice', name: 'property', label: 'Property', labels: propertyLabels },
+      { kind: 'number', name: 'low', label: 'Low', ...levelLimits },
+      { kind: 'number', name: 'high', label: 'High', ...levelLimits },
+      { kind: 'seconds', name: 'seconds', label: 'Seconds per pulse', typedOnly: true },
+      { kind: 'number', name: 'pulses', label: 'Number of pulses', ...repeatCountLimits },
+    ],
+    defaults: { places: [wholeMobile], property: 'brightness', low: 0, high: 255, seconds: 2, pulses: 3 },
     userManaged: true,
   },
 }

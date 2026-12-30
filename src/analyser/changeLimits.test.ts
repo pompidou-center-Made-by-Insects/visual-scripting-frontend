@@ -85,6 +85,13 @@ describe('a level the editor can work out', () => {
     ])
   })
 
+  it('is known after an Effect that sets it', () => {
+    const pulse = node('glow', 'pulse', { places: [{ kind: 'mobile' }], property: 'brightness', low: 30, high: 200, seconds: 2, pulses: 3 })
+    // A Pulse ends at its low level.
+    expect(warnedInLine(pulse, up('n', 225))).toEqual([])
+    expect(warnedInLine(pulse, up('n', 226))).toEqual(['n'])
+  })
+
   it('keeps Motor Speed and Brightness apart', () => {
     const faster = node('n', 'changeMotorSpeed', { target: first, direction: 'up', amount: 100, duration: 0, easing: 'linear' })
     const motor = node('motor', 'setMotorSpeed', { target: first, value: 200, duration: 0, easing: 'linear' })

@@ -1,5 +1,5 @@
 import { BODY, DONE, NEXT } from '../script/catalog'
-import type { ChangeFields, NodeOf, NodeType, SetFields, Target } from '../script/types'
+import type { ChangeFields, NodeOf, OrdinaryNodeType, SetFields, Target } from '../script/types'
 import type { AnimationChange, AnimationNode, AnimationNumber, AnimationOption, AnimationTarget } from './animation'
 import { isDirection, isEasing, weights } from './limits'
 
@@ -23,13 +23,13 @@ export interface EncodeContext {
  * Turns one Node into its Animation form.
  * Returns `null` while the Node cannot be exported (an empty or invalid field).
  */
-export type Encoder<T extends NodeType> = (node: NodeOf<T>, ctx: EncodeContext) => AnimationNode | null
+export type Encoder<T extends OrdinaryNodeType> = (node: NodeOf<T>, ctx: EncodeContext) => AnimationNode | null
 
 /** A Value Node is never encoded: the fields it is wired into say what it gives them, and it is not reachable from Start. */
 const notExported = () => null
 
-/** One encoder per Node type. The compiler insists on an entry for each. */
-export const encoders: { [T in NodeType]: Encoder<T> } = {
+/** One encoder per Node type; Effects are gone by now. The compiler insists on an entry for each. */
+export const encoders: { [T in OrdinaryNodeType]: Encoder<T> } = {
   start: (_node, ctx) => ({ type: 'start', next: ctx.next(NEXT) }),
 
   wait: (_node, ctx) => {

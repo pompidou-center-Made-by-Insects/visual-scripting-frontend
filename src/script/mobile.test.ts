@@ -151,12 +151,21 @@ describe('the Nodes targeting something about to be removed', () => {
       setOn('branch', onBranch('b2')),
       setOn('whole', { kind: 'mobile' }),
       setOn('empty', null),
+      node('effect', 'pulse', {
+        places: [onCocoon('c2'), onCocoon('c5'), onBranch('b2')],
+        property: 'brightness',
+        low: 0,
+        high: 255,
+        seconds: 1,
+        pulses: 1,
+      }),
     ],
   })
 
-  it('are those whose Target is exactly that Cocoon or Branch', () => {
-    expect(nodesTargeting(s, onCocoon('c5')).map((n) => n.id)).toEqual(['one', 'two'])
-    expect(nodesTargeting(s, onBranch('b2')).map((n) => n.id)).toEqual(['branch'])
+  it('are those whose Target, or one of whose places, is exactly that Cocoon or Branch', () => {
+    expect(nodesTargeting(s, onCocoon('c5')).map((n) => n.id)).toEqual(['one', 'two', 'effect'])
+    expect(nodesTargeting(s, onCocoon('c2')).map((n) => n.id)).toEqual(['effect'])
+    expect(nodesTargeting(s, onBranch('b2')).map((n) => n.id)).toEqual(['branch', 'effect'])
     expect(nodesTargeting(s, onBranch('b1'))).toEqual([])
   })
 })

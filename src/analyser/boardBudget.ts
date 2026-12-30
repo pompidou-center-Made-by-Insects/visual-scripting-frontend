@@ -1,4 +1,5 @@
 import type { BoardProfile } from '../boards/profiles'
+import { isStandIn } from './effects'
 import type { Flow } from './flow'
 import { mostPathsAtOnce } from './pathCount'
 import type { Problem } from './problems'
@@ -16,7 +17,10 @@ export interface BoardBudget {
    * layout belongs to the firmware repo (ADR 2).
    */
   flash: { estimatedBytes: number; limitBytes: number }
-  /** How many Nodes of the Script are exported, `draw` steps not counted: what the flash estimate is counted from. */
+  /**
+   * How many Nodes are exported, `draw` steps not counted: what the flash estimate is counted from. An Effect
+   * counts as the Nodes it stands for, and not at all while it cannot be expanded.
+   */
   nodes: number
   /**
    * The most Paths that can be running at once, worked out from the graph. Never fewer than can really
@@ -27,9 +31,10 @@ export interface BoardBudget {
 
 /** The board budget of a Script, counted from its flow. */
 export function boardBudgetOf(flow: Flow, board: BoardProfile): BoardBudget {
+  const nodes = flow.nodes.filter((node) => !isStandIn(node)).length
   return {
-    nodes: flow.nodes.length,
-    flash: { estimatedBytes: flow.nodes.length * board.flashBytesPerNode, limitBytes: board.animationFlashBytes },
+    nodes,
+    flash: { estimatedBytes: nodes * board.flashBytesPerNode, limitBytes: board.animationFlashBytes },
     paths: { most: mostPathsAtOnce(flow), limit: board.maxPaths },
   }
 }

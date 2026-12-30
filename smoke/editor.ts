@@ -284,6 +284,22 @@ export class Editor {
     await expect(field).toHaveValue('')
   }
 
+  /** The lists of an Effect's places, in order. */
+  places(node: Locator): Locator {
+    return node.getByRole('combobox', { name: /^Place \d+$/ })
+  }
+
+  /** Presses one of the buttons beside a place of an Effect, by the place's number. */
+  async changePlace(node: Locator, number: number, change: 'up' | 'down' | 'remove'): Promise<void> {
+    const name = change === 'remove' ? `Remove place ${number}` : `Move place ${number} ${change}`
+    await node.getByRole('button', { name, exact: true }).click()
+  }
+
+  /** Adds a place to the end of an Effect's list. */
+  async addPlace(node: Locator): Promise<void> {
+    await node.getByRole('button', { name: '+ Place' }).click()
+  }
+
   /** Adds an option to a Random Choice, which gives it one more output. */
   async addOption(node: Locator): Promise<void> {
     await node.getByRole('button', { name: '+ Option' }).click()
