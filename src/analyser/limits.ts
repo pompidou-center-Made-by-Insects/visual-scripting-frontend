@@ -36,12 +36,15 @@ const seconds: Accepts = {
 }
 
 /**
- * The ends of a random duration. The Mobile draws one in steps of half a
- * second (1, 1.5, 2, …), so both ends must be on a step for it to reach them.
+ * The ends of a random duration. The Mobile draws one in steps of 0.05
+ * seconds (1, 1.05, 1.1, …), so both ends must be on a step for it to reach them.
+ *
+ * Most such decimals are stored a little off (0.15 * 20 need not be exactly 3), so the nearest step
+ * is worked out and compared: a twentieth of a whole number is stored just as the typed decimal is.
  */
-const halfSeconds: Accepts = {
-  fits: (value): value is number => seconds.fits(value) && Number.isInteger(value * 2),
-  described: 'seconds in steps of 0.5 (0, 0.5, 1, 1.5, …)',
+const secondsOnStep: Accepts = {
+  fits: (value): value is number => seconds.fits(value) && Math.round(value * 20) / 20 === value,
+  described: 'seconds in steps of 0.05 (0, 0.05, 0.1, 0.15, …)',
 }
 
 /** A bound of a Random Number: what it may be is up to the fields it is wired into. */
@@ -67,10 +70,10 @@ export function acceptedBy(field: FieldDefinition): Accepts | null {
 /**
  * What both ends of a Random Number wired into a field must be, or `null` for
  * a field that does not hold a number: what the field accepts when typed,
- * except that a random duration moves in half seconds.
+ * except that a random duration moves in steps of 0.05 seconds.
  */
 export function acceptedWhenRandom(field: FieldDefinition): Accepts | null {
-  return field.kind === 'seconds' ? halfSeconds : acceptedBy(field)
+  return field.kind === 'seconds' ? secondsOnStep : acceptedBy(field)
 }
 
 export function isEasing(value: unknown): value is Easing {

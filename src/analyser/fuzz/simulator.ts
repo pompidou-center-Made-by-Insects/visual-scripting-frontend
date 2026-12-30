@@ -228,11 +228,11 @@ function drawnInSteps(min: number, max: number, step: number, random: Random): n
   return Math.min(max, min + step * random.whole(0, Math.ceil((max - min) / step)))
 }
 
-/** A duration. One that varies per use is drawn in steps of half a second. */
+/** A duration. One that varies per use is drawn in steps of 0.05 seconds. */
 function drawnMilliseconds(duration: AnimationNumber, random: Random, read: ReadSlot): number {
   if (typeof duration === 'number') return Math.round(duration * 1000)
   if ('shared' in duration) return Math.round(read(duration.shared) * 1000)
-  return drawnInSteps(Math.round(duration.min * 1000), Math.round(duration.max * 1000), 500, random)
+  return drawnInSteps(Math.round(duration.min * 1000), Math.round(duration.max * 1000), 50, random)
 }
 
 /** Which option is taken: each as often as its share of all the weights. */
