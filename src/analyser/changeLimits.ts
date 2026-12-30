@@ -26,7 +26,9 @@ import { numberOf } from './values'
  *   that nothing runs beside.
  *
  * It errs towards a range that is too wide, never too narrow: a level is
- * always within what is worked out here.
+ * always within what is worked out here. Durations are only compared to count
+ * the passes of a Repeat, so some of the ways it takes in may never have time
+ * to happen.
  */
 export function changeLimitProblems(script: Script, flow: Flow, mobile: MobileSetup): Problem[] {
   const acts = actsOf(flow, mobile)
@@ -143,7 +145,7 @@ function changesPastLimit(acts: Act[], { script, flow, order, parallel, shared, 
     const { min, max } = spanOf(end)
     if (min >= levelLimits.min && max <= levelLimits.max) return end
     past.add(act)
-    return between({ min: Math.max(min, levelLimits.min), max: Math.min(max, levelLimits.max) })
+    return between({ min: held(min), max: held(max) })
   }
 
   /** The level once everything the wires begin, together, has ended. */
@@ -286,6 +288,9 @@ function settled(level: Level, slots: number[] = [...level.shared.keys()]): Leve
 
 /** The least and the most a level can be. */
 const spanOf = (level: Level): NumberRange => settled(level)
+
+/** Where a level that would go past a limit stops. */
+const held = (level: number) => Math.min(levelLimits.max, Math.max(levelLimits.min, level))
 
 /** A level moved by an amount, up (`sign` 1) or down (-1). */
 function plus(level: Level, amount: Level, sign: 1 | -1): Level {

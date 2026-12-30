@@ -115,7 +115,7 @@ A Value Node (Random Number) is a catalog entry with `supplies` set and no contr
 - where the options of a Random Choice come back together, the level is as low and as high as any of them can leave it;
 - a Repeat moves it on every pass, for the most and the fewest passes there can be. For a Repeat for some seconds those follow from its time and the shortest and longest a pass can be.
 
-An unknown level gives no warning. It is unknown until a Set in the same loop, on every way to the Change, makes it known: what an earlier loop left does not count, and there is no warning about levels that drift from loop to loop. It is also unknown while a Node that may run at the same time (`parallelIn`) acts on the same property of the Cocoon, and after such Nodes until a Set that nothing runs beside, because which of them comes last is not known.
+An unknown level gives no warning. It is unknown until a Set in the same loop, on every way to the Change, makes it known: what an earlier loop left does not count, and there is no warning about levels that drift from loop to loop. It is also unknown while a Node that may run at the same time (`parallelIn`) acts on the same property of the Cocoon, and after such Nodes until a Set that nothing runs beside, because which of them comes last is not known. Which ways there are is read from the flow, and durations are only compared to count passes: a way there would never be time for still leaves a level unknown.
 
 The warning is on the Change and names its amount. For the Changes inside an Effect it is on the Effect, once for each of its fields and each direction, whichever of its Changes it is about.
 

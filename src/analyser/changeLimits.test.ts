@@ -61,6 +61,8 @@ describe('a level the editor can work out', () => {
     ['by the latest Set', [set('a', 250), set('b', 100), up('n', 100)], []],
     // The first Change stops at 255, so the second begins there.
     ['after stopping at a limit', [set('set', 200), up('a', 100), down('n', 255)], ['a']],
+    ['from 255 when all of it stopped there', [set('set', 200), up('a', 100), down('b', 200), down('n', 56)], ['a', 'n']],
+    ['from 0 when all of it stopped there', [set('set', 40), down('a', 100), up('b', 200), up('n', 56)], ['a', 'n']],
   ])('is followed %s', (_what, nodes, warned) => {
     expect(warnedInLine(...nodes)).toEqual(warned)
   })
