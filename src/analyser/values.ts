@@ -19,7 +19,7 @@ export function valueNodeInto(script: Script, node: ScriptNode, field: FieldDefi
 }
 
 /** Every Value Node the fields of a Node draw from, each with the field. */
-export function valueNodesInto(script: Script, node: ScriptNode): { field: FieldDefinition; source: ScriptNode }[] {
+export function connectedValueNodes(script: Script, node: ScriptNode): { field: FieldDefinition; source: ScriptNode }[] {
   return definitionOf(node.type).fields.flatMap((field) => {
     const source = valueNodeInto(script, node, field)
     return source ? [{ field, source }] : []

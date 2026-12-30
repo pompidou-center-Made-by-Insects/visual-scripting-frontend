@@ -4,7 +4,7 @@ import type { MobileSetup, Script, ScriptNode, Target } from '../script/types'
 import { collisionProblems } from './collisions'
 import type { Flow } from './flow'
 import { acceptedBy, acceptedWhenRandom, isEasing, weights } from './limits'
-import { rangeOf, valueNodeInto, valueNodesInto } from './values'
+import { rangeOf, valueNodeInto, connectedValueNodes } from './values'
 import { waitForAllProblems } from './waitForAll'
 
 /** Which rule a problem comes from. One entry per rule of the language. */
@@ -78,7 +78,7 @@ export function findProblems(script: Script, flow: Flow): Problem[] {
   const unreachable = script.nodes.filter((node) => !reached.has(node.id) && !isValueNode(node.type))
   // The Value Nodes that are exported: those a Node wired on from Start draws from. Like any Node that is
   // not exported, a Value Node nothing draws from need not be complete.
-  const drawnFrom = new Set(reachable.flatMap((node) => valueNodesInto(script, node).map(({ source }) => source)))
+  const drawnFrom = new Set(reachable.flatMap((node) => connectedValueNodes(script, node).map(({ source }) => source)))
   return [
     ...reachable.flatMap((node) => [...emptyFields(node, script), ...unacceptedValues(node, script)]),
     ...reachable.flatMap((node) => missingTargets(node, script.mobile)),
@@ -111,7 +111,7 @@ export function unexplainedRefusals(refused: ScriptNode[], problems: Problem[], 
   )
   return refused
     .filter((node) => {
-      const sources = valueNodesInto(script, node).map(({ source }) => source)
+      const sources = connectedValueNodes(script, node).map(({ source }) => source)
       return ![node, ...sources].some((involved) => explained.has(involved.id))
     })
     .map((node) => ({
