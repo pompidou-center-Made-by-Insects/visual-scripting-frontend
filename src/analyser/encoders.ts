@@ -1,7 +1,7 @@
 import { BODY, DONE, NEXT } from '../script/catalog'
-import type { NodeOf, NodeType, SetFields, Target } from '../script/types'
-import type { AnimationNode, AnimationNumber, AnimationOption, AnimationTarget } from './animation'
-import { isEasing, weights } from './limits'
+import type { ChangeFields, NodeOf, NodeType, SetFields, Target } from '../script/types'
+import type { AnimationChange, AnimationNode, AnimationNumber, AnimationOption, AnimationTarget } from './animation'
+import { isDirection, isEasing, weights } from './limits'
 
 /** What an encoder can ask of the export while turning one Node into its Animation form. */
 export interface EncodeContext {
@@ -57,7 +57,9 @@ export const encoders: { [T in NodeType]: Encoder<T> } = {
   waitForAll: (_node, ctx) => ({ type: 'waitForAll', arrivals: ctx.arrivals(), next: ctx.next(NEXT) }),
 
   setMotorSpeed: set('setMotor'),
+  changeMotorSpeed: change('changeMotor'),
   setBrightness: set('setBrightness'),
+  changeBrightness: change('changeBrightness'),
 
   randomNumber: notExported,
 }
@@ -80,6 +82,19 @@ function set(type: SetNode['type']) {
     const duration = exportedSeconds(ctx.number('duration'))
     if (!animationTarget || value === null || duration === null || !isEasing(easing)) return null
     return { type, target: animationTarget, value, duration, easing, next: ctx.next(NEXT) }
+  }
+}
+
+/** The encoder of a Change: that of a Set, with a direction and an amount in the place of the value. */
+function change(type: AnimationChange['type']) {
+  return (node: { fields: ChangeFields }, ctx: EncodeContext): AnimationChange | null => {
+    const { target, direction, easing } = node.fields
+    if (target === null) return null
+    const animationTarget = ctx.target(target)
+    const amount = ctx.number('amount')
+    const duration = exportedSeconds(ctx.number('duration'))
+    if (!animationTarget || !isDirection(direction) || amount === null || duration === null || !isEasing(easing)) return null
+    return { type, target: animationTarget, direction, amount, duration, easing, next: ctx.next(NEXT) }
   }
 }
 

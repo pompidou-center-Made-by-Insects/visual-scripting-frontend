@@ -10,7 +10,7 @@ export type AnimationTarget = { cocoon: number } | { branch: number } | { mobile
 /**
  * A random number that varies per use: drawn by the Mobile between `min` and
  * `max`, both included, every time the Node holding it runs, and as the `value`
- * of a Set once for each Cocoon of the Target. A level or a count is a whole number; a
+ * of a Set or the `amount` of a Change once for each Cocoon of the Target. A level or a count is a whole number; a
  * duration is in steps of 0.05 seconds, and so are its ends.
  */
 export interface AnimationRange {
@@ -37,6 +37,22 @@ export interface AnimationSet<Type extends string, Value> {
   type: Type
   target: AnimationTarget
   value: Value
+  duration: AnimationNumber
+  easing: AnimationEasing
+  next: number[]
+}
+
+/**
+ * A move of one property of the Target up or down by `amount` over `duration`
+ * seconds, from the level each Cocoon has when it begins, held to 0–255 (ADR 7).
+ * But for that it is an `AnimationSet`.
+ */
+export interface AnimationChange {
+  type: 'changeMotor' | 'changeBrightness'
+  target: AnimationTarget
+  direction: 'up' | 'down'
+  /** Never negative: `direction` says which way. */
+  amount: AnimationNumber
   duration: AnimationNumber
   easing: AnimationEasing
   next: number[]
@@ -94,6 +110,7 @@ export type AnimationNode =
   | AnimationWaitForAll
   | AnimationDraw
   | AnimationSet<'setMotor' | 'setBrightness', AnimationNumber>
+  | AnimationChange
 
 export interface Animation {
   version: 1

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { ClassicPreset } from 'rete'
 import {
   definitionOf,
+  directionLabels,
   easingLabels,
   newChoiceOption,
   optionLabel,
@@ -10,7 +11,6 @@ import {
   targetOptions,
   weightLimits,
   type ChoiceOption,
-  type Easing,
   type FieldDefinition,
   type FieldValue,
   type MobileSetup,
@@ -117,7 +117,9 @@ function renderField(
         <NumberField value={typeof value === 'number' ? value : null} onChange={change.continuous} min={0} step={0.1} />
       )
     case 'easing':
-      return <EasingField value={typeof value === 'string' ? value : 'linear'} onChange={change.once} />
+      return <NamedField labels={easingLabels} value={value} onChange={change.once} />
+    case 'direction':
+      return <NamedField labels={directionLabels} value={value} onChange={change.once} />
     case 'toggle':
       return <input type="checkbox" checked={value === true} onChange={(event) => change.once(event.target.checked)} />
     case 'bound':
@@ -233,12 +235,21 @@ function OptionsField(props: { value: ChoiceOption[]; change: Change }) {
   )
 }
 
-function EasingField(props: { value: Easing; onChange: (value: Easing) => void }) {
+/** A field that is one of a few names, such as an Easing: a list of them as the artist reads them. */
+function NamedField<Name extends string>(props: {
+  labels: Record<Name, string>
+  value: FieldValue
+  onChange: (value: Name) => void
+}) {
+  const names = Object.keys(props.labels) as Name[]
   return (
-    <select value={props.value} onChange={(event) => props.onChange(event.target.value as Easing)}>
-      {(Object.keys(easingLabels) as Easing[]).map((easing) => (
-        <option key={easing} value={easing}>
-          {easingLabels[easing]}
+    <select
+      value={typeof props.value === 'string' ? props.value : names[0]}
+      onChange={(event) => props.onChange(event.target.value as Name)}
+    >
+      {names.map((name) => (
+        <option key={name} value={name}>
+          {props.labels[name]}
         </option>
       ))}
     </select>

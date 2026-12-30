@@ -50,7 +50,7 @@ interface Exit {
 }
 
 /** The fields a Random Number may feed, by what its range has to fit. */
-const randomFields = ['duration', 'value', 'count'] as const
+const randomFields = ['duration', 'value', 'amount', 'count'] as const
 type RandomField = (typeof randomFields)[number]
 
 /** A part of a Script: the Nodes to begin it with, and where Paths come out of it. */
@@ -223,7 +223,7 @@ class Draft {
 
   private range(feeds: RandomField): NumberRange {
     if (feeds === 'count') return this.between(1, 3)
-    if (feeds === 'value') return this.between(0, 255)
+    if (feeds === 'value' || feeds === 'amount') return this.between(0, 255)
     // A random duration moves in steps of 0.05 seconds, so both its ends are on one. Short ones are
     // often no time at all, or the same as another, and long ones last as long as typed ones.
     const steps = this.between(0, this.random.pick([6, 60]))
@@ -246,11 +246,17 @@ class Draft {
 
   private addStep(): string {
     if (this.random.chance(0.35)) return this.add('wait', { duration: this.random.pick(typedSeconds) })
-    return this.add(this.random.pick(['setBrightness', 'setBrightness', 'setMotorSpeed'] as const), {
+    const level = this.random.whole(0, 255)
+    const move = {
       target: this.target(),
-      value: this.random.whole(0, 255),
       duration: this.random.pick(typedSeconds),
       easing: this.random.pick(['linear', 'easeIn', 'easeOut', 'easeInOut'] as const),
+    }
+    if (this.random.chance(0.5)) return this.add(this.random.pick(['setBrightness', 'setMotorSpeed'] as const), { ...move, value: level })
+    return this.add(this.random.pick(['changeBrightness', 'changeMotorSpeed'] as const), {
+      ...move,
+      direction: this.random.pick(['up', 'down'] as const),
+      amount: level,
     })
   }
 

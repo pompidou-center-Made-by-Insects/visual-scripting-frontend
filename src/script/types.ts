@@ -36,8 +36,11 @@ export interface NumberRange {
   max: number
 }
 
-/** How a Set moves from the old value to the new one over its duration. */
+/** How a Set or a Change moves from the old value to the new one over its duration. */
 export type Easing = 'linear' | 'easeIn' | 'easeOut' | 'easeInOut'
+
+/** Which way a Change moves a level. */
+export type Direction = 'up' | 'down'
 
 /** One output of a Random Choice, and how likely it is to be the one taken. */
 export interface ChoiceOption {
@@ -68,6 +71,22 @@ export interface SetFields<Value> {
 }
 
 /**
+ * A Change: a move of one property of a Target up or down by an amount, from
+ * wherever each Cocoon is, over a duration (ADR 7). It stops at the limits of
+ * the property. A duration of 0 makes it instant.
+ */
+export interface ChangeFields {
+  target: Target | null
+  direction: Direction
+  /** How far to move, never negative. A Value Node wired into the field takes its place. */
+  amount: number | null
+  /** As on a Set. */
+  duration: number | null
+  /** As on a Set. */
+  easing: Easing
+}
+
+/**
  * The fields of every Node type. Adding a Node type starts here: add an entry,
  * then the compiler asks for its catalog definition (`catalog.ts`) and its
  * Analyser encoder (`src/analyser/encoders.ts`).
@@ -86,8 +105,10 @@ export interface NodeFields {
   }
   /** Motor Speed, 0–255. */
   setMotorSpeed: SetFields<number>
+  changeMotorSpeed: ChangeFields
   /** Brightness, 0–255. */
   setBrightness: SetFields<number>
+  changeBrightness: ChangeFields
   /** Runs everything wired to its Body output `count` times, then continues from Done. */
   repeat: {
     /** How many passes of Body, a whole number. A Random Number wired into the field takes its place. */
@@ -101,7 +122,7 @@ export interface NodeFields {
     max: number | null
     /**
      * "Vary per use": every use draws a new number, and each Cocoon of a Set's
-     * Target is a use of its own. Otherwise every Node wired to the Random
+     * or a Change's Target is a use of its own. Otherwise every Node wired to the Random
      * Number shares one. Left out means off.
      */
     varyPerUse?: boolean
@@ -128,7 +149,7 @@ export type NodeOf<T extends NodeType> = {
 export type ScriptNode = NodeOf<NodeType>
 
 /** Anything a field can hold. */
-export type FieldValue = number | boolean | Target | ChoiceOption[] | Easing | null
+export type FieldValue = number | boolean | Target | ChoiceOption[] | Easing | Direction | null
 
 // --- Wires -----------------------------------------------------------------
 
