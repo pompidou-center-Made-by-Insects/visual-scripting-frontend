@@ -79,16 +79,45 @@ describe('a Random Number that does not vary per use', () => {
     expect([nodes[2], nodes[3]]).toMatchObject([{ value: { shared: 0 } }, { value: { shared: 0 } }])
   })
 
-  it('is drawn on every pass of the innermost of nested Repeats', () => {
+  it('is drawn on every pass of each of nested Repeats', () => {
     const nodes = nodesOf(
       [start, level(), repeat('outer'), repeat('inner'), spin],
       [wire('start', 'outer'), wire('outer', 'inner', 'body'), wire('inner', 'spin', 'body'), dataWire('level', 'spin', 'value')],
     )
 
-    expect(nodes).toHaveLength(5)
-    expect(nodes[1]).toMatchObject({ body: [2] })
-    expect(nodes[2]).toMatchObject({ body: [4] })
-    expect(nodes[4]).toMatchObject({ type: 'draw', next: [3] })
+    expect(nodes).toHaveLength(6)
+    expect(nodes[0]).toEqual({ type: 'start', next: [1] })
+    expect(nodes[1]).toMatchObject({ type: 'repeat', body: [4] })
+    expect(nodes[4]).toMatchObject({ type: 'draw', slot: 0, next: [2] })
+    expect(nodes[2]).toMatchObject({ type: 'repeat', body: [5] })
+    expect(nodes[5]).toMatchObject({ type: 'draw', slot: 0, next: [3] })
+  })
+
+  it('changes on a pass whose Random Choice skips the inner Repeat that reads it, for a Node after the Repeats', () => {
+    const nodes = nodesOf(
+      [
+        start,
+        level(),
+        repeat('outer'),
+        node('choice', 'randomChoice', { options: [{ id: 'in', weight: 1 }, { id: 'past', weight: 1 }] }),
+        repeat('inner'),
+        spin,
+        glow,
+      ],
+      [
+        wire('start', 'outer'),
+        wire('outer', 'choice', 'body'),
+        wire('choice', 'inner', 'in'),
+        wire('inner', 'spin', 'body'),
+        wire('outer', 'glow', 'done'),
+        dataWire('level', 'spin', 'value'),
+        dataWire('level', 'glow', 'value'),
+      ],
+    )
+
+    const outer = nodes[1]!
+    expect(outer.type).toBe('repeat')
+    expect(nodes[outer.type === 'repeat' ? outer.body[0]! : -1]).toMatchObject({ type: 'draw', slot: 0 })
   })
 
   it('is drawn before the Repeat whose count reads it', () => {

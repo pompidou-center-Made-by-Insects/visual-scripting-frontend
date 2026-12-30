@@ -23,7 +23,7 @@ import type { Script, ScriptNode } from '../script/types'
  */
 export interface Flow {
   start: ScriptNode
-  /** Start first, then every Node a wire leads to, breadth-first in wire order. These are the Nodes exported. */
+  /** Start first, then every Node a wire leads to, breadth-first in wire order. These are the Nodes exported, to which the export adds `draw` steps. */
   nodes: ScriptNode[]
   /** The control-flow outputs of a Node, each with the wires leaving by it, in wire order. */
   exits(node: ScriptNode): FlowExit[]

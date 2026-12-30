@@ -114,6 +114,7 @@ export function play(animation: Animation, random: Random): Played {
     }
     for (const other of running) together.add(togetherKey(index, other.node))
     const takes = 'duration' in node ? drawnMilliseconds(node.duration, random, readSlot(index, pass)) : 0
+    // The value itself changes nothing recorded, but reading it from a slot can be a stale read.
     if ('value' in node) drawn(node.value, random, readSlot(index, pass))
     running.push({ node: index, due: now + takes, pass })
     if (pass) pass.live++

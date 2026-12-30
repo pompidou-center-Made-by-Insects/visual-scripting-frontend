@@ -49,7 +49,7 @@ describe('estimated flash use', () => {
     expect(boardBudget?.flash).toEqual({ estimatedBytes: 20, limitBytes: 30 })
   })
 
-  it('does not count Nodes that are not connected to Start, nor the Value Nodes inlined into others', () => {
+  it('does not count Nodes that are not connected to Start, nor Value Nodes and the steps that draw their shared numbers', () => {
     const { boardBudget } = analyse(
       script({
         nodes: [start, wait('held'), wait('stray'), wait('stray too'), node('range', 'randomNumber', { min: 1, max: 2 })],

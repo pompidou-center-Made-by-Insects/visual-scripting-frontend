@@ -25,25 +25,36 @@ export function exportAnimation(script: Script, flow: Flow): Exported {
   const indexOf = new Map(ordered.map((node, index) => [node.id, index]))
 
   const shared = sharedNumbersOf(script, flow)
+  const wiredTo = (node: ScriptNode, output: string) =>
+    flow
+      .wiresFrom(node, output)
+      .map((wire) => indexOf.get(wire.to.id))
+      .filter((index) => index !== undefined)
+
+  // Where shared numbers are drawn at an output, its draws come first, one after another, and the last
+  // begins what is wired to it.
+  const draws: AnimationDraw[] = []
+  const firstDraws = new Map<ScriptNode, Map<string, number>>()
+  for (const node of ordered) {
+    for (const { output } of flow.exits(node)) {
+      const drawn = shared.drawnAt(node, output)
+      if (drawn.length === 0) continue
+      const first = ordered.length + draws.length
+      firstDraws.set(node, new Map(firstDraws.get(node)).set(output, first))
+      drawn.forEach(({ slot, range, step }, i) => {
+        const next = i === drawn.length - 1 ? wiredTo(node, output) : [first + i + 1]
+        draws.push({ type: 'draw', slot, min: range.min, max: range.max, step, next })
+      })
+    }
+  }
 
   const nodes: AnimationNode[] = []
-  const draws: AnimationDraw[] = []
   const refused: ScriptNode[] = []
   for (const node of ordered) {
     const context: EncodeContext = {
       next: (output) => {
-        const wired = flow
-          .wiresFrom(node, output)
-          .map((wire) => indexOf.get(wire.to.id))
-          .filter((index) => index !== undefined)
-        // The draws come first, one after another, and the last begins what is wired to the output.
-        const first = ordered.length + draws.length
-        const drawn = shared.drawnAt(node, output)
-        drawn.forEach(({ slot, range, step }, i) => {
-          const next = i === drawn.length - 1 ? wired : [first + i + 1]
-          draws.push({ type: 'draw', slot, min: range.min, max: range.max, step, next })
-        })
-        return drawn.length > 0 ? [first] : wired
+        const draw = firstDraws.get(node)?.get(output)
+        return draw === undefined ? wiredTo(node, output) : [draw]
       },
       arrivals: () => flow.wiresInto(node).length,
       target: (target) => encodeTarget(target, script.mobile),

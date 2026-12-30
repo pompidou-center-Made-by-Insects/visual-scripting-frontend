@@ -26,7 +26,7 @@ export interface EncodeContext {
 export type Encoder<T extends NodeType> = (node: NodeOf<T>, ctx: EncodeContext) => AnimationNode | null
 
 /** A Value Node is never encoded: the fields it is wired into say what it gives them, and it is not reachable from Start. */
-const inlined = () => null
+const notExported = () => null
 
 /** One encoder per Node type. The compiler insists on an entry for each. */
 export const encoders: { [T in NodeType]: Encoder<T> } = {
@@ -59,7 +59,7 @@ export const encoders: { [T in NodeType]: Encoder<T> } = {
   setMotorSpeed: set('setMotor'),
   setBrightness: set('setBrightness'),
 
-  randomNumber: inlined,
+  randomNumber: notExported,
 }
 
 type SetNode = Extract<AnimationNode, { target: AnimationTarget; value: unknown }>
@@ -89,6 +89,6 @@ function set(type: SetNode['type']) {
  * which is what the firmware counts in. What a Random Number wired in gives is
  * left as it is: the ends of its range are always on a half second (`limits.ts`).
  */
-export function exportedSeconds<Random extends object>(duration: number | Random | null): number | Random | null {
+export function exportedSeconds<RangeOrSlot extends object>(duration: number | RangeOrSlot | null): number | RangeOrSlot | null {
   return typeof duration === 'number' ? Math.round(duration * 1000) / 1000 : duration
 }

@@ -82,7 +82,7 @@ The layout is whatever the artist set in the editor's Mobile Setup, so a convert
 Every Node is an object with a `type` string that says which fields it has.
 
 - **Only Nodes reachable from Start are present.** A Node is reachable when wires lead to it from Start, directly or through other Nodes. Nodes the artist left unconnected to Start are omitted, along with the wires between them; the editor warns the artist about each, but still exports. Indexes are assigned after omitting them, so there are no gaps: every index from `0` to `nodes.length - 1` is in use, every `next`, `body` and `done` entry points at a Node that is present, and every Node in the file is reachable from `start`. A converter never sees a Node that cannot run.
-- **The order of `nodes` carries no meaning.** Today the editor places Start at index 0 and the rest breadth-first along the wires, but a converter must rely only on `start` and the indexes in `next`, `body` and `done`.
+- **The order of `nodes` carries no meaning.** Today the editor places Start at index 0 and the rest breadth-first along the wires, with every [`draw`](#draw) after them, but a converter must rely only on `start` and the indexes in `next`, `body` and `done`.
 - **Value Nodes do not appear.** The artist's Random Number Nodes are not in `nodes` and have no index. The fields they feed hold a range, or read a slot. See [Random values](#random-values).
 - **One type is not a Node the artist placed.** The editor adds a [`draw`](#draw) wherever a shared number has to change. To the converter and the firmware it is a Node like any other.
 

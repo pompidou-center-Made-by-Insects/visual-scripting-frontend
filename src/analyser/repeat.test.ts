@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { unoR3 } from '../boards/profiles'
 import { BODY, DONE, IN } from '../script/catalog'
-import type { Wire } from '../script/types'
-import type { NodeFields } from '../script/types'
+import type { NodeFields, Wire } from '../script/types'
 import { analyse } from './analyse'
 import { dataWire, node, script, wire } from './testing'
 

@@ -16,7 +16,7 @@ export interface BoardBudget {
    * layout belongs to the firmware repo (ADR 2).
    */
   flash: { estimatedBytes: number; limitBytes: number }
-  /** How many Nodes are exported: what the flash estimate is counted from. */
+  /** How many Nodes of the Script are exported, `draw` steps not counted: what the flash estimate is counted from. */
   nodes: number
   /**
    * The most Paths that can be running at once, worked out from the graph. Never fewer than can really

@@ -75,7 +75,7 @@ Clicking a wire selects it, one at a time and never together with Nodes; Escape 
 
 A Value Node (Random Number) is a catalog entry with `supplies` set and no control-flow ports. A data wire is an ordinary `Wire` from a Value Node's `value` output to a field of another Node, with the field's name as `to.input`; it is told apart from a control-flow wire by starting at a Value Node. Number and seconds fields accept one (`wiredValueKind`), and `canConnect` is the one place that decides what may be wired to what. A wired field keeps its typed value, which the wire overrides. The Analyser never exports a Value Node as a Node: a field it feeds holds a range when the Random Number's "Vary per use" is on, and otherwise reads a shared number.
 
-`src/analyser/sharedNumbers.ts` gives each shared number a slot and says where it is drawn: after Start and at the start of a Repeat's Body, wherever a Node can read it before a deeper Body draws it again (ADR 5). The export adds a `draw` step at each of those places. The Loop Length needs no rule for sharing: with every Random Number at its least, or at its most, the loop is still at its shortest or longest.
+`src/analyser/sharedNumbers.ts` gives each shared number a slot and says where it is drawn: at the start of the Body of every Repeat with a Node in it that reads the number, and after Start if a Node outside every Body does (ADR 5). The export adds a `draw` step at each of those places. The Loop Length needs no rule for sharing: with every Random Number at its least, or at its most, the loop is still at its shortest or longest.
 
 ### Paths: forks, joins and the Wait for All check
 
