@@ -156,6 +156,47 @@ export class Editor {
     await expect(this.menu).toBeVisible()
   }
 
+  /** Right-clicks the only wire on the canvas. */
+  async rightClickWire(): Promise<void> {
+    await this.wires.locator('path').click({ button: 'right' })
+    await expect(this.menu).toBeVisible()
+  }
+
+  /** Right-clicks something that leaves the browser to show its own menu, and checks that ours does not open. */
+  async expectNoMenuOn(place: Locator): Promise<void> {
+    await place.click({ button: 'right' })
+    await expect(this.menu).toHaveCount(0)
+  }
+
+  /** Right-clicks the canvas this many pixels in from its right (or left) and bottom (or top) edges. */
+  async rightClickCorner(side: 'left' | 'right', end: 'top' | 'bottom', inset: number): Promise<void> {
+    const { width, height } = await boxOf(this.page.locator('.canvas'))
+    await this.rightClick({ x: side === 'left' ? inset : width - inset, y: end === 'top' ? inset : height - inset })
+  }
+
+  /** Points at a category of the context menu, which opens its submenu. */
+  async openSubmenu(label: string): Promise<void> {
+    await this.menuItems().filter({ hasText: label }).hover()
+    await expect(this.menuItems(label).first()).toBeVisible()
+  }
+
+  /** Passes if the context menu, and the submenu open from it, are wholly within the window. */
+  async expectMenusInWindow(): Promise<void> {
+    for (const menu of await this.page.getByRole('menu').all()) await expect(menu).toBeInViewport({ ratio: 1 })
+  }
+
+  /** Turns the mouse wheel over a point of the canvas, which zooms it. */
+  async zoom(at: Point): Promise<void> {
+    const canvas = await boxOf(this.page.locator('.canvas'))
+    await this.page.mouse.move(canvas.x + at.x, canvas.y + at.y)
+    await this.page.mouse.wheel(0, 100)
+  }
+
+  /** Clicks an output without dragging, after which a wire follows the pointer. */
+  async clickOutput(node: Locator): Promise<void> {
+    await this.outputSocket(node, {}).click()
+  }
+
   /** Clicks a point of the canvas, in pixels from its top left. */
   async clickCanvas(at: Point): Promise<void> {
     await this.page.locator('.canvas').click({ position: at })

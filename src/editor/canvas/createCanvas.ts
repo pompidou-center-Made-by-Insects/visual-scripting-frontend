@@ -8,8 +8,6 @@ import {
   addNode,
   addWiredNode,
   canConnect,
-  catalogByCategory,
-  categoryLabels,
   connect,
   copyNodes,
   definitionOf,
@@ -38,6 +36,7 @@ import type { Problem } from '../../analyser/problems'
 import type { Menu, MenuEntry } from '../ContextMenu'
 import type { ScriptStore } from '../store'
 import { FieldControl, FieldControlView, ValueSocketView } from './fields'
+import { addNodeMenu, emptyCanvasMenu, nodeMenu, wireMenu } from './menus'
 import { MoveWireFlow } from './moveWireFlow'
 import { WireView } from './WireView'
 
@@ -288,12 +287,12 @@ export function createCanvas(
 
   /** Removes the selected wire, or the selected Nodes, from the Script (Start stays). */
   function deleteSelection() {
-    const wire = selectedWire
-    if (wire) {
-      store.update((script) => disconnect(script, wire))
-      return
-    }
-    deleteNodes(selectedNodeIds())
+    if (selectedWire) deleteWire(selectedWire)
+    else deleteNodes(selectedNodeIds())
+  }
+
+  function deleteWire(wire: Wire) {
+    store.update((script) => disconnect(script, wire))
   }
 
   function deleteNodes(nodeIds: string[]) {
@@ -405,48 +404,6 @@ export function createCanvas(
     return { x: Math.round((at.x - left - x) / k), y: Math.round((at.y - top - y) / k) }
   }
 
-  /** The Nodes that can be added, a submenu for each category that has any. */
-  function addNodeEntries(offered: (type: NodeType) => boolean, add: (type: NodeType) => void): MenuEntry[] {
-    const submenus = catalogByCategory().flatMap(({ category, definitions }): MenuEntry[] => {
-      const entries = definitions
-        .filter((definition) => definition.userManaged && offered(definition.type))
-        .map((definition): MenuEntry => ({ kind: 'action', label: definition.label, run: () => add(definition.type) }))
-      return entries.length > 0 ? [{ kind: 'submenu', label: categoryLabels[category], entries }] : []
-    })
-    return [{ kind: 'heading', label: 'Add Node' }, ...submenus]
-  }
-
-  function nodeMenu(nodeIds: string[]): MenuEntry[] {
-    // Start can be neither copied nor removed, so on its own it leaves nothing to do.
-    const disabled = copyNodes(store.get(), nodeIds).nodes.length === 0
-    return [
-      { kind: 'action', label: 'Cut', shortcut: 'Ctrl+X', disabled, run: () => cut(nodeIds) },
-      { kind: 'action', label: 'Copy', shortcut: 'Ctrl+C', disabled, run: () => copy(nodeIds) },
-      { kind: 'action', label: 'Delete', shortcut: 'Del', disabled, run: () => deleteNodes(nodeIds) },
-    ]
-  }
-
-  function wireMenu(wire: Wire): MenuEntry[] {
-    const run = () => store.update((script) => disconnect(script, wire))
-    return [{ kind: 'action', label: 'Delete', shortcut: 'Del', run }]
-  }
-
-  function canvasMenu(place: Position): MenuEntry[] {
-    return [
-      {
-        kind: 'action',
-        label: 'Paste',
-        shortcut: 'Ctrl+V',
-        disabled: copied.nodes.length === 0,
-        run: () => pasteWith((script) => pasteNodesAt(script, copied, place)),
-      },
-      ...addNodeEntries(
-        () => true,
-        (type) => store.update((script) => addNode(script, type, place)),
-      ),
-    ]
-  }
-
   /** The browser's own menu stays where there is text to copy and paste, and on the minimap. */
   const keepsBrowserMenu = (target: Element) =>
     target.closest('input:not([type="checkbox"]), textarea, [data-testid="minimap"]') !== null
@@ -468,12 +425,20 @@ export function createCanvas(
         selectWire(null)
         void selectable.select(nodeId, false)
       }
-      openMenu(at, nodeMenu(nodeIds))
+      const nothingToDo = copyNodes(store.get(), nodeIds).nodes.length === 0
+      openMenu(at, nodeMenu(nodeIds, nothingToDo, { cut, copy, remove: deleteNodes }))
     } else if (wire) {
       selectWire(wire)
-      openMenu(at, wireMenu(wire))
+      openMenu(at, wireMenu(wire, deleteWire))
     } else {
-      openMenu(at, canvasMenu(onCanvas(at)))
+      const place = onCanvas(at)
+      openMenu(
+        at,
+        emptyCanvasMenu(copied.nodes.length > 0, {
+          paste: () => pasteWith((script) => pasteNodesAt(script, copied, place)),
+          add: (type) => store.update((script) => addNode(script, type, place)),
+        }),
+      )
     }
   }
 
@@ -495,14 +460,23 @@ export function createCanvas(
 
   /** Where the pointer was last let go: Rete does not say where a wire was dropped. */
   let released: Menu['at'] = { x: 0, y: 0 }
+  /** Whether the button now held went down on a socket, and whether the one last let go did. */
+  let pressOnSocket = false
+  let wireDragged = false
   const onRelease = (event: PointerEvent) => {
     released = { x: event.clientX, y: event.clientY }
+    wireDragged = pressOnSocket
+    pressOnSocket = false
   }
   window.addEventListener('pointerup', onRelease, true)
 
   connection.addPipe((context) => {
     // Only new wires come this way: one taken off its input has a flow of its own (`MoveWireFlow`).
-    if (context.type === 'connectiondrop' && !context.data.created) offerNodesFor(context.data.initial, released)
+    if (context.type === 'connectionpick') pressOnSocket = true
+    // A wire also follows the pointer after a mere click on a socket. A later click on the canvas just lets that one go.
+    if (context.type === 'connectiondrop' && !context.data.created && wireDragged) {
+      offerNodesFor(context.data.initial, released)
+    }
     return context
   })
 
@@ -519,7 +493,7 @@ export function createCanvas(
     const fitting = nodeTypesFitting(store.get(), loose)
     openMenu(
       at,
-      addNodeEntries(
+      addNodeMenu(
         (type) => fitting.includes(type),
         (type) => store.update((script) => addWiredNode(script, type, place, loose)),
       ),

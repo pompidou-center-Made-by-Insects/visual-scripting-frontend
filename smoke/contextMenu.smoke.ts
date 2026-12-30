@@ -7,13 +7,16 @@ test('Nodes are cut, copied, pasted and deleted from the menu, and added where i
   const start = editor.node('Start')
   await editor.rightClick(empty)
   await expect(editor.menuItems().filter({ hasText: 'Paste' })).toBeDisabled()
-  await editor.menuItems().filter({ hasText: 'Flow' }).hover()
+  await editor.openSubmenu('Flow')
   await expect(editor.menuItems('Flow')).toHaveText(['Wait', 'Random Choice', 'Repeat', 'Wait for All'])
   await editor.screenshot('canvas-menu')
   await editor.choose('Flow', 'Wait')
   const wait = editor.node('Wait')
   await expect(wait).toHaveCount(1)
   expect(await editor.placeOf(wait)).toEqual(empty)
+  // It is not selected, so Delete leaves it.
+  await editor.press('Delete')
+  await expect(wait).toHaveCount(1)
   await editor.moveNode(wait, { x: 420, y: 120 })
   await editor.addNode('Set Brightness', { x: 700, y: 120 })
   // Looked up by its title, since it is made anew when pasted.
@@ -62,7 +65,6 @@ test('Nodes are cut, copied, pasted and deleted from the menu, and added where i
 
 test('The menu works by keyboard, deletes a wire, stays on the page and leaves text boxes alone', async ({
   editor,
-  page,
 }) => {
   const start = editor.node('Start')
   await editor.rightClick(empty)
@@ -73,28 +75,28 @@ test('The menu works by keyboard, deletes a wire, stays on the page and leaves t
   await editor.moveNode(motor, { x: 480, y: 120 })
   await editor.connect(start, motor)
 
-  await editor.wires.locator('path').click({ button: 'right' })
+  await editor.rightClickWire()
   await expect(editor.menuItems()).toHaveText([/^Delete/])
   await editor.choose('Delete')
   await expect(editor.wires).toHaveCount(0)
   await expect(motor).toHaveCount(1)
 
-  await editor.field(motor, 'Speed').click({ button: 'right' })
-  await expect(editor.menu).toHaveCount(0)
+  await editor.expectNoMenuOn(editor.field(motor, 'Speed'))
+  await editor.press('Escape')
+  await editor.expectNoMenuOn(editor.minimap)
   await editor.press('Escape')
 
-  // In the corner of the window the menu and its submenu open the other way.
-  const { width, height } = page.viewportSize()!
-  const canvas = (await page.locator('.canvas').boundingBox())!
-  await editor.rightClick({ x: canvas.width - 5, y: 5 })
+  // In the corners of the window the menu and its submenu open the other way.
+  await editor.rightClickCorner('right', 'top', 5)
+  await editor.expectMenusInWindow()
   await editor.press('Escape')
-  await editor.rightClick({ x: 5, y: canvas.height - 5 })
-  await editor.menuItems().filter({ hasText: 'Flow' }).hover()
-  for (const menu of [editor.menu, page.getByRole('menu', { name: 'Flow' })]) {
-    const box = (await menu.boundingBox())!
-    expect(box.x >= 0 && box.y >= 0 && box.x + box.width <= width && box.y + box.height <= height).toBe(true)
-  }
+  await editor.rightClickCorner('left', 'bottom', 5)
+  await editor.openSubmenu('Flow')
+  await editor.expectMenusInWindow()
   await editor.screenshot('corner-menu')
+
+  await editor.zoom({ x: 700, y: 400 })
+  await expect(editor.menu).toHaveCount(0)
 })
 
 test('A new wire dropped on empty canvas offers the Nodes that fit, and adds one wired on', async ({ editor }) => {
@@ -107,6 +109,12 @@ test('A new wire dropped on empty canvas offers the Nodes that fit, and adds one
   await expect(editor.menu).toHaveCount(0)
   await expect(editor.wires).toHaveCount(0)
   await expect(editor.nodes).toHaveCount(1)
+
+  // Clicking a socket and then the canvas is no drop, and offers nothing.
+  await editor.clickOutput(start)
+  await editor.clickCanvas(empty)
+  await expect(editor.wires).toHaveCount(0)
+  await expect(editor.menu).toHaveCount(0)
 
   await editor.dropWire(start, 'output', { x: 420, y: 200 })
   await editor.choose('Light', 'Set Brightness')

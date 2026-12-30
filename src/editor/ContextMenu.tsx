@@ -112,11 +112,12 @@ function MenuPanel(props: {
       case 'ArrowLeft':
         back?.()
         break
-      case 'Enter':
-      case ' ':
-        // The browser turns these into a click on the item.
-        return
+      case 'Tab':
+        // The focus stays in the menu.
+        break
       default:
+        // The browser's own keys work as ever: Enter and Space click the item, F5 reloads.
+        return
     }
     event.preventDefault()
   }
