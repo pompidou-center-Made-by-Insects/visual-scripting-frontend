@@ -1,5 +1,5 @@
 import { BODY, DONE, fieldsInUse, IN, isValueNode, NEXT, outputsOf, VALUE, wiredValueKind } from '../../script/catalog'
-import { cocoonsOf } from '../../script/mobile'
+import { cocoonsOf, targetOptions } from '../../script/mobile'
 import { connect, disconnect, isDataWire } from '../../script/operations'
 import type { MobileSetup, NodeFields, NodeType, NumberRange, Script, Target } from '../../script/types'
 import { builtMobile, node } from '../testing'
@@ -54,7 +54,18 @@ interface Exit {
 }
 
 /** The fields a Random Number may feed, by what its range has to fit. */
-const randomFields = ['duration', 'value', 'amount', 'count', 'seconds', 'low', 'high', 'pulses'] as const
+const randomFields = [
+  'duration',
+  'value',
+  'amount',
+  'brightnessAmount',
+  'speedAmount',
+  'count',
+  'seconds',
+  'low',
+  'high',
+  'pulses',
+] as const
 type RandomField = (typeof randomFields)[number]
 
 /** A part of a Script: the Nodes to begin it with, and where Paths come out of it. */
@@ -255,6 +266,7 @@ class Draft {
 
   private addStep(): string {
     if (this.random.chance(0.35)) return this.add('wait', { duration: this.random.pick(typedSeconds) })
+    if (this.random.chance(0.15)) return this.addDrain()
     if (this.random.chance(0.15)) return this.addPulse()
     if (this.random.chance(0.15)) return this.addWave()
     const level = this.random.whole(0, 255)
@@ -268,6 +280,33 @@ class Draft {
       ...move,
       direction: this.random.pick(['up', 'down'] as const),
       amount: level,
+    })
+  }
+
+  /** An Effect with a Wait for All in it: the places of a side may repeat or cover one another, but no Cocoon is on both sides. */
+  private addDrain(): string {
+    const { mobile } = this.script
+    const one = [this.random.pick(targetOptions(mobile).filter(({ target }) => target.kind !== 'mobile')).target]
+    /** One to three places that share no Cocoon with the given ones. There always is one, as no Branch holds every Cocoon. */
+    const apartFrom = (places: Target[]) => {
+      const taken = new Set(places.flatMap((place) => [...cocoonsOf(mobile, place)]))
+      const free = targetOptions(mobile).filter(({ target }) => ![...cocoonsOf(mobile, target)].some((cocoonId) => taken.has(cocoonId)))
+      return Array.from({ length: this.random.whole(1, 3) }, () => this.random.pick(free).target)
+    }
+    const other = apartFrom(one)
+    one.push(...apartFrom(other))
+    const [from, to] = this.random.chance(0.5) ? [one, other] : [other, one]
+    const on = this.random.pick(['brightness', 'motorSpeed', 'both'] as const)
+    // Often a small amount, which a level has room for.
+    const amount = () => this.random.whole(0, this.random.pick([60, 255]))
+    return this.add('drain', {
+      from,
+      to,
+      brightness: on !== 'motorSpeed',
+      brightnessAmount: amount(),
+      motorSpeed: on !== 'brightness',
+      speedAmount: amount(),
+      seconds: this.random.pick(typedSeconds),
     })
   }
 
