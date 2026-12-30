@@ -68,7 +68,10 @@ A **Node** that continues only once every **Path** wired into it has arrived.
 _Avoid_: Join, merge, sync
 
 **Value Node**:
-A **Node** that supplies a range to other **Nodes**; each consumer draws its own value every time it runs.
+A **Node** that supplies a random number to the **Nodes** wired to it. Either they all share one number, or every use draws a new one.
+
+**Shared number**:
+The one number a **Value Node** gives to every **Node** wired to it. It is drawn again when the **Animation** restarts, and at the start of every pass of a **Repeat** that has one of those **Nodes** in its Body.
 
 **Data wire**:
 A wire from a **Value Node** into a field of another **Node**, which then draws its value from the **Value Node** instead of holding a typed one. Every other wire is a control-flow wire, carrying a **Path** from one **Node** to the next.

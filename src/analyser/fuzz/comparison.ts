@@ -114,6 +114,7 @@ export function contradictionsIn(
       if (count > 0) found.add(`The loop ended with ${count} of ${wiresInto[index]!.length} Paths waiting at ${ids[index]}`)
     }
     for (const index of played.passesLeftWaiting) found.add(`A pass of a Repeat ended with Paths waiting at ${ids[index]}`)
+    for (const index of played.staleReads) found.add(`${ids[index]} read a shared number not drawn since its pass began`)
     for (const { node, arrivedBy } of played.completions) {
       if (arrivedBy.length > 1) completedWaitForAll = true
       if (arrivedBy.join() !== wiresInto[node]!.join()) {
@@ -153,6 +154,7 @@ function listsOf(node: AnimationNode): { at: string; indexes: number[] }[] {
         { at: 'done', indexes: node.done },
       ]
     case 'start':
+    case 'draw':
     case 'wait':
     case 'waitForAll':
     case 'setMotor':
@@ -174,13 +176,20 @@ function referencesIn(animation: Animation): Reference[][] {
  * The Script id of every Node of the Animation, which has only indexes. Found
  * by following both from Start together: a list holds the Nodes wired to its
  * output in the order the wires were drawn. Where it does not, `lost` says so:
- * a wire missing from the Animation is one no play of it could miss.
+ * a wire missing from the Animation is one no play of it could miss. The draw
+ * steps between an output and what is wired to it are in no Script.
  */
 function matchToScript(script: Script, animation: Animation): { ids: string[]; lost: string[] } {
   const ids: string[] = []
   const lost: string[] = []
   ids[animation.start] = script.nodes.find((node) => node.type === 'start')!.id
   const pending = [animation.start]
+  const pastDraws = (indexes: number[]): number[] => {
+    const only = indexes.length === 1 ? animation.nodes[indexes[0]!] : undefined
+    if (only?.type !== 'draw') return indexes
+    ids[indexes[0]!] = 'a draw step'
+    return pastDraws(only.next)
+  }
   for (const index of pending) {
     const node = script.nodes.find((candidate) => candidate.id === ids[index])!
     const lists = listsOf(animation.nodes[index]!)
@@ -188,7 +197,7 @@ function matchToScript(script: Script, animation: Animation): { ids: string[]; l
       const wired = script.wires
         .filter((wire) => wire.from.nodeId === node.id && wire.from.output === name)
         .map((wire) => wire.to.nodeId)
-      const indexes = lists[i]?.indexes ?? []
+      const indexes = pastDraws(lists[i]?.indexes ?? [])
       indexes.slice(0, wired.length).forEach((to, j) => {
         if (ids[to] !== undefined) return
         ids[to] = wired[j]!

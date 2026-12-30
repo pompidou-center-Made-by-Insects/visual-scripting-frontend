@@ -73,7 +73,9 @@ Clicking a wire selects it, one at a time and never together with Nodes; Escape 
 
 ### Value Nodes and data wires
 
-A Value Node (Random Number) is a catalog entry with `supplies` set and no control-flow ports. A data wire is an ordinary `Wire` from a Value Node's `value` output to a field of another Node, with the field's name as `to.input`; it is told apart from a control-flow wire by starting at a Value Node. Number and seconds fields accept one (`wiredValueKind`), and `canConnect` is the one place that decides what may be wired to what. A wired field keeps its typed value, which the wire overrides. The Analyser inlines the Value Node into each field it feeds and never exports it as a Node.
+A Value Node (Random Number) is a catalog entry with `supplies` set and no control-flow ports. A data wire is an ordinary `Wire` from a Value Node's `value` output to a field of another Node, with the field's name as `to.input`; it is told apart from a control-flow wire by starting at a Value Node. Number and seconds fields accept one (`wiredValueKind`), and `canConnect` is the one place that decides what may be wired to what. A wired field keeps its typed value, which the wire overrides. The Analyser never exports a Value Node as a Node: a field it feeds holds a range when the Random Number's "Vary per use" is on, and otherwise reads a shared number.
+
+`src/analyser/sharedNumbers.ts` gives each shared number a slot and says where it is drawn: after Start and at the start of a Repeat's Body, wherever a Node can read it before a deeper Body draws it again (ADR 5). The export adds a `draw` step at each of those places. The Loop Length needs no rule for sharing: with every Random Number at its least, or at its most, the loop is still at its shortest or longest.
 
 ### Paths: forks, joins and the Wait for All check
 
@@ -93,22 +95,22 @@ The Loop Length is calculated from the graph, with no simulation (ADR 3), in `sr
 
 The board budget (`src/analyser/boardBudget.ts`) says whether the Script fits on the board: two figures, each beside its limit from the board profile (`src/boards/profiles.ts`). Going over either is an error, so it blocks export. Only Nodes wired on from Start count. There is no budget while there is not exactly one Start.
 
-- **Estimated flash use** is the number of exported Nodes times the profile's `flashBytesPerNode`, against `animationFlashBytes`. It is an estimate because the real byte layout belongs to the firmware repo (ADR 2).
+- **Estimated flash use** is the number of exported Nodes, `draw` steps not counted, times the profile's `flashBytesPerNode`, against `animationFlashBytes`. It is an estimate because the real byte layout belongs to the firmware repo (ADR 2).
 - **The most Paths at once** is worked out from the flow in `src/analyser/pathCount.ts`, against `maxPaths`. Wires begun together add up, a Random Choice counts its busiest option, a Repeat counts the busier of Body and Done, and what follows a Wait for All is counted beside only the Paths that were never on their way to it. It takes no account of how long anything lasts, so it may say more than can really happen, never fewer. A Node type that begins its exits in a new way needs a case there.
 
 The Uno R3's three limits are conservative choices explained in the profile, not measurements; the firmware developer should confirm them.
 
 ### The fuzz
 
-`src/analyser/fuzz/` checks the Analyser's promises against a simulator of the Mobile. `generator.ts` makes random Scripts from a seed, `simulator.ts` plays the Animation of each accepted one many times, following [`docs/animation-format.md`](docs/animation-format.md), and `comparison.ts` fails if anything it sees contradicts the Analyser: a Path left waiting, more Paths at once than counted, a collision without a warning, a loop outside the Loop Length. It is all test code: nothing in the editor may import it (ADR 3), and the simulator imports no rule of the Analyser, so that the two cannot share a mistake.
+`src/analyser/fuzz/` checks the Analyser's promises against a simulator of the Mobile. `generator.ts` makes random Scripts from a seed, `simulator.ts` plays the Animation of each accepted one many times, following [`docs/animation-format.md`](docs/animation-format.md), and `comparison.ts` fails if anything it sees contradicts the Analyser: a Path left waiting, more Paths at once than counted, a collision without a warning, a loop outside the Loop Length, a shared number read before its pass drew it. It is all test code: nothing in the editor may import it (ADR 3), and the simulator imports no rule of the Analyser, so that the two cannot share a mistake.
 
 `npm test` plays the same Scripts every time. `npm run fuzz` plays many more from a new seed; the environment variables `FUZZ_SEED`, `FUZZ_SCRIPTS` and `FUZZ_PLAYS` choose others. A failure prints its seed and the smallest failing Script as code: paste it into an ordinary Analyser test, and fix the Analyser with it.
 
 ## Script files and autosave
 
-A Script is kept in two ways, both in the Script file format (`src/script/file.ts`): autosaved in the browser's local storage as it is edited, and saved by the artist as `mobile.script.json`. A Script file holds the whole Script model, canvas positions included, wrapped as `{ "format": "mobile-script", "version": 2, "script": … }`. It is not the Animation JSON: the Animation is for the Mobile and cannot be opened for editing.
+A Script is kept in two ways, both in the Script file format (`src/script/file.ts`): autosaved in the browser's local storage as it is edited, and saved by the artist as `mobile.script.json`. A Script file holds the whole Script model, canvas positions included, wrapped as `{ "format": "mobile-script", "version": 3, "script": … }`. It is not the Animation JSON: the Animation is for the Mobile and cannot be opened for editing.
 
-The Script file has its own version. A Node type or field added to the Script model needs no new version (a file lacking a field gets the catalog default). A change older files do not satisfy raises `SCRIPT_FILE_VERSION` and either adds a step to `migrations` in the same file or, as for version 2 (ADR 4), leaves the step out so that such files are refused as an old format.
+The Script file has its own version. A Node type or field added to the Script model needs no new version (a file lacking a field gets the catalog default). A change older files do not satisfy raises `SCRIPT_FILE_VERSION` and either adds a step to `migrations` in the same file or, as for versions 2 (ADR 4) and 3 (ADR 5), leaves the step out so that such files are refused as an old format.
 
 ## The Animation JSON
 

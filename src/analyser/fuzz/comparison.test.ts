@@ -5,7 +5,7 @@ import type { Script, Target } from '../../script/types'
 import { analyse, type Analysis } from '../analyse'
 import { exportAnimation } from '../exportAnimation'
 import { flowOf } from '../flow'
-import { node, script, wire } from '../testing'
+import { dataWire, node, script, wire } from '../testing'
 import { contradictionsIn, failureText, fuzz } from './comparison'
 import { seededRandom } from './random'
 
@@ -120,6 +120,18 @@ describe('comparing what the Analyser says with what the simulator sees', () => 
       animation: { ...animation!, nodes: animation!.nodes.map((n) => (n.type === 'start' ? { ...n, next: n.next.slice(0, 3) } : n)) },
     }))
     expect(found).toContain('The Animation does not hold the wires that leave start by next')
+  })
+
+  it('finds a Node reading a shared number that its pass did not draw', () => {
+    const passes = script({
+      nodes: [start, node('time', 'randomNumber', { min: 1, max: 2 }), node('again', 'repeat', { count: 2 }), wait('a', 1)],
+      wires: [wire('start', 'again'), wire('again', 'a', BODY), dataWire('time', 'a', 'duration')],
+    })
+    expect(foundIn(passes)).toEqual([])
+    const found = foundIn(passes, ({ animation }) => ({
+      animation: { ...animation!, nodes: animation!.nodes.map((n) => (n.type === 'repeat' ? { ...n, body: [2] } : n)) },
+    }))
+    expect(found).toContain('a read a shared number not drawn since its pass began')
   })
 
   it('finds a figure that is not a number', () => {

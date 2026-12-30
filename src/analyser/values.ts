@@ -56,9 +56,3 @@ export function numberOf(script: Script, node: ScriptNode, fieldName: string): n
   const typed = typedIn(node, fieldName)
   return accepts.fits(typed) ? typed : null
 }
-
-/** Whether a Value Node is wired into the named field of a Node. */
-export function isWired(script: Script, node: ScriptNode, fieldName: string): boolean {
-  const field = fieldNamed(node, fieldName)
-  return field !== undefined && valueNodeInto(script, node, field) !== null
-}

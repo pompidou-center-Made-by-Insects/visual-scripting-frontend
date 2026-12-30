@@ -8,8 +8,9 @@
 export type AnimationTarget = { cocoon: number } | { branch: number } | { mobile: true }
 
 /**
- * A random number: drawn by the Mobile between `min` and `max`, both included,
- * every time the Node holding it runs. A level or a count is a whole number; a
+ * A random number that varies per use: drawn by the Mobile between `min` and
+ * `max`, both included, every time the Node holding it runs, and as the `value`
+ * of a Set once for each Cocoon of the Target. A level or a count is a whole number; a
  * duration is in steps of 0.5 seconds, and so are its ends.
  */
 export interface AnimationRange {
@@ -17,8 +18,13 @@ export interface AnimationRange {
   max: number
 }
 
-/** A number the artist typed, or a range a Random Number was wired in for. */
-export type AnimationNumber = number | AnimationRange
+/** A shared number: whatever an `AnimationDraw` last put in the slot with this number. */
+export interface AnimationShared {
+  shared: number
+}
+
+/** A number the artist typed, or what a Random Number wired in gives: a range, or a slot to read. */
+export type AnimationNumber = number | AnimationRange | AnimationShared
 
 export type AnimationEasing = 'linear' | 'easeIn' | 'easeOut' | 'easeInOut'
 
@@ -31,8 +37,6 @@ export interface AnimationSet<Type extends string, Value> {
   type: Type
   target: AnimationTarget
   value: Value
-  /** Present exactly when `value` is random: whether each Cocoon of the Target draws its own. */
-  perCocoon?: boolean
   duration: AnimationNumber
   easing: AnimationEasing
   next: number[]
@@ -52,7 +56,7 @@ export interface AnimationOption {
  */
 export interface AnimationRepeat {
   type: 'repeat'
-  /** How many passes: a whole number, or a range the Mobile draws from each time the Repeat begins. */
+  /** How many passes: a whole number, or a random one, settled each time the Repeat begins. */
   count: AnimationNumber
   body: number[]
   done: number[]
@@ -69,12 +73,26 @@ export interface AnimationWaitForAll {
   next: number[]
 }
 
+/**
+ * A step the editor adds where a shared number has to change: draws a number
+ * from `min` to `max`, both included, in steps of `step`, and keeps it in `slot`.
+ */
+export interface AnimationDraw {
+  type: 'draw'
+  slot: number
+  min: number
+  max: number
+  step: 1 | 0.5
+  next: number[]
+}
+
 export type AnimationNode =
   | { type: 'start'; next: number[] }
   | { type: 'wait'; duration: AnimationNumber; next: number[] }
   | { type: 'randomChoice'; options: AnimationOption[] }
   | AnimationRepeat
   | AnimationWaitForAll
+  | AnimationDraw
   | AnimationSet<'setMotor' | 'setBrightness', AnimationNumber>
 
 export interface Animation {

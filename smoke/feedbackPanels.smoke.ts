@@ -23,7 +23,7 @@ test('The Loop Length and the board budget describe the Script', async ({ editor
   await expect(editor.figure('Shortest')).toHaveText('7 s')
   await expect(editor.figure('Longest')).toHaveText('10 s')
   await expect(editor.figure('Typical (approximate)')).toHaveText('≈ 8.5 s')
-  // Five Nodes at 32 bytes each: the Random Number is not exported.
+  // Five Nodes at 32 bytes each: the Random Number is not one of them, nor is its draw step.
   await expect(editor.figure('Flash use (estimate)')).toHaveText('≈ 160 bytes of 8 KB')
   await expect(editor.figure('Most Paths at once')).toHaveText('2 of 16')
   await editor.screenshot('panels')

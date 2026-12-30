@@ -31,6 +31,7 @@ test('A Set shows its Easing only while it takes time, and exports both', async 
 
   await editor.typeNumber(random, 'Minimum', '1.5')
   await editor.typeNumber(random, 'Maximum', '4')
+  await editor.field(random, 'Vary per use').check()
   await editor.connect(random, set, { field: 'Over seconds' })
   await expect(easing).toBeVisible()
   await editor.screenshot('random-duration')

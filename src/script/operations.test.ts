@@ -6,7 +6,6 @@ import type { NodeFields, Script, Wire } from './types'
 const instantSet: NodeFields['setBrightness'] = {
   target: { kind: 'mobile' },
   value: 100,
-  perCocoon: false,
   duration: 0,
   easing: 'linear',
 }
@@ -117,7 +116,7 @@ describe('wiring a Value Node', () => {
   it.each([
     ['a Target', 'light', 'target'],
     ['an Easing', 'light', 'easing'],
-    ['a "Vary per Cocoon"', 'light', 'perCocoon'],
+    ['a "Vary per use"', 'other', 'varyPerUse'],
     ["a Random Choice's weights", 'choice', 'options'],
     ['a bound of another Value Node', 'other', 'min'],
     ['a field the Node does not have', 'hold', 'value'],
@@ -259,7 +258,7 @@ describe('adding, moving and removing Nodes', () => {
         id: 'n8',
         type: 'setBrightness',
         position: { x: 10, y: 20 },
-        fields: { target: { kind: 'mobile' }, value: 255, perCocoon: false, duration: 0, easing: 'linear' },
+        fields: { target: { kind: 'mobile' }, value: 255, duration: 0, easing: 'linear' },
       },
     ])
   })

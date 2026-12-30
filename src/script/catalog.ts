@@ -86,7 +86,7 @@ export interface NodeDefinition<T extends NodeType = NodeType> {
   /**
    * Set on a Value Node: what its one data output, named `VALUE`, supplies.
    * A Value Node has no control-flow ports. It never runs; the Nodes it is
-   * wired into each draw from it when they do.
+   * wired into each take a number from it when they do.
    */
   supplies?: ValueKind
   fields: FieldDefinition<keyof NodeFields[T] & string>[]
@@ -139,7 +139,6 @@ const easingField = {
   label: 'Easing',
   shownWhen: ({ fields, wired }: FieldView) => wired('duration') || fields.duration !== 0,
 } as const
-const perCocoonField = { kind: 'toggle', name: 'perCocoon', label: 'Vary per Cocoon' } as const
 
 const wholeMobile: Target = { kind: 'mobile' }
 
@@ -210,8 +209,8 @@ export const catalog: { [T in NodeType]: NodeDefinition<T> } = {
     category: 'motor',
     inputs: [{ name: IN }],
     outputs: [{ name: NEXT }],
-    fields: [targetField, levelField('Speed'), perCocoonField, overField, easingField],
-    defaults: { target: wholeMobile, value: 255, perCocoon: false, duration: 0, easing: 'linear' },
+    fields: [targetField, levelField('Speed'), overField, easingField],
+    defaults: { target: wholeMobile, value: 255, duration: 0, easing: 'linear' },
     userManaged: true,
   },
   setBrightness: {
@@ -220,8 +219,8 @@ export const catalog: { [T in NodeType]: NodeDefinition<T> } = {
     category: 'light',
     inputs: [{ name: IN }],
     outputs: [{ name: NEXT }],
-    fields: [targetField, levelField('Brightness'), perCocoonField, overField, easingField],
-    defaults: { target: wholeMobile, value: 255, perCocoon: false, duration: 0, easing: 'linear' },
+    fields: [targetField, levelField('Brightness'), overField, easingField],
+    defaults: { target: wholeMobile, value: 255, duration: 0, easing: 'linear' },
     userManaged: true,
   },
   randomNumber: {
@@ -234,8 +233,9 @@ export const catalog: { [T in NodeType]: NodeDefinition<T> } = {
     fields: [
       { kind: 'bound', name: 'min', label: 'Minimum' },
       { kind: 'bound', name: 'max', label: 'Maximum' },
+      { kind: 'toggle', name: 'varyPerUse', label: 'Vary per use' },
     ],
-    defaults: { min: 0, max: 255 },
+    defaults: { min: 0, max: 255, varyPerUse: false },
     userManaged: true,
   },
 }

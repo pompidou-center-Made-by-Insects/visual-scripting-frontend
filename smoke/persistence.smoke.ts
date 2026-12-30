@@ -11,11 +11,11 @@ async function buildScript(editor: Editor) {
   await editor.field(set, 'Target').selectOption('Cocoon 4')
   // Kept under the Random Number wired in below.
   await editor.typeNumber(set, 'Brightness', '33')
-  await editor.field(set, 'Vary per Cocoon').check()
   await editor.typeNumber(set, 'Over seconds', '1.5')
   await editor.field(set, 'Easing').selectOption('Ease out')
   await editor.typeNumber(random, 'Minimum', '10')
   await editor.typeNumber(random, 'Maximum', '90')
+  await editor.field(random, 'Vary per use').check()
   await editor.connect(editor.node('Start'), set)
   await editor.connect(set, wait)
   await editor.connect(random, set, { field: 'Brightness' })
@@ -41,12 +41,12 @@ async function expectScript(editor: Editor, places: Awaited<ReturnType<typeof pl
   await editor.expectWire(set, wait)
   await editor.expectWire(random, set, { field: 'Brightness' })
   await expect(editor.field(set, 'Target').locator('option:checked')).toHaveText('Cocoon 4')
-  await expect(editor.field(set, 'Vary per Cocoon')).toBeChecked()
   await expect(editor.field(set, 'Over seconds')).toHaveValue('1.5')
   await expect(editor.field(set, 'Easing').locator('option:checked')).toHaveText('Ease out')
   await expect(editor.field(wait, 'Seconds')).toHaveValue('2.75')
   await expect(editor.field(random, 'Minimum')).toHaveValue('10')
   await expect(editor.field(random, 'Maximum')).toHaveValue('90')
+  await expect(editor.field(random, 'Vary per use')).toBeChecked()
   expect(await placesOf(editor)).toEqual(places)
 }
 
@@ -57,7 +57,7 @@ test('Save, New, then Open brings back the Script', async ({ editor }) => {
   const file = await editor.saveScript()
   expect(file).toMatchObject({
     format: 'mobile-script',
-    version: 2,
+    version: 3,
     script: {
       nodes: [
         { id: 'n1', type: 'start' },
@@ -67,13 +67,12 @@ test('Save, New, then Open brings back the Script', async ({ editor }) => {
           fields: {
             target: { kind: 'cocoon', cocoonId: 'cocoon-4' },
             value: 33,
-            perCocoon: true,
             duration: 1.5,
             easing: 'easeOut',
           },
         },
         { id: 'n3', type: 'wait', fields: { duration: 2.75 } },
-        { id: 'n4', type: 'randomNumber', fields: { min: 10, max: 90 } },
+        { id: 'n4', type: 'randomNumber', fields: { min: 10, max: 90, varyPerUse: true } },
       ],
       wires: [
         { from: { nodeId: 'n1', output: 'next' }, to: { nodeId: 'n2', input: 'in' } },

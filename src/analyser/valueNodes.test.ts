@@ -6,14 +6,14 @@ import { dataWire, node, script, wire } from './testing'
 const animationOf = (s: Parameters<typeof analyse>[0]) => analyse(s, unoR3).animation
 const problemsOf = (s: Parameters<typeof analyse>[0]) => analyse(s, unoR3).problems
 
-describe('exporting Value Nodes', () => {
+describe('exporting Value Nodes that vary per use', () => {
   it('inlines a Random Number into the Node it is wired into, as a {min, max} range', () => {
     const analysis = analyse(
       script({
         nodes: [
           node('start', 'start', {}),
-          node('speed', 'randomNumber', { min: 80, max: 200 }),
-          node('spin', 'setMotorSpeed', { target: { kind: 'branch', branchId: 'b1' }, value: 255, perCocoon: false, duration: 0, easing: 'linear' }),
+          node('speed', 'randomNumber', { min: 80, max: 200, varyPerUse: true }),
+          node('spin', 'setMotorSpeed', { target: { kind: 'branch', branchId: 'b1' }, value: 255, duration: 0, easing: 'linear' }),
         ],
         wires: [wire('start', 'spin'), dataWire('speed', 'spin', 'value')],
       }),
@@ -23,7 +23,7 @@ describe('exporting Value Nodes', () => {
     expect(analysis.problems).toEqual([])
     expect(analysis.animation?.nodes).toEqual([
       { type: 'start', next: [1] },
-      { type: 'setMotor', target: { branch: 0 }, value: { min: 80, max: 200 }, perCocoon: false, duration: 0, easing: 'linear', next: [] },
+      { type: 'setMotor', target: { branch: 0 }, value: { min: 80, max: 200 }, duration: 0, easing: 'linear', next: [] },
     ])
   })
 
@@ -32,7 +32,7 @@ describe('exporting Value Nodes', () => {
       script({
         nodes: [
           node('start', 'start', {}),
-          node('amount', 'randomNumber', { min: 10, max: 90 }),
+          node('amount', 'randomNumber', { min: 10, max: 90, varyPerUse: true }),
           node('spin', 'setMotorSpeed', { target: { kind: 'mobile' }, value: null, duration: 0, easing: 'linear' }),
           node('glow', 'setBrightness', {
             target: { kind: 'cocoon', cocoonId: 'c4' },
@@ -54,12 +54,11 @@ describe('exporting Value Nodes', () => {
 
     expect(animation?.nodes).toEqual([
       { type: 'start', next: [1] },
-      { type: 'setMotor', target: { mobile: true }, value: { min: 10, max: 90 }, perCocoon: false, duration: 0, easing: 'linear', next: [2] },
+      { type: 'setMotor', target: { mobile: true }, value: { min: 10, max: 90 }, duration: 0, easing: 'linear', next: [2] },
       {
         type: 'setBrightness',
         target: { cocoon: 3 },
         value: { min: 10, max: 90 },
-        perCocoon: false,
         duration: 2,
         easing: 'linear',
         next: [3],
@@ -73,7 +72,7 @@ describe('exporting Value Nodes', () => {
       script({
         nodes: [
           node('start', 'start', {}),
-          node('pause', 'randomNumber', { min: 2, max: 6.5 }),
+          node('pause', 'randomNumber', { min: 2, max: 6.5, varyPerUse: true }),
           node('hold', 'wait', { duration: 1 }),
         ],
         wires: [wire('start', 'hold'), dataWire('pause', 'hold', 'duration')],
@@ -91,7 +90,7 @@ describe('exporting Value Nodes', () => {
       script({
         nodes: [
           node('start', 'start', {}),
-          node('time', 'randomNumber', { min: 0.5, max: 3 }),
+          node('time', 'randomNumber', { min: 0.5, max: 3, varyPerUse: true }),
           node('spin', 'setMotorSpeed', {
             target: { kind: 'branch', branchId: 'b2' },
             value: 200,
@@ -113,70 +112,12 @@ describe('exporting Value Nodes', () => {
     })
   })
 
-  it('exports "vary per Cocoon" as perCocoon on a Node with a random value', () => {
-    const animation = animationOf(
-      script({
-        nodes: [
-          node('start', 'start', {}),
-          node('level', 'randomNumber', { min: 0, max: 255 }),
-          node('scatter', 'setBrightness', {
-            target: { kind: 'branch', branchId: 'b1' },
-            value: null,
-            perCocoon: true,
-            duration: 0,
-            easing: 'linear',
-          }),
-          node('together', 'setBrightness', {
-            target: { kind: 'mobile' },
-            value: null,
-            perCocoon: false,
-            duration: 1,
-            easing: 'linear',
-          }),
-        ],
-        wires: [
-          wire('start', 'scatter'),
-          wire('scatter', 'together'),
-          dataWire('level', 'scatter', 'value'),
-          dataWire('level', 'together', 'value'),
-        ],
-      }),
-    )
-
-    expect(animation?.nodes.slice(1)).toEqual([
-      { type: 'setBrightness', target: { branch: 0 }, value: { min: 0, max: 255 }, perCocoon: true, duration: 0, easing: 'linear', next: [2] },
-      {
-        type: 'setBrightness',
-        target: { mobile: true },
-        value: { min: 0, max: 255 },
-        perCocoon: false,
-        duration: 1,
-        easing: 'linear',
-        next: [],
-      },
-    ])
-  })
-
-  it('leaves perCocoon out of a Node whose value is typed, where there is nothing to draw', () => {
-    const animation = animationOf(
-      script({
-        nodes: [
-          node('start', 'start', {}),
-          node('light', 'setBrightness', { target: { kind: 'branch', branchId: 'b1' }, value: 90, perCocoon: true, duration: 0, easing: 'linear' }),
-        ],
-        wires: [wire('start', 'light')],
-      }),
-    )
-
-    expect(animation?.nodes[1]).toEqual({ type: 'setBrightness', target: { branch: 0 }, value: 90, duration: 0, easing: 'linear', next: [] })
-  })
-
   it('does not export a Value Node no Node draws from, and raises no problem for it', () => {
     const analysis = analyse(
       script({
         nodes: [
           node('start', 'start', {}),
-          node('spare', 'randomNumber', { min: 9, max: 1 }),
+          node('spare', 'randomNumber', { min: 9, max: 1, varyPerUse: true }),
           node('hold', 'wait', { duration: 1 }),
         ],
         wires: [wire('start', 'hold')],
@@ -202,7 +143,7 @@ describe('problems with Value Nodes', () => {
 
   describe('a Random Number whose minimum is greater than its maximum', () => {
     it('is an error on the Random Number, which blocks export', () => {
-      const analysis = analyse(spinFrom(node('speed', 'randomNumber', { min: 200, max: 80 })), unoR3)
+      const analysis = analyse(spinFrom(node('speed', 'randomNumber', { min: 200, max: 80, varyPerUse: true })), unoR3)
 
       expect(analysis.problems).toEqual([
         { severity: 'error', kind: 'minAboveMax', nodeId: 'speed', message: expect.stringContaining('Random Number') },
@@ -211,7 +152,7 @@ describe('problems with Value Nodes', () => {
     })
 
     it('is no problem when the minimum equals the maximum', () => {
-      const analysis = analyse(spinFrom(node('speed', 'randomNumber', { min: 80, max: 80 })), unoR3)
+      const analysis = analyse(spinFrom(node('speed', 'randomNumber', { min: 80, max: 80, varyPerUse: true })), unoR3)
 
       expect(analysis.problems).toEqual([])
       expect(analysis.animation?.nodes[1]).toMatchObject({ value: { min: 80, max: 80 } })
@@ -220,7 +161,7 @@ describe('problems with Value Nodes', () => {
 
   describe('a Random Number with a bound left empty', () => {
     it('is an error on the Random Number, naming the bound', () => {
-      const analysis = analyse(spinFrom(node('speed', 'randomNumber', { min: 10, max: null })), unoR3)
+      const analysis = analyse(spinFrom(node('speed', 'randomNumber', { min: 10, max: null, varyPerUse: true })), unoR3)
 
       expect(analysis.problems).toEqual([
         { severity: 'error', kind: 'emptyField', nodeId: 'speed', message: expect.stringContaining('Maximum') },
@@ -231,7 +172,7 @@ describe('problems with Value Nodes', () => {
 
   describe('a Random Number whose range goes beyond what a field it is wired into accepts', () => {
     it('is an error naming the Random Number and the field, on the Node with the field and on the Random Number', () => {
-      const analysis = analyse(spinFrom(node('speed', 'randomNumber', { min: 0, max: 1000 })), unoR3)
+      const analysis = analyse(spinFrom(node('speed', 'randomNumber', { min: 0, max: 1000, varyPerUse: true })), unoR3)
 
       expect(analysis.problems).toEqual([
         {
@@ -246,17 +187,17 @@ describe('problems with Value Nodes', () => {
     })
 
     it('is no problem when the range is exactly the limits of the field', () => {
-      expect(problemsOf(spinFrom(node('speed', 'randomNumber', { min: 0, max: 255 })))).toEqual([])
+      expect(problemsOf(spinFrom(node('speed', 'randomNumber', { min: 0, max: 255, varyPerUse: true })))).toEqual([])
     })
 
     it('is an error when the range starts below the least the field accepts', () => {
-      expect(problemsOf(spinFrom(node('speed', 'randomNumber', { min: -1, max: 100 })))).toMatchObject([
+      expect(problemsOf(spinFrom(node('speed', 'randomNumber', { min: -1, max: 100, varyPerUse: true })))).toMatchObject([
         { kind: 'rangeDoesNotFit', nodeId: 'spin' },
       ])
     })
 
     it('is an error when the range is not whole numbers and the field takes only whole numbers', () => {
-      expect(problemsOf(spinFrom(node('speed', 'randomNumber', { min: 0.5, max: 100 })))).toMatchObject([
+      expect(problemsOf(spinFrom(node('speed', 'randomNumber', { min: 0.5, max: 100, varyPerUse: true })))).toMatchObject([
         { kind: 'rangeDoesNotFit', nodeId: 'spin' },
       ])
     })
@@ -325,7 +266,7 @@ describe('problems with Value Nodes', () => {
         script({
           nodes: [
             node('start', 'start', {}),
-            node('amount', 'randomNumber', { min: 0, max: 1000 }),
+            node('amount', 'randomNumber', { min: 0, max: 1000, varyPerUse: true }),
             node('hold', 'wait', { duration: null }),
             node('spin', 'setMotorSpeed', { target: { kind: 'mobile' }, value: null, duration: 0, easing: 'linear' }),
           ],
@@ -382,7 +323,7 @@ describe('problems with Value Nodes', () => {
       const analysis = analyse(
         {
           ...wired,
-          nodes: [...wired.nodes, node('speed', 'randomNumber', { min: 1, max: 2 })],
+          nodes: [...wired.nodes, node('speed', 'randomNumber', { min: 1, max: 2, varyPerUse: true })],
           wires: [...wired.wires, dataWire('speed', 'spin', 'value')],
         },
         unoR3,
@@ -398,7 +339,7 @@ describe('problems with Value Nodes', () => {
       script({
         nodes: [
           node('start', 'start', {}),
-          node('speed', 'randomNumber', { min: 900, max: 1 }),
+          node('speed', 'randomNumber', { min: 900, max: 1, varyPerUse: true }),
           node('stray', 'setMotorSpeed', { target: { kind: 'mobile' }, value: null, duration: 0, easing: 'linear' }),
         ],
         wires: [dataWire('speed', 'stray', 'value')],

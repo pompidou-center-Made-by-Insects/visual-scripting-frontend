@@ -214,7 +214,7 @@ class Draft {
         if (!this.random.chance(0.15)) continue
         const shared = made.filter((number) => number.feeds === name)
         const from =
-          shared.length > 0 && this.random.chance(0.3) ? this.random.pick(shared).id : this.add('randomNumber', this.range(name))
+          shared.length > 0 && this.random.chance(0.3) ? this.random.pick(shared).id : this.add('randomNumber', { ...this.range(name), varyPerUse: this.random.chance(0.4) })
         made.push({ id: from, feeds: name })
         this.script = connect(this.script, { from: { nodeId: from, output: VALUE }, to: { nodeId: id, input: name } })
       }
@@ -248,7 +248,6 @@ class Draft {
     return this.add(this.random.pick(['setBrightness', 'setBrightness', 'setMotorSpeed'] as const), {
       target: this.target(),
       value: this.random.whole(0, 255),
-      ...(this.random.chance(0.2) && { perCocoon: true }),
       duration: this.random.pick(typedSeconds),
       easing: this.random.pick(['linear', 'easeIn', 'easeOut', 'easeInOut'] as const),
     })

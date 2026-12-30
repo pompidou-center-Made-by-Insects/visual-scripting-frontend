@@ -11,7 +11,8 @@ import type { Problem } from './problems'
 export interface BoardBudget {
   /**
    * The flash the Animation takes, in bytes. An estimate: the number of
-   * exported Nodes times the profile's per-Node size, because the real byte
+   * exported Nodes times the profile's per-Node size, leaving out the `draw`
+   * steps the export adds for shared numbers (ADR 5), because the real byte
    * layout belongs to the firmware repo (ADR 2).
    */
   flash: { estimatedBytes: number; limitBytes: number }

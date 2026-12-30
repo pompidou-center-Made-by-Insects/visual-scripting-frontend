@@ -7,9 +7,9 @@ import type { Script } from './types'
 
 /** The text of a file holding `held` as its Script, in the current format unless `wrapper` says otherwise. */
 const fileOf = (held: unknown, wrapper: Record<string, unknown> = {}) =>
-  JSON.stringify({ format: 'mobile-script', version: 2, script: held, ...wrapper })
+  JSON.stringify({ format: 'mobile-script', version: 3, script: held, ...wrapper })
 
-/** A Script using every Node type, with canvas positions, data wires and "Vary per Cocoon". */
+/** A Script using every Node type, with canvas positions, data wires and "Vary per use". */
 const everything: Script = {
   mobile: {
     cocoons: [
@@ -27,13 +27,13 @@ const everything: Script = {
       id: 'n2',
       type: 'setBrightness',
       position: { x: -120.5, y: 33.25 },
-      fields: { target: { kind: 'cocoon', cocoonId: 'c1' }, value: 40, perCocoon: true, duration: 2.5, easing: 'easeInOut' },
+      fields: { target: { kind: 'cocoon', cocoonId: 'c1' }, value: 40, duration: 2.5, easing: 'easeInOut' },
     },
     {
       id: 'n3',
       type: 'setMotorSpeed',
       position: { x: 1, y: 2 },
-      fields: { target: null, value: null, perCocoon: false, duration: null, easing: 'easeIn' },
+      fields: { target: null, value: null, duration: null, easing: 'easeIn' },
     },
     { id: 'n4', type: 'wait', position: { x: 3, y: 4 }, fields: { duration: 0.333 } },
     {
@@ -49,7 +49,7 @@ const everything: Script = {
     },
     { id: 'n6', type: 'repeat', position: { x: 7, y: 8 }, fields: { count: 4 } },
     { id: 'n7', type: 'waitForAll', position: { x: 9, y: 10 }, fields: {} },
-    { id: 'n8', type: 'randomNumber', position: { x: 11, y: 12 }, fields: { min: 0.5, max: 2.5 } },
+    { id: 'n8', type: 'randomNumber', position: { x: 11, y: 12 }, fields: { min: 0.5, max: 2.5, varyPerUse: true } },
   ],
   wires: [
     wire('n1', 'n2'),
@@ -72,7 +72,7 @@ describe('a saved Script', () => {
 
 describe('fields a Script file lacks', () => {
   it.each(['setBrightness', 'setMotorSpeed'])('gives a %s without a duration and easing 0 and linear', (type) => {
-    const fields = { target: { kind: 'mobile' }, value: 12, perCocoon: true }
+    const fields = { target: { kind: 'mobile' }, value: 12 }
     const opened = parseScriptFile(fileOf({ mobile: builtMobile, nodes: [{ id: 'n1', type, position: { x: 1, y: 2 }, fields }], wires: [] }))
 
     expect(opened).toEqual({
@@ -86,10 +86,10 @@ describe('fields a Script file lacks', () => {
   })
 
   it.each([
-    ['setBrightness', { target: { kind: 'mobile' }, value: 255, perCocoon: false, duration: 0, easing: 'linear' }],
+    ['setBrightness', { target: { kind: 'mobile' }, value: 255, duration: 0, easing: 'linear' }],
     ['wait', { duration: 1 }],
     ['repeat', { count: 2 }],
-    ['randomNumber', { min: 0, max: 255 }],
+    ['randomNumber', { min: 0, max: 255, varyPerUse: false }],
     [
       'randomChoice',
       {
@@ -152,13 +152,13 @@ describe('a file that cannot be opened', () => {
 
   it('was saved by a newer version of the editor', () => {
     expectRefused(
-      fileOf(plain, { version: 3 }),
-      'This Script file was saved by a newer version of the editor (file format 3; this editor reads up to 2). Reload the editor and try again.',
+      fileOf(plain, { version: 4 }),
+      'This Script file was saved by a newer version of the editor (file format 4; this editor reads up to 3). Reload the editor and try again.',
     )
   })
 
-  it('is in format version 1, which is not migrated', () => {
-    expectRefused(fileOf(plain, { version: 1 }), 'This Script file is in an old format (1) this editor can no longer read.')
+  it.each([1, 2])('is in format version %i, which is not migrated', (version) => {
+    expectRefused(fileOf(plain, { version }), `This Script file is in an old format (${version}) this editor can no longer read.`)
   })
 
   it.each([undefined, null, '2', 1.5, 0, -1])('has no valid format version: %s', (version) => {

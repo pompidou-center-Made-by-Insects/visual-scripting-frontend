@@ -142,6 +142,31 @@ describe('playing a Repeat', () => {
   })
 })
 
+describe('playing a shared number', () => {
+  const draw = (min: number, max: number, step: 1 | 0.5, ...next: number[]): AnimationNode => ({ type: 'draw', slot: 0, min, max, step, next })
+
+  it('is the same for every Node that reads it, in the steps it was drawn in', () => {
+    const plays = playsOf(start(1), draw(1, 2, 0.5, 2), wait({ shared: 0 }, 3), wait({ shared: 0 }))
+
+    expect(distinct(plays.map((p) => p.milliseconds))).toEqual([2000, 3000, 4000])
+    expect(plays.flatMap((p) => [...p.staleReads])).toEqual([])
+  })
+
+  it('changes when a pass draws it again', () => {
+    const plays = playsOf(start(1), { type: 'repeat', count: 2, body: [2], done: [] }, draw(1, 2, 1, 3), wait({ shared: 0 }))
+
+    // The two passes can differ: 1 and 2 seconds make 3.
+    expect(distinct(plays.map((p) => p.milliseconds))).toEqual([2000, 3000, 4000])
+  })
+
+  it('records a Node that reads it before it is drawn, or in a pass that has not drawn it', () => {
+    expect([...playOf(start(1), wait({ shared: 0 })).staleReads]).toEqual([1])
+
+    const kept = playOf(start(1), draw(1, 2, 1, 2), { type: 'repeat', count: 2, body: [3], done: [] }, wait({ shared: 0 }))
+    expect([...kept.staleReads]).toEqual([3])
+  })
+})
+
 describe('playing a Wait for All', () => {
   it('begins `next` once, at the latest arrival, and its count goes back to 0', () => {
     const played = playOf(start(1, 2), wait(1, 3), wait(3, 3), waitForAll(2, 4), wait(1))

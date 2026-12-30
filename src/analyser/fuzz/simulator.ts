@@ -16,6 +16,8 @@ import type { Random } from './random'
  *   takes no time. Of the Paths due at the same moment a random one goes first.
  * - A Path that begins a Wait for All ends there. A Path that runs a Repeat
  *   gives way to those of its passes, and carries on at Done.
+ * - A slot is read when the Node reading it needs it, and holds what was last
+ *   drawn into it, whichever Path drew it.
  * - What a Set changes is not played, since nothing recorded depends on it: a
  *   Set, even one cancelled by another, occupies its Path for its duration.
  *
@@ -36,6 +38,8 @@ export interface Played {
   completions: { node: number; arrivedBy: Reference[] }[]
   /** The Wait for Alls that a pass of a Repeat brought some Paths to and then ended, before they completed. */
   passesLeftWaiting: number[]
+  /** Every Node that read a slot nothing had been drawn into since the pass it is in, or the loop, began. */
+  staleReads: Set<number>
 }
 
 /** One place in the file that names a Node to begin, such as `3.next[0]` or `5.options[1].next[0]`: one wire. */
@@ -61,10 +65,18 @@ interface Pass {
   repeat: number
   /** How many more passes to run after this one. */
   left: number
+  /** When this pass began, against `Slot.drawn`. */
+  began: number
   /** How many Paths of this pass have not ended. */
   live: number
   /** The pass the Repeat itself is running in. */
   outer: Pass | null
+}
+
+/** What a slot holds, and when it was drawn, counted in passes begun and numbers drawn. */
+interface Slot {
+  number: number
+  drawn: number
 }
 
 export function play(animation: Animation, random: Random): Played {
@@ -78,6 +90,16 @@ export function play(animation: Animation, random: Random): Played {
   const together = new Set<string>()
   const completions: Played['completions'] = []
   const passesLeftWaiting: number[] = []
+  const slots = new Map<number, Slot>()
+  const staleReads = new Set<number>()
+  let ticks = 0
+
+  /** What a Node in the given pass finds in a slot. */
+  const readSlot = (index: number, pass: Pass | null) => (slot: number) => {
+    const held = slots.get(slot)
+    if (!held || (pass && held.drawn < pass.began)) staleReads.add(index)
+    return held?.number ?? 0
+  }
 
   const begin = (index: number, by: Reference, pass: Pass | null) => {
     const node = animation.nodes[index]!
@@ -91,7 +113,8 @@ export function play(animation: Animation, random: Random): Played {
       return
     }
     for (const other of running) together.add(togetherKey(index, other.node))
-    const takes = 'duration' in node ? drawnMilliseconds(node.duration, random) : 0
+    const takes = 'duration' in node ? drawnMilliseconds(node.duration, random, readSlot(index, pass)) : 0
+    if ('value' in node) drawn(node.value, random, readSlot(index, pass))
     running.push({ node: index, due: now + takes, pass })
     if (pass) pass.live++
   }
@@ -121,6 +144,7 @@ export function play(animation: Animation, random: Random): Played {
     const node = animation.nodes[pass.repeat]!
     // Counted as a Path of its own while Body is being begun, so that a pass that begins nothing still ends.
     pass.live = 1
+    pass.began = ++ticks
     if (node.type === 'repeat') beginAll(node.body, `${pass.repeat}.body`, pass)
     endPath(pass)
   }
@@ -131,13 +155,17 @@ export function play(animation: Animation, random: Random): Played {
     switch (node.type) {
       case 'repeat':
         // The Path has not ended: the pass it is in goes on until Done has been begun.
-        beginPass({ repeat: index, left: drawn(node.count, random) - 1, live: 0, outer: pass })
+        beginPass({ repeat: index, left: drawn(node.count, random, readSlot(index, pass)) - 1, began: 0, live: 0, outer: pass })
         return
       case 'randomChoice': {
         const taken = drawnOption(node.options, random)
         beginAll(node.options[taken]!.next, `${index}.options[${taken}].next`, pass)
         break
       }
+      case 'draw':
+        slots.set(node.slot, { number: drawnInSteps(node.min, node.max, node.step, random), drawn: ++ticks })
+        beginAll(node.next, `${index}.next`, pass)
+        break
       case 'start':
       case 'wait':
       case 'waitForAll':
@@ -159,6 +187,7 @@ export function play(animation: Animation, random: Random): Played {
     counts: new Map([...arrived].map(([index, waiting]) => [index, waiting.length])),
     completions,
     passesLeftWaiting,
+    staleReads,
   })
 
   begin(animation.start, 'start', null)
@@ -178,24 +207,31 @@ function unplayed(node: never): never {
   throw new Error(`The simulator does not play ${JSON.stringify(node)}`)
 }
 
-/**
- * A whole number, or one drawn from a range. How a draw is distributed is the
- * firmware's to choose; this one favours both ends, where the longest and the
- * shortest loops are.
- */
-function drawn(number: AnimationNumber, random: Random): number {
+type ReadSlot = (slot: number) => number
+
+/** A whole number: typed, read from a slot, or drawn from a range. */
+function drawn(number: AnimationNumber, random: Random, read: ReadSlot): number {
   if (typeof number === 'number') return number
-  if (random.chance(0.25)) return number.min
-  if (random.chance(0.25)) return number.max
-  return random.whole(number.min, number.max)
+  if ('shared' in number) return read(number.shared)
+  return drawnInSteps(number.min, number.max, 1, random)
 }
 
-/** A duration. A random one is drawn in steps of half a second from the least it can be, and can be the most. */
-function drawnMilliseconds(duration: AnimationNumber, random: Random): number {
+/**
+ * A number drawn in steps from the least it can be, and it can be the most.
+ * How a draw is distributed is the firmware's to choose; this one favours both
+ * ends, where the longest and the shortest loops are.
+ */
+function drawnInSteps(min: number, max: number, step: number, random: Random): number {
+  if (random.chance(0.25)) return min
+  if (random.chance(0.25)) return max
+  return Math.min(max, min + step * random.whole(0, Math.ceil((max - min) / step)))
+}
+
+/** A duration. One that varies per use is drawn in steps of half a second. */
+function drawnMilliseconds(duration: AnimationNumber, random: Random, read: ReadSlot): number {
   if (typeof duration === 'number') return Math.round(duration * 1000)
-  const min = Math.round(duration.min * 1000)
-  const max = Math.round(duration.max * 1000)
-  return Math.min(max, min + 500 * drawn({ min: 0, max: Math.ceil((max - min) / 500) }, random))
+  if ('shared' in duration) return Math.round(read(duration.shared) * 1000)
+  return drawnInSteps(Math.round(duration.min * 1000), Math.round(duration.max * 1000), 500, random)
 }
 
 /** Which option is taken: each as often as its share of all the weights. */

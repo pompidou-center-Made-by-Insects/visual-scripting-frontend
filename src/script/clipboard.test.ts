@@ -12,13 +12,12 @@ const light = at(
   node('n2', 'setBrightness', {
     target: { kind: 'branch', branchId: 'b2' },
     value: 40,
-    perCocoon: true,
     duration: 1.5,
     easing: 'easeOut',
   }),
 )
 const hold = at({ x: 300, y: 50 }, node('n3', 'wait', { duration: 2 }))
-const random = at({ x: 100, y: 200 }, node('n4', 'randomNumber', { min: 0.5, max: 2.5 }))
+const random = at({ x: 100, y: 200 }, node('n4', 'randomNumber', { min: 0.5, max: 2.5, varyPerUse: true }))
 const last = at({ x: 500, y: 50 }, node('n5', 'wait', { duration: 3 }))
 
 const s = script({
