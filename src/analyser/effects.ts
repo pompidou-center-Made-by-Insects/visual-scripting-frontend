@@ -26,6 +26,8 @@ export interface EffectOrigin {
   fields: Record<string, string>
   /** Why the Effect cannot be expanded, on the one Node that stands in for it: a step that takes no time. */
   reasons?: string[]
+  /** What its definition warns the artist of. */
+  warnings?: string[]
 }
 
 /** The Script with every Effect replaced by the Nodes it stands for, or by a stand-in while it cannot be expanded. */
@@ -43,7 +45,12 @@ export function replaceEffects(script: Script): AnalysedScript {
     const { arrangement } = expansion
     const prefix = freePrefix(script, effect)
     for (const { id } of arrangement.nodes) {
-      origins.set(prefix + id, { id: effect.id, label, fields: fieldLabels(effect, arrangement, id) })
+      origins.set(prefix + id, {
+        id: effect.id,
+        label,
+        fields: fieldLabels(effect, arrangement, id),
+        ...(arrangement.warnings && { warnings: arrangement.warnings }),
+      })
     }
     replaced = replaceEffect(replaced, effect, arrangement, (name) => prefix + name)
   }

@@ -80,6 +80,19 @@ export type CocoonProperty = 'motorSpeed' | 'brightness'
  * (`effects.ts`), and for nothing in the Analyser.
  */
 export interface EffectFields {
+  /** Each place of `from` goes down and each of `to` goes up, by the same amount over the same time. */
+  drain: {
+    from: Target[]
+    to: Target[]
+    /** Whether Brightness drains. While it is off, its amount is not in use. */
+    brightness: boolean
+    /** How far each Cocoon moves, never negative. */
+    brightnessAmount: number | null
+    /** The same for Motor Speed. */
+    motorSpeed: boolean
+    speedAmount: number | null
+    seconds: number | null
+  }
   /** Its places rise to `high` and fall to `low` together, `pulses` times. */
   pulse: {
     places: Target[]

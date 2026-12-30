@@ -23,6 +23,24 @@ const branch = (branchId: string): Target => ({ kind: 'branch', branchId })
 
 /** For each Effect, sets of fields and wires that together use all it can stand for. Each must be free of errors. */
 const cases: { [T in EffectType]: Record<string, Case<T>> } = {
+  drain: {
+    'from a Branch to Cocoons': { fields: { from: [branch('b1')], to: [cocoon('c4'), cocoon('c5')] } },
+    'both properties, with covered places': {
+      fields: { from: [cocoon('c5'), branch('b2')], to: [cocoon('c1'), cocoon('c3'), cocoon('c1')], motorSpeed: true, speedAmount: 20 },
+    },
+    'Motor Speed only, with shared Random Numbers': {
+      fields: { from: [cocoon('c2')], to: [branch('b2')], brightness: false, motorSpeed: true, seconds: 0.5 },
+      random: { seconds: { min: 0.5, max: 2 }, speedAmount: { min: 10, max: 60 } },
+    },
+    'Random Numbers that vary per use': {
+      fields: { from: [branch('b2')], to: [branch('b1')], motorSpeed: true },
+      random: {
+        seconds: { min: 0, max: 2, varyPerUse: true },
+        brightnessAmount: { min: 10, max: 60, varyPerUse: true },
+        speedAmount: { min: 0, max: 255 },
+      },
+    },
+  },
   pulse: {
     'as added': {},
     'several places on Motor Speed, upside down': {
