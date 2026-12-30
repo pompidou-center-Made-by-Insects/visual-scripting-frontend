@@ -1,7 +1,7 @@
 import { BODY, catalog, definitionOf, DONE, fieldsInUse, IN, isValueNode, NEXT, propertyLabels, VALUE, wiredValueKind } from './catalog'
 import { jsonCopy } from './jsonCopy'
 import { acceptedBy, exportedSeconds } from './limits'
-import { cocoonsOf, targetExists } from './mobile'
+import { cocoonsOf, targetExists, targetKey, targetOptions } from './mobile'
 import { withoutCovered } from './places'
 import type {
   CocoonProperty,
@@ -208,6 +208,54 @@ const expansions: { [T in EffectType]: (script: Script, effect: NodeOf<T>) => Ex
       },
     }
   },
+
+  /**
+   * The first place rises. Then, one step for each next place, it rises while
+   * the one before falls, and a Wait for All ends the step, so that a place
+   * listed again is never moved twice at once. Last, the last place falls.
+   */
+  wave: ({ mobile }, effect) => {
+    const { places, property, low, high, seconds } = effect.fields
+    const reasons = [
+      ...placesReasons(mobile, effect, 'places'),
+      ...sharedInARowReasons(mobile, places),
+      ...propertyReasons(effect, 'property'),
+    ]
+    if (reasons.length > 0) return { ok: false, reasons }
+
+    const type = setTypes[property]
+    const move = { duration: seconds, easing: 'easeInOut' } as const
+    const steps = places.map((target, i) => ({ target, rise: `rise-${i + 1}`, fall: `fall-${i + 1}`, all: `all-${i + 1}` }))
+    const rises = steps.map(({ target, rise }) => made(rise, type, { target, value: high, ...move }))
+    const falls = steps.map(({ target, fall }) => made(fall, type, { target, value: low, ...move }))
+    /** What a place's fall follows: the first place's rise, or the Wait for All that ended the step in which it rose. */
+    const risen = steps.map(({ rise, all }, i) => (i === 0 ? rise : all))
+    const last = steps.length - 1
+    return {
+      ok: true,
+      arrangement: {
+        nodes: [
+          rises[0]!,
+          ...steps.slice(1).flatMap(({ all }, i) => [falls[i]!, rises[i + 1]!, made(all, 'waitForAll', {})]),
+          falls[last]!,
+        ],
+        wires: [
+          ...steps.slice(1).flatMap(({ rise, all }, i) => {
+            const { fall } = steps[i]!
+            return [path(risen[i]!, fall), path(risen[i]!, rise), path(fall, all), path(rise, all)]
+          }),
+          path(risen[last]!, steps[last]!.fall),
+        ],
+        begins: [steps[0]!.rise],
+        ends: { nodeId: steps[last]!.fall, output: NEXT },
+        feeds: {
+          low: steps.map(({ fall }) => ({ nodeId: fall, input: 'value' })),
+          high: steps.map(({ rise }) => ({ nodeId: rise, input: 'value' })),
+          seconds: steps.flatMap(({ rise, fall }) => [rise, fall].map((nodeId) => ({ nodeId, input: 'duration' }))),
+        },
+      },
+    }
+  },
 }
 
 // --- What Effects are built from -----------------------------------------------
@@ -260,6 +308,19 @@ function placesReasons(mobile: MobileSetup, effect: EffectNode, field: string): 
   if (places.length === 0) return [`"${labelOf(effect, field)}" is empty. Add at least one place.`]
   if (places.every((place) => targetExists(mobile, place))) return []
   return [`A place in "${labelOf(effect, field)}" no longer exists. Pick another, or remove it.`]
+}
+
+/** Why places cannot follow one another: each two in a row that share a Cocoon, on its own or through a Branch. */
+function sharedInARowReasons(mobile: MobileSetup, places: readonly Target[]): string[] {
+  const labels = new Map(targetOptions(mobile).map(({ target, label }) => [targetKey(target), label]))
+  const numbered = (index: number) => `${index + 1} (${labels.get(targetKey(places[index]!))})`
+  return places.slice(1).flatMap((place, i) => {
+    const before = cocoonsOf(mobile, places[i]!)
+    if (![...cocoonsOf(mobile, place)].some((cocoonId) => before.has(cocoonId))) return []
+    return [
+      `Place ${numbered(i)} and place ${numbered(i + 1)} share a Cocoon, which cannot fall and rise at once. Put another place between them, or remove one.`,
+    ]
+  })
 }
 
 /** Only a Script file can hold a property there is not. */

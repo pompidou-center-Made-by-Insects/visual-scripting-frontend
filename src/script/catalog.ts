@@ -1,4 +1,5 @@
-import type { CocoonProperty, Direction, Easing, FieldValue, NodeFields, NodeType, NumberRange, Script, ScriptNode, Target } from './types'
+import { jsonCopy } from './jsonCopy'
+import type { CocoonProperty, Direction, Easing, FieldValue, MobileSetup, NodeFields, NodeType, NumberRange, Script, ScriptNode, Target } from './types'
 
 /**
  * The Node catalog: what each Node type is called, where it is found, which
@@ -106,8 +107,10 @@ export interface NodeDefinition<T extends NodeType = NodeType> {
    */
   supplies?: ValueKind
   fields: FieldDefinition<keyof NodeFields[T] & string>[]
-  /** The fields of a freshly added Node. */
+  /** The fields of a freshly added Node: read them with `newFieldsOf`. */
   defaults: NodeFields[T]
+  /** Those fields of a freshly added Node that depend on the Mobile Setup, in place of the ones in `defaults`. */
+  defaultsFor?: (mobile: MobileSetup) => Partial<NodeFields[T]>
   /** False for Start: every Script has exactly one, which cannot be added, deleted or duplicated. */
   userManaged: boolean
 }
@@ -337,10 +340,33 @@ export const catalog: { [T in NodeType]: NodeDefinition<T> } = {
     defaults: { places: [wholeMobile], property: 'brightness', low: 0, high: 255, seconds: 2, pulses: 3 },
     userManaged: true,
   },
+  wave: {
+    type: 'wave',
+    label: 'Wave',
+    category: 'effects',
+    inputs: [{ name: IN }],
+    outputs: [{ name: NEXT }],
+    fields: [
+      { kind: 'places', name: 'places', label: 'Places' },
+      { kind: 'choice', name: 'property', label: 'Property', labels: propertyLabels },
+      { kind: 'number', name: 'low', label: 'Low', ...levelLimits },
+      { kind: 'number', name: 'high', label: 'High', ...levelLimits },
+      { kind: 'seconds', name: 'seconds', label: 'Seconds per Cocoon' },
+    ],
+    defaults: { places: [], property: 'brightness', low: 0, high: 255, seconds: 1 },
+    defaultsFor: ({ cocoons }) => ({ places: cocoons.map(({ id }) => ({ kind: 'cocoon', cocoonId: id })) }),
+    userManaged: true,
+  },
 }
 
 export function definitionOf(type: NodeType): NodeDefinition {
   return catalog[type] as NodeDefinition
+}
+
+/** The fields of a Node of this type freshly added to a Script with this Mobile Setup: the Node's own to change. */
+export function newFieldsOf(type: NodeType, mobile: MobileSetup): ScriptNode['fields'] {
+  const { defaults, defaultsFor } = definitionOf(type)
+  return jsonCopy({ ...defaults, ...defaultsFor?.(mobile) })
 }
 
 /** Whether a Node type is a Value Node: it supplies values over data wires and is never run itself. */

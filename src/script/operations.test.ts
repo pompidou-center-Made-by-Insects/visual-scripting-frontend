@@ -296,6 +296,22 @@ describe('adding, moving and removing Nodes', () => {
     ])
   })
 
+  it('adds a Wave with every Cocoon of the Mobile Setup in order, at the end of a wire too', () => {
+    const cocoons = ['b', 'a', 'c'].map((id) => ({ id, name: id }))
+    const s = script({ nodes: [node('n1', 'start', {})], mobile: { cocoons, branches: [] } })
+    const fields = {
+      places: ['b', 'a', 'c'].map((cocoonId) => ({ kind: 'cocoon', cocoonId })),
+      property: 'brightness',
+      low: 0,
+      high: 255,
+      seconds: 1,
+    }
+
+    expect(addNode(s, 'wave', { x: 0, y: 0 }).nodes[1]?.fields).toEqual(fields)
+    const loose = { from: { nodeId: 'n1', output: 'next' } }
+    expect(addWiredNode(s, 'wave', { x: 0, y: 0 }, loose).nodes[1]?.fields).toEqual(fields)
+  })
+
   it('does not add or remove Start', () => {
     const s = script({ nodes: [node('start', 'start', {})] })
 
@@ -449,7 +465,7 @@ describe('adding a Node at the loose end of a wire', () => {
   })
 
   it('names the Node types that fit, in catalog order', () => {
-    const path = ['wait', 'randomChoice', 'repeat', 'waitForAll', 'setMotorSpeed', 'changeMotorSpeed', 'setBrightness', 'changeBrightness', 'flicker', 'pulse']
+    const path = ['wait', 'randomChoice', 'repeat', 'waitForAll', 'setMotorSpeed', 'changeMotorSpeed', 'setBrightness', 'changeBrightness', 'flicker', 'pulse', 'wave']
 
     expect(nodeTypesFitting(s, { from: { nodeId: 'n1', output: 'next' } })).toEqual(path)
     expect(nodeTypesFitting(s, { to: { nodeId: 'n2', input: 'in' } })).toEqual(path)
@@ -462,6 +478,7 @@ describe('adding a Node at the loose end of a wire', () => {
       'changeBrightness',
       'flicker',
       'pulse',
+      'wave',
     ])
     expect(nodeTypesFitting(s, { to: { nodeId: 'n2', input: 'duration' } })).toEqual(['randomNumber'])
   })

@@ -1,4 +1,5 @@
 import { BODY, DONE, fieldsInUse, IN, isValueNode, NEXT, outputsOf, VALUE, wiredValueKind } from '../../script/catalog'
+import { cocoonsOf } from '../../script/mobile'
 import { connect, disconnect, isDataWire } from '../../script/operations'
 import type { MobileSetup, NodeFields, NodeType, NumberRange, Script, Target } from '../../script/types'
 import { builtMobile, node } from '../testing'
@@ -41,7 +42,7 @@ const looseMobile: MobileSetup = {
 }
 
 /** Seconds as an artist might type them: often none, often the same, and some that do not add up exactly or need rounding. */
-const typedSeconds = [0, 0, 0, 0.5, 1, 1, 2, 3, 0.1, 0.2, 0.7, 1.2345, 0.0004]
+const typedSeconds = [0, 0, 0, 0, 0.5, 1, 1, 2, 3, 0.1, 0.2, 0.7, 1.2345, 0.0004]
 
 /** Seconds that a pass of a Repeat for some seconds takes at least: sometimes in step with the time it runs for, sometimes not. */
 const passSeconds = [0.1, 0.5, 0.7, 1, 1.5]
@@ -261,6 +262,7 @@ class Draft {
   private addStep(): string {
     if (this.random.chance(0.35)) return this.add('wait', { duration: this.random.pick(typedSeconds) })
     if (this.random.chance(0.15)) return this.random.chance(0.5) ? this.addPulse() : this.addFlicker()
+    if (this.random.chance(0.15)) return this.addWave()
     const level = this.random.whole(0, 255)
     const move = {
       target: this.target(),
@@ -296,6 +298,24 @@ class Draft {
       highest: levels.max,
       seconds: this.random.pick([0.5, 0.7, 1, 1.2345, 2]),
       beat: this.random.pick([0.1, 0.15, 0.2, 0.3, 0.1234, 0.45]),
+    })
+  }
+
+  /** An Effect with Waits for All in it: it may come back to a place, but no two in a row share a Cocoon. */
+  private addWave(): string {
+    const { mobile } = this.script
+    const places = [this.target()]
+    for (let more = this.random.whole(0, 4); more > 0; more--) {
+      const next = this.target()
+      const last = cocoonsOf(mobile, places.at(-1)!)
+      if (![...cocoonsOf(mobile, next)].some((cocoonId) => last.has(cocoonId))) places.push(next)
+    }
+    return this.add('wave', {
+      places,
+      property: this.random.pick(['brightness', 'brightness', 'motorSpeed'] as const),
+      low: this.random.whole(0, 255),
+      high: this.random.whole(0, 255),
+      seconds: this.random.pick(typedSeconds),
     })
   }
 

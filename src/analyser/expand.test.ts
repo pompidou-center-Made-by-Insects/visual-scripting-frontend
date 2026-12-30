@@ -51,6 +51,18 @@ const cases: { [T in EffectType]: Record<string, Case<T>> } = {
       random: { high: { min: 100, max: 200, varyPerUse: true }, pulses: { min: 1, max: 4, varyPerUse: true } },
     },
   },
+  wave: {
+    'as added': { fields: { places: ['c1', 'c2', 'c3', 'c4', 'c5'].map(cocoon) } },
+    'a single place on Motor Speed, upside down': { fields: { places: [branch('b1')], property: 'motorSpeed', low: 200, high: 20 } },
+    'there and back, over Branches too, with shared Random Numbers': {
+      fields: { places: [cocoon('c1'), branch('b2'), cocoon('c1')] },
+      random: { seconds: { min: 0.5, max: 2 }, high: { min: 100, max: 200 }, low: { min: 0, max: 50 } },
+    },
+    'Random Numbers that vary per use': {
+      fields: { places: [cocoon('c2'), branch('b2')] },
+      random: { seconds: { min: 0, max: 2, varyPerUse: true }, high: { min: 100, max: 200, varyPerUse: true } },
+    },
+  },
 }
 
 const start = node('n1', 'start', {})
