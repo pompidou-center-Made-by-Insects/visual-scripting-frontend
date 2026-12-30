@@ -558,3 +558,56 @@ button.primary {
   color: #b91c1c;
   font-weight: 600;
 }
+
+/* The menu that opens at the pointer, and its submenus. `ContextMenu` places each one. */
+.context-menu {
+  position: fixed;
+  z-index: 20;
+  min-width: 150px;
+  padding: 4px;
+  border: 1px solid #c4c8d2;
+  border-radius: 6px;
+  outline: none;
+  background: #fff;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 18%);
+  font-size: 13px;
+}
+
+.context-menu h3 {
+  margin: 4px 0 0;
+  padding: 6px 8px 2px;
+  border-top: 1px solid #d9dce3;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #6b7280;
+}
+
+.context-menu h3:first-child {
+  margin-top: 0;
+  border-top: 0;
+}
+
+.context-menu button {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  width: 100%;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 4px;
+  outline: none;
+  background: none;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.context-menu button:focus,
+.context-menu button[aria-expanded='true'] {
+  background: #e4e8fa;
+}
+
+.context-menu kbd {
+  font: inherit;
+  color: #6b7280;
+}

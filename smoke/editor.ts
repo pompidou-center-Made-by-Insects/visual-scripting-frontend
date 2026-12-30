@@ -138,6 +138,44 @@ export class Editor {
     await this.page.keyboard.press(keys)
   }
 
+  /** The context menu, without its submenus. */
+  get menu(): Locator {
+    return this.page.getByRole('menu', { name: 'Canvas menu' })
+  }
+
+  /** What can be chosen in the context menu, or in the submenu with this name. */
+  menuItems(submenu?: string): Locator {
+    const menu = submenu === undefined ? this.menu : this.page.getByRole('menu', { name: submenu, exact: true })
+    return menu.locator(':scope > button')
+  }
+
+  /** Right-clicks a Node by its title, or a point of the canvas in pixels from its top left. */
+  async rightClick(on: Locator | Point): Promise<void> {
+    if ('x' in on) await this.page.locator('.canvas').click({ button: 'right', position: on })
+    else await on.getByTestId('title').click({ button: 'right' })
+    await expect(this.menu).toBeVisible()
+  }
+
+  /** Clicks a point of the canvas, in pixels from its top left. */
+  async clickCanvas(at: Point): Promise<void> {
+    await this.page.locator('.canvas').click({ position: at })
+  }
+
+  /** Chooses from the context menu that is open: an item, or a submenu and an item in it. */
+  async choose(label: string, inSubmenu?: string): Promise<void> {
+    await this.menuItems().filter({ hasText: label }).hover()
+    if (inSubmenu === undefined) await this.menuItems().filter({ hasText: label }).click()
+    else await this.menuItems(label).and(this.page.getByText(inSubmenu, { exact: true })).click()
+    await expect(this.menu).toHaveCount(0)
+  }
+
+  /** Drags a new wire from an output, or backwards from an input, and lets it go at a point of the canvas. */
+  async dropWire(node: Locator, side: 'output' | 'input', at: Point, ends: WireEnds = {}): Promise<void> {
+    const canvas = await boxOf(this.page.locator('.canvas'))
+    const socket = side === 'output' ? this.outputSocket(node, ends) : this.inputSocket(node, ends)
+    await this.drag(socket, { x: canvas.x + at.x, y: canvas.y + at.y })
+  }
+
   /** Drags a wire from one Node to another, and checks that it is drawn there. */
   async connect(from: Locator, to: Locator, ends: WireEnds = {}): Promise<void> {
     await this.drag(this.outputSocket(from, ends), centreOf(await boxOf(this.inputSocket(to, ends))))

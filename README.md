@@ -63,13 +63,19 @@ The compiler points at steps 2, 3, 4 and 5 once step 1 is done. A new kind of fi
 
 The Script is the single source of truth, held in the store (`src/editor/store.ts`). Every edit is `store.update(operation, mergeKey?)` with an operation from the Script model, and the store keeps the Scripts it has held, as a history that is plain data (`src/script/history.ts`): `undo()`, `redo()`, `canUndo()` and `canRedo()` (`useHistory` for React). Each edit is one undo step. Edits passed the same `mergeKey` within a second of each other are one step; fields use it for continuous edits only (typing a number), never for a click.
 
-Copy and paste are Script model operations (`copyNodes` and `pasteNodes` in `src/script/clipboard.ts`); the canvas only supplies the selection and the shortcuts. Undo and redo are Ctrl+Z and Ctrl+Shift+Z or Ctrl+Y, copy and paste Ctrl+C and Ctrl+V, and Delete removes the selected Nodes or the selected wire. The canvas also shows a minimap (`rete-minimap-plugin`) for finding the way around a large Script.
+Copy and paste are Script model operations (`copyNodes`, `pasteNodes` and `pasteNodesAt` in `src/script/clipboard.ts`); the canvas only supplies the selection and the shortcuts. Undo and redo are Ctrl+Z and Ctrl+Shift+Z or Ctrl+Y, copy, cut and paste Ctrl+C, Ctrl+X and Ctrl+V, and Delete removes the selected Nodes or the selected wire. The canvas also shows a minimap (`rete-minimap-plugin`) for finding the way around a large Script.
 
 Because undo, redo, paste and opening a file all just replace the Script, the canvas needs no code for them: it changes Rete's Nodes and connections to match whatever Script the store holds.
 
 ### Selecting and moving wires
 
 Clicking a wire selects it, one at a time and never together with Nodes; Escape or a click on empty canvas selects nothing. Dragging from an input takes off the selected wire if it ends there, and otherwise the first wire into that input. The drag is one edit, made on the drop (`moveWire` or `disconnect`): until then the wire stays in the Script and is only hidden (`src/editor/canvas/moveWireFlow.ts`). The selection belongs to the canvas and is never saved.
+
+### The context menu
+
+Right-clicking a Node offers Cut, Copy and Delete, a wire Delete, and empty canvas Paste and the Nodes to add, by category. `createCanvas.ts` decides what a menu holds and does; `src/editor/ContextMenu.tsx` only shows the entries it is given and handles the pointer and keyboard. The menu acts on the selection, so a Node that is not selected becomes the only one that is. What is added or pasted lands where the menu was opened. Text and number boxes and the minimap keep the browser's own menu. Presses of the right button are kept from Rete, which would clear the selection. The menu closes whenever the Script or the view changes.
+
+Dropping a new wire on empty canvas opens the same list, with only the Nodes that fit (`nodeTypesFitting`). The one chosen is added already wired, as one edit (`addWiredNode`), and closing the list discards the wire. A new Node type is listed in both without further work.
 
 ### Value Nodes and data wires
 

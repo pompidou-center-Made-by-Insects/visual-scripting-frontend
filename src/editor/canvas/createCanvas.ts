@@ -1,11 +1,15 @@
 import { createRoot } from 'react-dom/client'
 import { ClassicPreset, NodeEditor, type GetSchemes } from 'rete'
 import { AreaExtensions, AreaPlugin } from 'rete-area-plugin'
-import { ClassicFlow, ConnectionPlugin, type SocketData } from 'rete-connection-plugin'
+import { ClassicFlow, ConnectionPlugin, createPseudoconnection, type SocketData } from 'rete-connection-plugin'
 import { MinimapPlugin, type MinimapExtra } from 'rete-minimap-plugin'
 import { Presets as ReactPresets, ReactPlugin, type ReactArea2D } from 'rete-react-plugin'
 import {
+  addNode,
+  addWiredNode,
   canConnect,
+  catalogByCategory,
+  categoryLabels,
   connect,
   copyNodes,
   definitionOf,
@@ -13,12 +17,15 @@ import {
   fieldsOf,
   moveNode,
   moveWire,
+  nodeTypesFitting,
   outputsOf,
   pasteNodes,
+  pasteNodesAt,
   removeNode,
   sameWire,
   VALUE,
   wiredValueKind,
+  type LooseWire,
   type NodeType,
   type Position,
   type Script,
@@ -28,6 +35,7 @@ import {
   type Wire,
 } from '../../script'
 import type { Problem } from '../../analyser/problems'
+import type { Menu, MenuEntry } from '../ContextMenu'
 import type { ScriptStore } from '../store'
 import { FieldControl, FieldControlView, ValueSocketView } from './fields'
 import { MoveWireFlow } from './moveWireFlow'
@@ -82,7 +90,15 @@ const valueSockets: Record<ValueKind, ClassicPreset.Socket> = {
 /** How far the pointer may move, in pixels, between press and release for it to be a click. */
 const clickTolerance = 4
 
-export function createCanvas(container: HTMLElement, store: ScriptStore): Canvas {
+/** How far above the point a wire was dropped the Node added there starts, so that the wire meets its side. */
+const wireDropHeight = 40
+
+/** `showMenu` shows the canvas's context menu, or takes it away when given `null`. */
+export function createCanvas(
+  container: HTMLElement,
+  store: ScriptStore,
+  showMenu: (menu: Menu | null) => void,
+): Canvas {
   const editor = new NodeEditor<Schemes>()
   const area = new AreaPlugin<Schemes, AreaExtra>(container)
   const connection = new ConnectionPlugin<Schemes, AreaExtra>()
@@ -245,12 +261,22 @@ export function createCanvas(container: HTMLElement, store: ScriptStore): Canvas
     const pressed = press
     press = null
     if (!pressed) return
-    const { target } = pressed
-    const clicked = editor
+    selectWire(wireAt(pressed.target))
+  }
+
+  /** The wire this element is part of. */
+  function wireAt(target: EventTarget | null): Wire | null {
+    const found = editor
       .getConnections()
       .find((existing) => target instanceof Node && area.connectionViews.get(existing.id)?.element.contains(target))
-    selectWire(clicked ? wireOf(clicked) : null)
+    return found ? wireOf(found) : null
   }
+
+  /** The id of the Node this element is part of. */
+  function nodeIdAt(target: EventTarget | null): string | undefined {
+    return [...area.nodeViews].find(([, view]) => target instanceof Node && view.element.contains(target))?.[0]
+  }
+
   container.addEventListener('pointerdown', onPointerDown)
   window.addEventListener('pointermove', onPointerMove)
   window.addEventListener('pointerup', onPointerUp)
@@ -267,8 +293,11 @@ export function createCanvas(container: HTMLElement, store: ScriptStore): Canvas
       store.update((script) => disconnect(script, wire))
       return
     }
-    const selected = selectedNodeIds()
-    store.update((script) => selected.reduce(removeNode, script))
+    deleteNodes(selectedNodeIds())
+  }
+
+  function deleteNodes(nodeIds: string[]) {
+    store.update((script) => nodeIds.reduce(removeNode, script))
   }
 
   /** What was last copied. It is plain Script data, so it outlives the Nodes it was copied from. */
@@ -276,26 +305,36 @@ export function createCanvas(container: HTMLElement, store: ScriptStore): Canvas
   /** How many times `copied` has been pasted, so each paste lands clear of the last. */
   let pastes = 0
 
-  /** Remembers the selected Nodes, with the wires between them, for pasting (Start is left out). */
-  function copySelection() {
-    const fragment = copyNodes(store.get(), selectedNodeIds())
-    // Copying with nothing to copy (nothing selected, or only Start) keeps what was copied before.
+  /** Remembers these Nodes, with the wires between them, for pasting (Start is left out). */
+  function copy(nodeIds: string[]) {
+    const fragment = copyNodes(store.get(), nodeIds)
+    // Copying with nothing to copy (no Nodes, or only Start) keeps what was copied before.
     if (fragment.nodes.length === 0) return
     copied = fragment
     pastes = 0
   }
 
-  /** Adds what was last copied to the Script as new Nodes, and selects them. */
+  /** Copies these Nodes and removes them. Start stays, as it does when deleted. */
+  function cut(nodeIds: string[]) {
+    copy(nodeIds)
+    deleteNodes(nodeIds)
+  }
+
+  /** Pastes a little to the side of what was copied, or of the last paste. */
   function paste() {
-    const before = new Set(store.get().nodes.map((node) => node.id))
     const step = (pastes + 1) * 40
-    store.update((script) => pasteNodes(script, copied, { x: step, y: step }))
+    if (pasteWith((script) => pasteNodes(script, copied, { x: step, y: step }))) pastes += 1
+  }
+
+  /** Makes an edit that adds what was last copied as new Nodes, selects them, and says whether there were any. */
+  function pasteWith(edit: (script: Script) => Script): boolean {
+    const before = new Set(store.get().nodes.map((node) => node.id))
+    store.update(edit)
     const pasted = store
       .get()
       .nodes.filter((node) => !before.has(node.id))
       .map((node) => node.id)
-    if (pasted.length === 0) return
-    pastes += 1
+    if (pasted.length === 0) return false
     // Once the canvas shows the new Nodes, select them, so they can be dragged into place or pasted over.
     queue = queue.then(async () => {
       if (destroyed) return
@@ -305,6 +344,7 @@ export function createCanvas(container: HTMLElement, store: ScriptStore): Canvas
         if (editor.getNode(id)) await selectable.select(id, true)
       }
     })
+    return true
   }
 
   function onKeyDown(event: KeyboardEvent) {
@@ -319,7 +359,9 @@ export function createCanvas(container: HTMLElement, store: ScriptStore): Canvas
         if (key === 'y' || event.shiftKey) store.redo()
         else store.undo()
       } else if (!inField && key === 'c') {
-        copySelection()
+        copy(selectedNodeIds())
+      } else if (!inField && key === 'x') {
+        cut(selectedNodeIds())
       } else if (!inField && key === 'v') {
         paste()
       }
@@ -335,6 +377,156 @@ export function createCanvas(container: HTMLElement, store: ScriptStore): Canvas
     deleteSelection()
   }
   window.addEventListener('keydown', onKeyDown)
+
+  // --- The context menu --------------------------------------------------------
+
+  let menuOpen = false
+  /** The loose wire, drawn from its socket to where it was dropped while the artist picks a Node for it. */
+  const droppedWire = createPseudoconnection({ isPseudo: true })
+
+  function openMenu(at: Menu['at'], entries: MenuEntry[]) {
+    closeMenu()
+    menuOpen = true
+    showMenu({ at, entries, close: closeMenu })
+  }
+
+  /** Takes the menu away, and the loose wire it was opened for. */
+  function closeMenu() {
+    if (!menuOpen) return
+    menuOpen = false
+    if (droppedWire.isMounted()) droppedWire.unmount(area)
+    showMenu(null)
+  }
+
+  /** A point of the window, in canvas coordinates. */
+  function onCanvas(at: Menu['at']): Position {
+    const { x, y, k } = area.area.transform
+    const { left, top } = container.getBoundingClientRect()
+    return { x: Math.round((at.x - left - x) / k), y: Math.round((at.y - top - y) / k) }
+  }
+
+  /** The Nodes that can be added, a submenu for each category that has any. */
+  function addNodeEntries(offered: (type: NodeType) => boolean, add: (type: NodeType) => void): MenuEntry[] {
+    const submenus = catalogByCategory().flatMap(({ category, definitions }): MenuEntry[] => {
+      const entries = definitions
+        .filter((definition) => definition.userManaged && offered(definition.type))
+        .map((definition): MenuEntry => ({ kind: 'action', label: definition.label, run: () => add(definition.type) }))
+      return entries.length > 0 ? [{ kind: 'submenu', label: categoryLabels[category], entries }] : []
+    })
+    return [{ kind: 'heading', label: 'Add Node' }, ...submenus]
+  }
+
+  function nodeMenu(nodeIds: string[]): MenuEntry[] {
+    // Start can be neither copied nor removed, so on its own it leaves nothing to do.
+    const disabled = copyNodes(store.get(), nodeIds).nodes.length === 0
+    return [
+      { kind: 'action', label: 'Cut', shortcut: 'Ctrl+X', disabled, run: () => cut(nodeIds) },
+      { kind: 'action', label: 'Copy', shortcut: 'Ctrl+C', disabled, run: () => copy(nodeIds) },
+      { kind: 'action', label: 'Delete', shortcut: 'Del', disabled, run: () => deleteNodes(nodeIds) },
+    ]
+  }
+
+  function wireMenu(wire: Wire): MenuEntry[] {
+    const run = () => store.update((script) => disconnect(script, wire))
+    return [{ kind: 'action', label: 'Delete', shortcut: 'Del', run }]
+  }
+
+  function canvasMenu(place: Position): MenuEntry[] {
+    return [
+      {
+        kind: 'action',
+        label: 'Paste',
+        shortcut: 'Ctrl+V',
+        disabled: copied.nodes.length === 0,
+        run: () => pasteWith((script) => pasteNodesAt(script, copied, place)),
+      },
+      ...addNodeEntries(
+        () => true,
+        (type) => store.update((script) => addNode(script, type, place)),
+      ),
+    ]
+  }
+
+  /** The browser's own menu stays where there is text to copy and paste, and on the minimap. */
+  const keepsBrowserMenu = (target: Element) =>
+    target.closest('input:not([type="checkbox"]), textarea, [data-testid="minimap"]') !== null
+
+  function onContextMenu(event: MouseEvent) {
+    const { target } = event
+    if (!(target instanceof Element) || keepsBrowserMenu(target)) return
+    event.preventDefault()
+    // The other button is down: something is being dragged.
+    if (event.buttons & 1) return
+    const at = { x: event.clientX, y: event.clientY }
+    const nodeId = nodeIdAt(target)
+    const wire = wireAt(target)
+    if (nodeId !== undefined) {
+      // The menu acts on what is selected, so a Node that is not becomes the only one that is.
+      let nodeIds = selectedNodeIds()
+      if (!nodeIds.includes(nodeId)) {
+        nodeIds = [nodeId]
+        selectWire(null)
+        void selectable.select(nodeId, false)
+      }
+      openMenu(at, nodeMenu(nodeIds))
+    } else if (wire) {
+      selectWire(wire)
+      openMenu(at, wireMenu(wire))
+    } else {
+      openMenu(at, canvasMenu(onCanvas(at)))
+    }
+  }
+
+  /** Keeps a press of the right button from Rete, which would clear the selection or pick up a wire. */
+  function onRightPress(event: PointerEvent) {
+    if (event.button === 2) event.stopPropagation()
+  }
+  container.addEventListener('pointerdown', onRightPress, true)
+  container.addEventListener('contextmenu', onContextMenu)
+
+  // The menu belongs to a place on the canvas and to the Script as it was when it opened.
+  const unsubscribeMenu = store.subscribe(closeMenu)
+  area.addPipe((context) => {
+    if (context.type === 'translated' || context.type === 'zoomed') closeMenu()
+    return context
+  })
+
+  // --- Dropping a new wire on empty canvas offers the Nodes that fit it --------
+
+  /** Where the pointer was last let go: Rete does not say where a wire was dropped. */
+  let released: Menu['at'] = { x: 0, y: 0 }
+  const onRelease = (event: PointerEvent) => {
+    released = { x: event.clientX, y: event.clientY }
+  }
+  window.addEventListener('pointerup', onRelease, true)
+
+  connection.addPipe((context) => {
+    // Only new wires come this way: one taken off its input has a flow of its own (`MoveWireFlow`).
+    if (context.type === 'connectiondrop' && !context.data.created) offerNodesFor(context.data.initial, released)
+    return context
+  })
+
+  function offerNodesFor(socket: SocketData, at: Menu['at']) {
+    const under = document.elementFromPoint(at.x, at.y)
+    if (!under || !container.contains(under) || nodeIdAt(under) !== undefined || keepsBrowserMenu(under)) return
+    const { nodeId, key } = socket
+    const forwards = socket.side === 'output'
+    const loose: LooseWire = forwards ? { from: { nodeId, output: key } } : { to: { nodeId, input: key } }
+    const end = onCanvas(at)
+    // The new Node's inputs are on its left and its outputs on its right. It will be about as wide as this one.
+    const width = area.nodeViews.get(nodeId)?.element.offsetWidth ?? 0
+    const place = { x: forwards ? end.x : end.x - width, y: end.y - wireDropHeight }
+    const fitting = nodeTypesFitting(store.get(), loose)
+    openMenu(
+      at,
+      addNodeEntries(
+        (type) => fitting.includes(type),
+        (type) => store.update((script) => addWiredNode(script, type, place, loose)),
+      ),
+    )
+    droppedWire.mount(area)
+    droppedWire.render(area, end, socket)
+  }
 
   // --- Nodes with problems are marked ----------------------------------------
 
@@ -442,7 +634,12 @@ export function createCanvas(container: HTMLElement, store: ScriptStore): Canvas
       applyProblemMarks()
     },
     destroy() {
+      closeMenu()
       destroyed = true
+      unsubscribeMenu()
+      container.removeEventListener('pointerdown', onRightPress, true)
+      container.removeEventListener('contextmenu', onContextMenu)
+      window.removeEventListener('pointerup', onRelease, true)
       unsubscribe()
       window.removeEventListener('keydown', onKeyDown)
       container.removeEventListener('pointerdown', onPointerDown)

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { dataWire, node, script, wire } from '../analyser/testing'
-import { addNode, canConnect, connect, disconnect, moveNode, moveWire, newChoiceOption, newScript, removeNode, setField } from './operations'
+import { addNode, addWiredNode, canConnect, connect, disconnect, moveNode, moveWire, newChoiceOption, newScript, nodeTypesFitting, removeNode, setField } from './operations'
 import type { NodeFields, Script, Wire } from './types'
 
 const instantSet: NodeFields['setBrightness'] = {
@@ -370,5 +370,61 @@ describe('editing the options of a Random Choice', () => {
         { id: 'o3', weight: 3 },
       ]),
     ).toEqual({ id: 'o4', weight: 1 })
+  })
+})
+
+describe('adding a Node at the loose end of a wire', () => {
+  const start = node('n1', 'start', {})
+  const hold = node('n2', 'wait', { duration: 1 })
+  const random = node('n3', 'randomNumber', { min: 0, max: 5 })
+  const s = script({ nodes: [start, hold, random], wires: [wire('n1', 'n2')] })
+  const place = { x: 40, y: 60 }
+
+  it('adds the Node where asked, with its defaults, and wires it on', () => {
+    const added = addWiredNode(s, 'wait', place, { from: { nodeId: 'n2', output: 'next' } })
+
+    expect(added.nodes).toEqual([...s.nodes, { id: 'n4', type: 'wait', position: place, fields: { duration: 1 } }])
+    expect(added.wires).toEqual([...s.wires, wire('n2', 'n4')])
+  })
+
+  it('wires a Value Node into the first field that takes a number', () => {
+    const loose = { from: { nodeId: 'n3', output: 'value' } }
+
+    expect(addWiredNode(s, 'setBrightness', place, loose).wires.at(-1)).toEqual(dataWire('n3', 'n4', 'value'))
+    expect(addWiredNode(s, 'wait', place, loose).wires.at(-1)).toEqual(dataWire('n3', 'n4', 'duration'))
+    expect(addWiredNode(s, 'repeat', place, loose).wires.at(-1)).toEqual(dataWire('n3', 'n4', 'count'))
+  })
+
+  it('wires backwards from an input, out of the first output of the new Node', () => {
+    const loose = { to: { nodeId: 'n2', input: 'in' } }
+
+    expect(addWiredNode(s, 'repeat', place, loose).wires.at(-1)).toEqual(wire('n4', 'n2', 'body'))
+    expect(addWiredNode(s, 'randomChoice', place, loose).wires.at(-1)).toEqual(wire('n4', 'n2', 'o1'))
+  })
+
+  it('wires a new Value Node into a field', () => {
+    const added = addWiredNode(s, 'randomNumber', place, { to: { nodeId: 'n2', input: 'duration' } })
+
+    expect(added.wires.at(-1)).toEqual(dataWire('n4', 'n2', 'duration'))
+  })
+
+  it('changes nothing for a Node that does not fit, or for Start', () => {
+    expect(addWiredNode(s, 'randomNumber', place, { from: { nodeId: 'n1', output: 'next' } })).toBe(s)
+    expect(addWiredNode(s, 'waitForAll', place, { from: { nodeId: 'n3', output: 'value' } })).toBe(s)
+    expect(addWiredNode(s, 'start', place, { to: { nodeId: 'n2', input: 'in' } })).toBe(s)
+  })
+
+  it('names the Node types that fit, in catalog order', () => {
+    const path = ['wait', 'randomChoice', 'repeat', 'waitForAll', 'setMotorSpeed', 'setBrightness']
+
+    expect(nodeTypesFitting(s, { from: { nodeId: 'n1', output: 'next' } })).toEqual(path)
+    expect(nodeTypesFitting(s, { to: { nodeId: 'n2', input: 'in' } })).toEqual(path)
+    expect(nodeTypesFitting(s, { from: { nodeId: 'n3', output: 'value' } })).toEqual([
+      'wait',
+      'repeat',
+      'setMotorSpeed',
+      'setBrightness',
+    ])
+    expect(nodeTypesFitting(s, { to: { nodeId: 'n2', input: 'duration' } })).toEqual(['randomNumber'])
   })
 })
