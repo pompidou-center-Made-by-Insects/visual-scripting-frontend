@@ -3,6 +3,7 @@ import { acceptedBy, acceptedWhenRandom, isDirection, isEasing, weights } from '
 import { targetExists } from '../script/mobile'
 import type { MobileSetup, Script, Target } from '../script/types'
 import { rangeOf, valueNodeConnectedToField, connectedValueNodes } from '../script/values'
+import { changeLimitProblems } from './changeLimits'
 import { collisionProblems } from './collisions'
 import { fieldLabelOf, idOnCanvas, labelOf, type AnalysedNode, type AnalysedScript } from './effects'
 import type { Flow } from './flow'
@@ -38,6 +39,8 @@ export type ProblemKind =
   | 'cannotExport'
   /** Two Nodes on parallel Paths that may act on the same property of the same Cocoon. A warning: the later command wins. */
   | 'collision'
+  /** A Change that could take a level past 0 or 255, where it stops short of its amount. A warning. */
+  | 'changeMightReachLimit'
 
 /**
  * Something wrong with the Script, for the artist to read.
@@ -98,6 +101,7 @@ export function findProblems(script: AnalysedScript, flow: Flow): Problem[] {
       ...unusableValueNode(node),
     ]),
     ...collisionProblems(flow, script.mobile),
+    ...changeLimitProblems(script, flow, script.mobile),
     ...unreachable.map(notConnected),
   ]
 }

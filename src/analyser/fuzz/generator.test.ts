@@ -75,7 +75,8 @@ describe('the random Scripts', () => {
     const forSeconds = repeats.filter((fields) => fields.runsFor === 'seconds').length / repeats.length
     expect(forSeconds).toBeGreaterThan(0.25)
     expect(forSeconds).toBeLessThan(0.75)
-    const played = scripts.filter((s) => analyse(s, unoR3).animation?.nodes.some((n) => n.type === 'repeat' && n.seconds !== undefined))
+    // A Flicker is exported with such a Repeat too, so the Scripts that have one do not count.
+    const played = scripts.filter((s) => idsOf(s, 'flicker').length === 0 && analyse(s, unoR3).animation?.nodes.some((n) => n.type === 'repeat' && n.seconds !== undefined))
     expect(played.length / scripts.length).toBeGreaterThan(0.1)
   })
 

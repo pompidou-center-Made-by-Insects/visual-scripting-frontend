@@ -37,11 +37,7 @@ const propertyOf: Record<OrdinaryNodeType, Property | null> = {
  * about those Nodes among themselves.
  */
 export function collisionProblems(flow: Flow, mobile: MobileSetup): Problem[] {
-  const acts = flow.nodes.flatMap((node): Act[] => {
-    const property = propertyOf[node.type]
-    const target = 'target' in node.fields ? node.fields.target : null
-    return property && target ? [{ node, property, target, cocoons: cocoonsOf(mobile, target) }] : []
-  })
+  const acts = actsOf(flow, mobile)
   if (acts.length === 0) return []
   const parallel = parallelIn(flow)
 
@@ -60,7 +56,7 @@ export function collisionProblems(flow: Flow, mobile: MobileSetup): Problem[] {
         ),
       )
       if (shared.size === 0) continue
-      problems.push(collision(one, other, describeShared(mobile, one, other, shared)))
+      problems.push(collision(one, other, describeCocoons(mobile, [...one.acts, ...other.acts], shared)))
     }
   })
   return problems
@@ -86,12 +82,21 @@ function actorsOf(acts: Act[]): Actor[] {
 }
 
 /** A Node that acts on a property of the Cocoons of its Target. */
-interface Act {
+export interface Act {
   node: AnalysedNode
   property: Property
   target: Target
   /** The ids of the Cocoons the Target covers, by the Mobile Setup. */
   cocoons: Set<string>
+}
+
+/** Every Node of the flow that acts on a property of some Cocoons, a Set or a Change, in the order of the flow. */
+export function actsOf(flow: Flow, mobile: MobileSetup): Act[] {
+  return flow.nodes.flatMap((node): Act[] => {
+    const property = propertyOf[node.type]
+    const target = 'target' in node.fields ? node.fields.target : null
+    return property && target ? [{ node, property, target, cocoons: cocoonsOf(mobile, target) }] : []
+  })
 }
 
 function collision(one: Actor, other: Actor, where: string): Problem {
@@ -121,17 +126,17 @@ function collision(one: Actor, other: Actor, where: string): Problem {
 }
 
 /**
- * What two Targets share, by the name the artist knows it by: the narrower
- * Target when it lies wholly inside the other, or else the Cocoons by name, in the Mobile's order.
+ * Some Cocoons that Nodes act on, by the name the artist knows them by: the
+ * narrowest Target of those Nodes that covers exactly them, or else the Cocoons by name, in the Mobile's order.
  */
-function describeShared(mobile: MobileSetup, one: Actor, other: Actor, shared: Set<string>): string {
+export function describeCocoons(mobile: MobileSetup, acts: Act[], cocoons: Set<string>): string {
   const labels = new Map(targetOptions(mobile).map((option) => [targetKey(option.target), option.label]))
   const narrowness = { cocoon: 0, branch: 1, mobile: 2 }
-  const whole = [...one.acts, ...other.acts]
-    .filter((act) => act.cocoons.size === shared.size && [...act.cocoons].every((cocoonId) => shared.has(cocoonId)))
+  const whole = acts
+    .filter((act) => act.cocoons.size === cocoons.size && [...act.cocoons].every((cocoonId) => cocoons.has(cocoonId)))
     .sort((a, b) => narrowness[a.target.kind] - narrowness[b.target.kind])[0]
   if (whole) return whole.target.kind === 'mobile' ? 'the whole Mobile' : labels.get(targetKey(whole.target))!
-  const inOrder = mobile.cocoons.map((cocoon) => cocoon.id).filter((cocoonId) => shared.has(cocoonId))
+  const inOrder = mobile.cocoons.map((cocoon) => cocoon.id).filter((cocoonId) => cocoons.has(cocoonId))
   const names = inOrder.map((cocoonId) => labels.get(targetKey({ kind: 'cocoon', cocoonId }))!)
   return names.length === 1 ? names[0]! : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
 }

@@ -261,7 +261,8 @@ class Draft {
 
   private addStep(): string {
     if (this.random.chance(0.35)) return this.add('wait', { duration: this.random.pick(typedSeconds) })
-    if (this.random.chance(0.15)) return this.random.chance(0.5) ? this.addPulse() : this.addFlicker()
+    if (this.random.chance(0.15)) return this.addPulse()
+    if (this.random.chance(0.15)) return this.addFlicker()
     if (this.random.chance(0.15)) return this.addWave()
     const level = this.random.whole(0, 255)
     const move = {
