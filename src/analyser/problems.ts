@@ -17,6 +17,8 @@ export type ProblemKind =
   | 'emptyField'
   /** An Effect that has no Nodes to stand for, because of what its fields hold. */
   | 'cannotExpand'
+  /** Something the definition of an Effect warns of, such as a Drain whose two sides will not change equally. A warning. */
+  | 'effectWarning'
   | 'missingTarget'
   | 'unreachable'
   /** A typed value that is not one its field accepts. */
@@ -100,6 +102,7 @@ export function findProblems(script: AnalysedScript, flow: Flow): Problem[] {
       ...unacceptedValues(node, script),
       ...unusableValueNode(node),
     ]),
+    ...reachable.flatMap(effectWarnings),
     ...collisionProblems(flow, script.mobile),
     ...changeLimitProblems(script, flow, script.mobile),
     ...unreachable.map(notConnected),
@@ -140,6 +143,16 @@ function notExpanded(node: AnalysedNode): Problem[] {
     severity: 'error',
     kind: 'cannotExpand',
     message: `${labelOf(node)}: ${reason}`,
+    nodeId: node.id,
+  }))
+}
+
+/** What the definition of the Node's Effect warns of. Every Node of the Effect says it, and `onEffects` keeps one. */
+function effectWarnings(node: AnalysedNode): Problem[] {
+  return (node.effect?.warnings ?? []).map((warning) => ({
+    severity: 'warning',
+    kind: 'effectWarning',
+    message: `${labelOf(node)}: ${warning}`,
     nodeId: node.id,
   }))
 }

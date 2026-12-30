@@ -217,3 +217,52 @@ test('A Wave starts with every Cocoon of the Mobile Setup in order, and expands 
   await editor.screenshot('wave-expanded')
   expect(await editor.exportAnimation()).toEqual(collapsed)
 })
+
+test('A Drain is given places on both sides, and switched from Brightness to Motor Speed', async ({ editor }) => {
+  const start = editor.node('Start')
+  await editor.moveNode(start, { x: 110, y: 40 })
+  await editor.dropWire(start, 'output', { x: 420, y: 40 })
+  await editor.choose('Effects', 'Drain')
+  const drain = editor.node('Drain')
+  await editor.expectWire(start, drain)
+  await expect(drain).toContainText('Stands for no Nodes yet')
+  await expect(editor.problemsList).toContainText('Drain: "From" is empty.')
+  await expect(editor.problemsList).toContainText('Drain: "To" is empty.')
+
+  const [from, to] = [editor.placesField(drain, 'From'), editor.placesField(drain, 'To')]
+  await editor.addPlace(from)
+  await editor.addPlace(to)
+  await expect(editor.problemsList).toContainText('Drain: "From" and "To" share Cocoon 1')
+  await editor.expectMark(drain, 'error')
+  await editor.screenshot('drain-shared-cocoon')
+  await editor.places(from).selectOption('Branch 2')
+  await expect(editor.problemsList).not.toContainText('Drain')
+  await expect(drain).toContainText('Stands for 3 Nodes')
+
+  // The amount of a property is there only while the property is on, and so is a wire into it.
+  const random = await editor.addNode('Random Number', { x: 110, y: 420 })
+  await editor.connect(random, drain, { field: 'Brightness amount' })
+  await expect(editor.field(drain, 'Speed amount')).toHaveCount(0)
+  await editor.field(drain, 'Motor Speed').check()
+  await editor.typeNumber(drain, 'Speed amount', '30')
+  await expect(drain).toContainText('Stands for 5 Nodes')
+  await editor.expectWire(random, drain, { field: 'Brightness amount' })
+  await editor.screenshot('drain-both')
+  await editor.field(drain, 'Brightness').uncheck()
+  await expect(editor.wires).toHaveCount(1)
+  await expect(drain).not.toContainText('Brightness amount')
+  await expect(drain).toContainText('Stands for 3 Nodes')
+
+  const change = { type: 'changeMotor', amount: 30, duration: 5, easing: 'linear', next: [3] }
+  expect(await editor.exportAnimation()).toMatchObject({
+    nodes: [
+      { type: 'start', next: [1, 2] },
+      { ...change, target: { branch: 1 }, direction: 'down' },
+      { ...change, target: { cocoon: 0 }, direction: 'up' },
+      { type: 'waitForAll', arrivals: 2, next: [] },
+    ],
+  })
+
+  await editor.field(drain, 'Motor Speed').uncheck()
+  await expect(editor.problemsList).toContainText('Drain: Neither "Brightness" nor "Motor Speed" is on.')
+})

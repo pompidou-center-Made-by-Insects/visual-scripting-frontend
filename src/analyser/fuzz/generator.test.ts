@@ -88,6 +88,14 @@ describe('the random Scripts', () => {
     expect(new Set(directions)).toEqual(new Set(['up', 'down']))
   })
 
+  it('have Drains of Brightness, of Motor Speed and of both', () => {
+    const drains = scripts.flatMap((s) => s.nodes.flatMap((n) => (n.type === 'drain' ? [n.fields] : [])))
+    const on = (brightness: boolean, motorSpeed: boolean) =>
+      drains.filter((fields) => fields.brightness === brightness && fields.motorSpeed === motorSpeed).length / drains.length
+    for (const some of [on(true, false), on(false, true), on(true, true)]) expect(some).toBeGreaterThan(0.2)
+    expect(on(false, false)).toBe(0)
+  })
+
   it('have Random Numbers wired into every field that takes one, a duration on steps of 0.05 seconds, often between half seconds', () => {
     const fed = scripts.flatMap((s) =>
       s.wires.flatMap((w) => {
@@ -95,7 +103,7 @@ describe('the random Scripts', () => {
         return source?.type === 'randomNumber' ? [{ field: w.to.input, ...source.fields }] : []
       }),
     )
-    expect(new Set(fed.map((f) => f.field))).toEqual(new Set(['duration', 'value', 'amount', 'count', 'seconds', 'low', 'high', 'pulses', 'beat']))
+    expect(new Set(fed.map((f) => f.field))).toEqual(new Set(['duration', 'value', 'amount', 'count', 'seconds', 'low', 'high', 'pulses', 'brightnessAmount', 'speedAmount', 'beat']))
     expect(new Set(fed.map((f) => f.varyPerUse))).toEqual(new Set([true, false]))
     const ends = fed.filter((f) => f.field === 'duration' || f.field === 'seconds' || f.field === 'beat').flatMap(({ min, max }) => [min!, max!])
     // Written with two decimals, one on a step ends in 0 or 5.

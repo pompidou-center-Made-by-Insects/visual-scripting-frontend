@@ -465,7 +465,7 @@ describe('adding a Node at the loose end of a wire', () => {
   })
 
   it('names the Node types that fit, in catalog order', () => {
-    const path = ['wait', 'randomChoice', 'repeat', 'waitForAll', 'setMotorSpeed', 'changeMotorSpeed', 'setBrightness', 'changeBrightness', 'flicker', 'pulse', 'wave']
+    const path = ['wait', 'randomChoice', 'repeat', 'waitForAll', 'setMotorSpeed', 'changeMotorSpeed', 'setBrightness', 'changeBrightness', 'drain', 'flicker', 'pulse', 'wave']
 
     expect(nodeTypesFitting(s, { from: { nodeId: 'n1', output: 'next' } })).toEqual(path)
     expect(nodeTypesFitting(s, { to: { nodeId: 'n2', input: 'in' } })).toEqual(path)
@@ -476,6 +476,7 @@ describe('adding a Node at the loose end of a wire', () => {
       'changeMotorSpeed',
       'setBrightness',
       'changeBrightness',
+      'drain',
       'flicker',
       'pulse',
       'wave',

@@ -5,6 +5,7 @@ import { cocoonsOf, targetExists, targetKey, targetOptions } from './mobile'
 import { withoutCovered } from './places'
 import type {
   CocoonProperty,
+  Direction,
   EffectNode,
   EffectType,
   MobileSetup,
@@ -17,7 +18,7 @@ import type {
   Target,
   Wire,
 } from './types'
-import { numberOf } from './values'
+import { numberOf, valueNodeConnectedToField } from './values'
 
 /**
  * What each Effect stands for (ADR 6). This is the one definition of it:
@@ -45,6 +46,8 @@ export interface Arrangement {
    * a problem with any of them is reported under the Effect's field.
    */
   feeds: Record<string, Wire['to'][]>
+  /** What the artist should know of the Effect, though it can be expanded: each a sentence, shown as a warning on it. */
+  warnings?: string[]
 }
 
 /** What an Effect stands for, or why that cannot be said: at least one reason, each a sentence for the artist to act on. */
@@ -108,6 +111,52 @@ function takesWire(effect: EffectNode, name: string): boolean {
 
 /** One entry per Effect. The compiler insists on it. */
 const expansions: { [T in EffectType]: (script: Script, effect: NodeOf<T>) => Expansion } = {
+  /** For each property that is on, a Change down for each From place and a Change up for each To place, all at once. */
+  drain: (script, effect) => {
+    const { mobile } = script
+    const { from, to, brightness, brightnessAmount, motorSpeed, speedAmount, seconds } = effect.fields
+    const reasons = [
+      ...placesReasons(mobile, effect, 'from'),
+      ...placesReasons(mobile, effect, 'to'),
+      ...sharedBetweenReasons(mobile, effect, 'from', 'to'),
+      ...noneOnReasons(effect, ['brightness', 'motorSpeed']),
+    ]
+    if (reasons.length > 0) return { ok: false, reasons }
+
+    const changes = [
+      ...(brightness === true ? [{ type: 'changeBrightness', amount: brightnessAmount, field: 'brightnessAmount' } as const] : []),
+      ...(motorSpeed === true ? [{ type: 'changeMotorSpeed', amount: speedAmount, field: 'speedAmount' } as const] : []),
+    ].flatMap(({ type, amount, field }) => {
+      const side = (places: Target[], direction: Direction) =>
+        withoutCovered(mobile, places).map((target, i) => {
+          const id = `${type}-${direction}-${i + 1}`
+          return { id, field, node: made(id, type, { target, direction, amount, duration: seconds, easing: 'linear' }) }
+        })
+      return [...side(from, 'down'), ...side(to, 'up')]
+    })
+    const amountsFedBy = (name: string) => changes.filter(({ field }) => field === name).map(({ id }) => ({ nodeId: id, input: 'amount' }))
+    return {
+      ok: true,
+      arrangement: {
+        nodes: [...changes.map((change) => change.node), made('all', 'waitForAll', {})],
+        wires: changes.map(({ id }) => path(id, 'all')),
+        begins: changes.map(({ id }) => id),
+        ends: { nodeId: 'all', output: NEXT },
+        feeds: {
+          brightnessAmount: amountsFedBy('brightnessAmount'),
+          speedAmount: amountsFedBy('speedAmount'),
+          seconds: changes.map(({ id }) => ({ nodeId: id, input: 'duration' })),
+        },
+        warnings: ['brightnessAmount', 'speedAmount', 'seconds']
+          .filter((field) => variesPerUse(script, effect, field))
+          .map(
+            (field) =>
+              `"${labelOf(effect, field)}" draws a new number for every use, because the Random Number wired into it varies per use. The two sides will not change equally. Turn off its "Vary per use" to give them the same number.`,
+          ),
+      },
+    }
+  },
+
   /**
    * A Repeat for some seconds. Each pass goes through the Cocoons one after
    * another, taking no time, gives each an even chance to jump to a random
@@ -321,6 +370,33 @@ function sharedInARowReasons(mobile: MobileSetup, places: readonly Target[]): st
       `Place ${numbered(i)} and place ${numbered(i + 1)} share a Cocoon, which cannot fall and rise at once. Put another place between them, or remove one.`,
     ]
   })
+}
+
+/** Why two lists of places cannot be acted on in opposite ways: they share Cocoons, on their own, through a Branch or the whole Mobile. */
+function sharedBetweenReasons(mobile: MobileSetup, effect: EffectNode, one: string, other: string): string[] {
+  const cocoonsIn = (field: string) => new Set((valueOf(effect, field) as Target[]).flatMap((place) => [...cocoonsOf(mobile, place)]))
+  const [ones, others] = [cocoonsIn(one), cocoonsIn(other)]
+  const names = targetOptions(mobile).flatMap(({ target, label }) =>
+    target.kind === 'cocoon' && ones.has(target.cocoonId) && others.has(target.cocoonId) ? [label] : [],
+  )
+  if (names.length === 0) return []
+  const listed = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
+  return [
+    `"${labelOf(effect, one)}" and "${labelOf(effect, other)}" share ${listed}, which cannot go down and up at once. Keep each Cocoon on one side only.`,
+  ]
+}
+
+/** Why an Effect has nothing to act on: neither of its two on/off options is on. */
+function noneOnReasons(effect: EffectNode, [one, other]: [string, string]): string[] {
+  if (valueOf(effect, one) === true || valueOf(effect, other) === true) return []
+  return [`Neither "${labelOf(effect, one)}" nor "${labelOf(effect, other)}" is on. Turn on at least one.`]
+}
+
+/** Whether a Random Number that varies per use is wired into the field, so that the Nodes it feeds each draw their own. */
+function variesPerUse(script: Script, effect: EffectNode, field: string): boolean {
+  const inUse = fieldsInUse(effect).find(({ name }) => name === field)
+  const source = inUse && valueNodeConnectedToField(script, effect, inUse)
+  return source?.type === 'randomNumber' && source.fields.varyPerUse === true
 }
 
 /** Only a Script file can hold a property there is not. */

@@ -308,7 +308,12 @@ export class Editor {
     await expect(field).toHaveValue('')
   }
 
-  /** The lists of an Effect's places, in order. */
+  /** One of an Effect's lists of places, by its label: only needed for an Effect with several. */
+  placesField(node: Locator, label: string): Locator {
+    return node.getByRole('group', { name: label, exact: true })
+  }
+
+  /** The lists of an Effect's places, in order. Given one of its fields, only those in it. */
   places(node: Locator): Locator {
     return node.getByRole('combobox', { name: /^Place \d+$/ })
   }
