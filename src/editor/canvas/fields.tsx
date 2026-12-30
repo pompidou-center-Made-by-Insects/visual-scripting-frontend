@@ -16,7 +16,7 @@ import {
   type MobileSetup,
   type Target,
 } from '../../script'
-import { valueNodeInto } from '../../analyser/values'
+import { valueNodeConnectedToField } from '../../analyser/values'
 import { useScript, type ScriptStore } from '../store'
 
 /**
@@ -52,7 +52,7 @@ function Field({ control }: { control: FieldControl }) {
       store.update((s) => setField(s, nodeId, field.name, next), `field:${nodeId}:${field.name}:${part}`),
   }
   // A Value Node wired into the field takes the place of the typed value, which is kept for when the wire goes.
-  const source = valueNodeInto(script, node, field)
+  const source = valueNodeConnectedToField(script, node, field)
   // A list of options holds several inputs, which a single <label> cannot label.
   const Wrapper = field.kind === 'options' ? 'div' : 'label'
 
