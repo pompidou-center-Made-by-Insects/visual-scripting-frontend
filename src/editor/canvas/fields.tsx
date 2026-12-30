@@ -149,7 +149,7 @@ function renderField(
     case 'direction':
       return <NamedField labels={directionLabels} value={value} onChange={change.once} />
     case 'places':
-      return <PlacesField value={Array.isArray(value) ? (value as Target[]) : []} onChange={change.once} mobile={mobile} />
+      return <PlacesField label={field.label} value={Array.isArray(value) ? (value as Target[]) : []} onChange={change.once} mobile={mobile} />
     case 'choice':
       return <NamedField labels={field.labels} value={value} onChange={change.once} />
     case 'toggle':
@@ -278,10 +278,16 @@ function OptionsField(props: { value: ChoiceOption[]; change: Change }) {
  * The places of an Effect, in order: each can be picked, moved up or down and
  * removed, and one more added. The same place may be listed twice.
  */
-function PlacesField(props: { value: Target[]; onChange: (value: Target[]) => void; mobile: MobileSetup }) {
-  const { value: places, onChange, mobile } = props
+function PlacesField(props: {
+  /** Tells the lists of an Effect with several apart, whose places are numbered alike. */
+  label: string
+  value: Target[]
+  onChange: (value: Target[]) => void
+  mobile: MobileSetup
+}) {
+  const { label, value: places, onChange, mobile } = props
   return (
-    <span className="places">
+    <span className="places" role="group" aria-label={label}>
       {places.map((place, index) => {
         const number = index + 1
         return (
