@@ -32,6 +32,13 @@ export type FieldDefinition<Name extends string = string> = FieldShape<Name> & {
    * condition sees whether a field is wired, so it need never hide one that is.
    */
   shownWhen?: (node: FieldView) => boolean
+  /**
+   * When the field is in use, as a condition on the Node's other fields. Left
+   * out, the field is always in use. One that is not keeps its value and is
+   * otherwise as if it were not there: not shown, not checked, not exported,
+   * and with nothing wired into it. Read the fields in use with `fieldsInUse`.
+   */
+  usedWhen?: (fields: FieldView['fields']) => boolean
 }
 
 /** What a field's `shownWhen` condition sees of its Node. */
@@ -47,6 +54,8 @@ type FieldShape<Name extends string> =
   | ({ kind: 'number'; name: Name; label: string } & NumberRange)
   | { kind: 'seconds'; name: Name; label: string }
   | { kind: 'easing'; name: Name; label: string }
+  /** One of a few names, listed in `labels` with how the artist reads each. Left out of a Node, it is the catalog default. */
+  | { kind: 'choice'; name: Name; label: string; labels: Readonly<Record<string, string>> }
   | { kind: 'direction'; name: Name; label: string }
   /** An on/off option. */
   | { kind: 'toggle'; name: Name; label: string }
@@ -102,7 +111,7 @@ export const IN = 'in'
 export const NEXT = 'next'
 /** The data output of every Value Node. */
 export const VALUE = 'value'
-/** The two control-flow outputs of a Repeat: Body begins every pass, Done begins once the count is reached. */
+/** The two control-flow outputs of a Repeat: Body begins every pass, Done begins once the last has ended. */
 export const BODY = 'body'
 export const DONE = 'done'
 
@@ -198,8 +207,23 @@ export const catalog: { [T in NodeType]: NodeDefinition<T> } = {
       { name: BODY, label: 'Body' },
       { name: DONE, label: 'Done' },
     ],
-    fields: [{ kind: 'number', name: 'count', label: 'Count', ...repeatCountLimits }],
-    defaults: { count: 2 },
+    fields: [
+      {
+        kind: 'choice',
+        name: 'runsFor',
+        label: 'Runs for',
+        labels: { times: 'A number of times', seconds: 'Some seconds' },
+      },
+      {
+        kind: 'number',
+        name: 'count',
+        label: 'Count',
+        ...repeatCountLimits,
+        usedWhen: ({ runsFor }) => runsFor !== 'seconds',
+      },
+      { kind: 'seconds', name: 'seconds', label: 'Seconds', usedWhen: ({ runsFor }) => runsFor === 'seconds' },
+    ],
+    defaults: { runsFor: 'times', count: 2, seconds: 5 },
     userManaged: true,
   },
   waitForAll: {
@@ -292,10 +316,19 @@ export function outputsOf(node: ScriptNode): PortDefinition[] {
 }
 
 /**
- * The fields a Node shows: those its catalog definition lists, in order, except
- * any whose `shownWhen` condition does not hold. Only the canvas reads this;
- * everything that validates, saves or exports a Node reads the definition's
- * whole list, so a hidden field keeps its value.
+ * The fields of a Node that are in use: those its catalog definition lists, in
+ * order, except any whose `usedWhen` condition does not hold. Everything that
+ * validates, wires or exports a Node reads these.
+ */
+export function fieldsInUse(node: ScriptNode): FieldDefinition[] {
+  const fields = node.fields as Record<string, FieldValue>
+  return definitionOf(node.type).fields.filter((field) => field.usedWhen?.(fields) ?? true)
+}
+
+/**
+ * The fields a Node shows: those in use, in order, except any whose
+ * `shownWhen` condition does not hold. Only the canvas reads this; everything
+ * that validates or exports a Node reads every field in use, shown or not.
  */
 export function fieldsOf(script: Script, node: ScriptNode): FieldDefinition[] {
   const view: FieldView = {
@@ -308,7 +341,7 @@ export function fieldsOf(script: Script, node: ScriptNode): FieldDefinition[] {
           script.nodes.some((from) => from.id === wire.from.nodeId && isValueNode(from.type)),
       ),
   }
-  return definitionOf(node.type).fields.filter((field) => field.shownWhen?.(view) ?? true)
+  return fieldsInUse(node).filter((field) => field.shownWhen?.(view) ?? true)
 }
 
 /** What the artist calls an option of a Random Choice: by its place, counted from 1. */

@@ -355,3 +355,194 @@ describe('the Loop Length of a Repeat', () => {
     expect(withCount(2)).toEqual({ shortest: 2, longest: 2, typical: 2 })
   })
 })
+
+describe('a Repeat that runs for some seconds', () => {
+  const timed = (id: string, seconds: number | null) => node(id, 'repeat', { runsFor: 'seconds', count: null, seconds })
+  const start = node('start', 'start', {})
+  /** Start, then a Repeat of a Wait, with a Random Number wired into its seconds if one is given. */
+  const running = (seconds: number | null, time?: NodeFields['randomNumber']) =>
+    analysisOf(
+      script({
+        nodes: [start, timed('again', seconds), wait('pass', 2), ...(time ? [node('time', 'randomNumber', time)] : [])],
+        wires: [wire('start', 'again'), body('again', 'pass'), ...(time ? [dataWire('time', 'again', 'seconds')] : [])],
+      }),
+    )
+
+  describe('in the Animation', () => {
+    it('holds the typed seconds in place of the count, rounded like any duration', () => {
+      expect(running(10).problems).toEqual([])
+      expect(running(10).animation?.nodes[1]).toEqual({ type: 'repeat', seconds: 10, body: [2], done: [] })
+      expect(running(1.2345).animation?.nodes[1]).toEqual({ type: 'repeat', seconds: 1.235, body: [2], done: [] })
+    })
+
+    it('holds the range of a Random Number that varies per use', () => {
+      expect(running(null, { min: 4, max: 6.5, varyPerUse: true }).animation?.nodes[1]).toEqual({
+        type: 'repeat',
+        seconds: { min: 4, max: 6.5 },
+        body: [2],
+        done: [],
+      })
+    })
+
+    it('reads a shared number, drawn before the Repeat in the steps of a duration', () => {
+      expect(running(null, { min: 4, max: 6.5 }).animation?.nodes).toEqual([
+        { type: 'start', next: [3] },
+        { type: 'repeat', seconds: { shared: 0 }, body: [2], done: [] },
+        { type: 'wait', duration: 2, next: [] },
+        expect.objectContaining({ type: 'draw', slot: 0, min: 4, max: 6.5, next: [1] }),
+      ])
+    })
+  })
+
+  describe('its fields', () => {
+    it('are checked only while in use', () => {
+      const withFields = (fields: NodeFields['repeat']) =>
+        analysisOf(
+          script({ nodes: [start, node('again', 'repeat', fields), wait('pass', 2)], wires: [wire('start', 'again'), body('again', 'pass')] }),
+        ).problems
+
+      expect(withFields({ runsFor: 'seconds', count: 0, seconds: 1 })).toEqual([])
+      expect(withFields({ runsFor: 'times', count: 1, seconds: -1 })).toEqual([])
+      expect(withFields({ runsFor: 'seconds', count: 1, seconds: null })).toEqual([
+        { severity: 'error', kind: 'emptyField', message: 'Repeat: "Seconds" is empty.', nodeId: 'again' },
+      ])
+      expect(withFields({ runsFor: 'seconds', count: 1, seconds: -1 })).toEqual([
+        { severity: 'error', kind: 'valueOutOfRange', message: 'Repeat: "Seconds" must be 0 seconds or more.', nodeId: 'again' },
+      ])
+    })
+
+    it('give an error when the choice is neither', () => {
+      const choosing = (runsFor: unknown) =>
+        analysisOf(
+          script({ nodes: [start, node('again', 'repeat', { runsFor: runsFor as never, count: 2 }), wait('pass', 2)], wires: [wire('start', 'again'), body('again', 'pass')] }),
+        )
+
+      expect(choosing('ever')).toMatchObject({
+        animation: null,
+        loopLength: null,
+        problems: [{ severity: 'error', message: 'Repeat: "Runs for" must be one of A number of times, Some seconds.', nodeId: 'again' }],
+      })
+      expect(choosing(null)).toMatchObject({ animation: null, loopLength: null, problems: [{ message: 'Repeat: "Runs for" is empty.' }] })
+    })
+  })
+
+  describe('its Loop Length', () => {
+    it('allows for a last pass begun just before the time is up, plus whatever follows Done', () => {
+      const { loopLength } = analysisOf(
+        script({
+          nodes: [start, timed('again', 10), wait('pass', 2), wait('after', 1)],
+          wires: [wire('start', 'again'), body('again', 'pass'), done('again', 'after')],
+        }),
+      )
+
+      // Passes: 10 s at least, 10 + 2 s at most, typically 10 + 1 s. Then 1 s.
+      expect(loopLength).toEqual({ shortest: 11, longest: 13, typical: 12 })
+    })
+
+    it('takes a random time and a random pass at their ends and midpoints', () => {
+      const { loopLength } = analysisOf(
+        script({
+          nodes: [
+            start,
+            timed('again', null),
+            node('time', 'randomNumber', { min: 4, max: 8 }),
+            node('pause', 'randomNumber', { min: 1, max: 3, varyPerUse: true }),
+            wait('pass', 0),
+          ],
+          wires: [
+            wire('start', 'again'),
+            body('again', 'pass'),
+            dataWire('time', 'again', 'seconds'),
+            dataWire('pause', 'pass', 'duration'),
+          ],
+        }),
+      )
+
+      // 4 s; 8 + 3 s; 6 + half of 2 s.
+      expect(loopLength).toEqual({ shortest: 4, longest: 11, typical: 7 })
+    })
+
+    it('is at least one pass, however short the time', () => {
+      expect(running(0.5).loopLength).toMatchObject({ shortest: 2, longest: 2.5 })
+      expect(running(0).loopLength).toMatchObject({ shortest: 2, longest: 2 })
+      expect(running(0).problems).toEqual([])
+    })
+
+    it('is unknown while the seconds are empty or not accepted', () => {
+      expect(running(null).loopLength).toBeNull()
+      expect(running(-1).loopLength).toBeNull()
+      expect(running(1, { min: 0.3333, max: 2 }).loopLength).toBeNull()
+    })
+  })
+
+  describe('a pass that could take no time', () => {
+    const couldBeStuck = {
+      severity: 'error',
+      kind: 'passTakesNoTime',
+      message:
+        'Repeat: a pass of its Body could take no time, so a Repeat that runs for some seconds could get stuck. Put something in the Body that always takes time, such as a Wait.',
+      nodeId: 'again',
+    }
+
+    it('is an error when Body is empty, or holds only Nodes that take no time, and the Loop Length is unknown', () => {
+      const empty = script({ nodes: [start, timed('again', 5)], wires: [wire('start', 'again')] })
+      const instant = script({
+        nodes: [start, timed('again', 5), wait('pass', 0.0004)],
+        wires: [wire('start', 'again'), body('again', 'pass')],
+      })
+
+      for (const s of [empty, instant]) {
+        expect(analysisOf(s)).toMatchObject({ animation: null, loopLength: null, problems: [couldBeStuck] })
+      }
+    })
+
+    it('is an error when only some passes could take none', () => {
+      const { problems } = analysisOf(
+        script({
+          nodes: [
+            start,
+            timed('again', 5),
+            node('either', 'randomChoice', { options: [{ id: 'o1', weight: 9 }, { id: 'o2', weight: 1 }] }),
+            wait('pass', 1),
+          ],
+          wires: [wire('start', 'again'), body('again', 'either'), wire('either', 'pass', 'o1')],
+        }),
+      )
+
+      expect(problems).toEqual([couldBeStuck])
+    })
+
+    it('is no error when something beside it always takes time, or when the Repeat is counted', () => {
+      const beside = script({
+        nodes: [start, timed('again', 5), wait('none', 0), wait('some', 1)],
+        wires: [wire('start', 'again'), body('again', 'none'), body('again', 'some')],
+      })
+      const counted = script({ nodes: [start, repeat('again', 5)], wires: [wire('start', 'again')] })
+
+      expect(analysisOf(beside).problems).toEqual([])
+      expect(analysisOf(counted).problems).toEqual([])
+    })
+
+    it('is reported only on the Repeat it belongs to, not on one around it', () => {
+      const { problems } = analysisOf(
+        script({
+          nodes: [start, timed('outer', 5), timed('again', 5)],
+          wires: [wire('start', 'outer'), body('outer', 'again')],
+        }),
+      )
+
+      expect(problems).toEqual([couldBeStuck])
+    })
+
+    it('is not reported while a field in Body has an error of its own', () => {
+      const { problems } = analysisOf(
+        script({
+          nodes: [start, timed('again', 5), node('pass', 'wait', { duration: null })],
+          wires: [wire('start', 'again'), body('again', 'pass')],
+        }),
+      )
+
+      expect(problems.map((problem) => problem.kind)).toEqual(['emptyField'])
+    })
+  })
+})

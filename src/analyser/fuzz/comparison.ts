@@ -71,7 +71,7 @@ export function failureText({ generated, failures }: FuzzResult): string {
 }
 
 /** What a random Script may be refused for. Anything else means the generator fills in a field wrongly. */
-const expectedRefusals: ProblemKind[] = ['waitForAllMightNotComplete', 'overPathBudget']
+const expectedRefusals: ProblemKind[] = ['waitForAllMightNotComplete', 'passTakesNoTime', 'overPathBudget']
 
 /** Well under a millisecond, in seconds: only the rounding of decimal seconds is forgiven. */
 const TOLERANCE = 1e-6

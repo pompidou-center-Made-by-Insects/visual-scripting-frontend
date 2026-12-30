@@ -1,9 +1,10 @@
-import { definitionOf, directionLabels, easingLabels, isValueNode, optionLabel } from '../script/catalog'
+import { definitionOf, directionLabels, easingLabels, fieldsInUse, isValueNode, optionLabel } from '../script/catalog'
 import { targetExists } from '../script/mobile'
 import type { MobileSetup, Script, ScriptNode, Target } from '../script/types'
 import { collisionProblems } from './collisions'
 import type { Flow } from './flow'
 import { acceptedBy, acceptedWhenRandom, isDirection, isEasing, weights } from './limits'
+import { repeatsThatCouldStick } from './loopLength'
 import { rangeOf, valueNodeConnectedToField, connectedValueNodes } from './values'
 import { waitForAllProblems } from './waitForAll'
 
@@ -24,6 +25,8 @@ export type ProblemKind =
   | 'noOptions'
   /** A Wait for All that cannot be sure of one Path from every wire into it, so it could wait for ever. */
   | 'waitForAllMightNotComplete'
+  /** A Repeat that runs for some seconds, with a pass that could take no time, so the time might never pass. */
+  | 'passTakesNoTime'
   /** The Animation is estimated to take more flash than the board has room for. */
   | 'overFlashBudget'
   /** More Paths can run at once than the board can keep going. */
@@ -84,6 +87,7 @@ export function findProblems(script: Script, flow: Flow): Problem[] {
     ...reachable.flatMap((node) => missingTargets(node, script.mobile)),
     ...reachable.flatMap(unusableOptions),
     ...waitForAllProblems(flow),
+    ...repeatsThatCouldStick(script, flow).map(passTakesNoTime),
     ...[...drawnFrom].flatMap((node) => [
       ...emptyFields(node, script),
       ...unacceptedValues(node, script),
@@ -131,17 +135,26 @@ function notConnected(node: ScriptNode): Problem {
   }
 }
 
+function passTakesNoTime(node: ScriptNode): Problem {
+  return {
+    severity: 'error',
+    kind: 'passTakesNoTime',
+    message: `${definitionOf(node.type).label}: a pass of its Body could take no time, so a Repeat that runs for some seconds could get stuck. Put something in the Body that always takes time, such as a Wait.`,
+    nodeId: node.id,
+  }
+}
+
 /**
- * Every field of a Node is required: one error for each the artist has left
- * empty. A field a Value Node is wired into is not empty, and an option that
- * is only on or off cannot be.
+ * Every field of a Node that is in use is required: one error for each the
+ * artist has left empty. A field a Value Node is wired into is not empty, an
+ * option that is only on or off cannot be, and a choice left out is its default.
  */
 function emptyFields(node: ScriptNode, script: Script): Problem[] {
   const definition = definitionOf(node.type)
   const fields = node.fields as Record<string, unknown>
-  return definition.fields
+  return fieldsInUse(node)
     .filter((field) => field.kind !== 'toggle' && !valueNodeConnectedToField(script, node, field))
-    .filter((field) => fields[field.name] === null || fields[field.name] === undefined)
+    .filter((field) => fields[field.name] === null || (fields[field.name] === undefined && field.kind !== 'choice'))
     .map((field) => ({
       severity: 'error',
       kind: 'emptyField',
@@ -154,7 +167,7 @@ function emptyFields(node: ScriptNode, script: Script): Problem[] {
 function missingTargets(node: ScriptNode, mobile: MobileSetup): Problem[] {
   const definition = definitionOf(node.type)
   const fields = node.fields as Record<string, unknown>
-  return definition.fields
+  return fieldsInUse(node)
     .filter((field) => {
       const target = fields[field.name] as Target | null | undefined
       return field.kind === 'target' && target != null && !targetExists(mobile, target)
@@ -240,11 +253,14 @@ function unacceptedValues(node: ScriptNode, script: Script): Problem[] {
     message: `${definition.label}: "${field.label}" must ${mustBe}.`,
     nodeId: node.id,
   })
-  for (const field of definition.fields) {
+  for (const field of fieldsInUse(node)) {
     const typed = fields[field.name]
     const empty = typed === null || typed === undefined
     if (field.kind === 'easing' && !empty && !isEasing(typed)) {
       problems.push(unaccepted(field, `be one of ${Object.values(easingLabels).join(', ')}`))
+    }
+    if (field.kind === 'choice' && !empty && !(typeof typed === 'string' && Object.hasOwn(field.labels, typed))) {
+      problems.push(unaccepted(field, `be one of ${Object.values(field.labels).join(', ')}`))
     }
     if (field.kind === 'direction' && !empty && !isDirection(typed)) {
       problems.push(unaccepted(field, `be one of ${Object.values(directionLabels).join(', ')}`))

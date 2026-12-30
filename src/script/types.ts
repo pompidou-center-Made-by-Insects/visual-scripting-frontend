@@ -109,10 +109,20 @@ export interface NodeFields {
   /** Brightness, 0–255. */
   setBrightness: SetFields<number>
   changeBrightness: ChangeFields
-  /** Runs everything wired to its Body output `count` times, then continues from Done. */
+  /**
+   * Runs everything wired to its Body output `count` times, or again and again
+   * until `seconds` are up, then continues from Done (ADR 7).
+   */
   repeat: {
+    /** Which of the two fields below is in use: the other is not shown, checked or exported. Left out means `times`. */
+    runsFor?: 'times' | 'seconds'
     /** How many passes of Body, a whole number. A Random Number wired into the field takes its place. */
     count: number | null
+    /**
+     * How long it goes on beginning passes, in seconds, as the artist types it; a pass under way is
+     * finished. A Random Number wired into the field takes its place.
+     */
+    seconds?: number | null
   }
   /** Continues only once every wire into it has delivered a Path. It has nothing to fill in. */
   waitForAll: Record<string, never>
@@ -148,8 +158,8 @@ export type NodeOf<T extends NodeType> = {
 
 export type ScriptNode = NodeOf<NodeType>
 
-/** Anything a field can hold. */
-export type FieldValue = number | boolean | Target | ChoiceOption[] | Easing | Direction | null
+/** Anything a field can hold. A string is an `Easing`, a `Direction` or one of the names of a choice. */
+export type FieldValue = number | boolean | string | Target | ChoiceOption[] | null
 
 // --- Wires -----------------------------------------------------------------
 

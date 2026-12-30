@@ -1,4 +1,4 @@
-import { catalog, definitionOf, isValueNode, outputsOf, VALUE, wiredValueKind } from './catalog'
+import { catalog, definitionOf, fieldsInUse, isValueNode, outputsOf, VALUE, wiredValueKind } from './catalog'
 import { jsonCopy } from './jsonCopy'
 import { defaultMobileSetup } from './mobile'
 import type { ChoiceOption, FieldValue, NodeType, Position, Script, ScriptNode, Wire } from './types'
@@ -52,7 +52,8 @@ export function moveNode(script: Script, nodeId: string, position: Position): Sc
  * Sets one field of a Node. `null` empties the field.
  *
  * The options of a Random Choice are its outputs, so setting them also removes
- * the wires that left by an option that is no longer there.
+ * the wires that left by an option that is no longer there. Setting a field that
+ * puts another out of use removes the data wire into that other one.
  */
 export function setField(script: Script, nodeId: string, field: string, value: FieldValue): Script {
   const node = script.nodes.find((n) => n.id === nodeId)
@@ -60,7 +61,11 @@ export function setField(script: Script, nodeId: string, field: string, value: F
   if (!node || !definition) return script
   const changed = { ...node, fields: { ...node.fields, [field]: value } } as ScriptNode
   const nodes = script.nodes.map((n) => (n.id === nodeId ? changed : n))
-  if (definition.kind !== 'options') return { ...script, nodes }
+  if (definition.kind !== 'options') {
+    const inUse = new Set(fieldsInUse(changed).map((f) => f.name))
+    const wires = script.wires.filter((w) => w.to.nodeId !== nodeId || inUse.has(w.to.input) || !isDataWire(script, w))
+    return { ...script, nodes, wires: wires.length === script.wires.length ? script.wires : wires }
+  }
   const outputs = new Set(outputsOf(changed).map((port) => port.name))
   return { ...script, nodes, wires: script.wires.filter((w) => w.from.nodeId !== nodeId || outputs.has(w.from.output)) }
 }
@@ -88,7 +93,7 @@ export function canConnect(script: Script, wire: Wire): boolean {
   if (script.wires.some((w) => sameWire(w, wire))) return false
   const supplies = definitionOf(from.type).supplies
   if (supplies) {
-    const field = definitionOf(to.type).fields.find((f) => f.name === wire.to.input)
+    const field = fieldsInUse(to).find((f) => f.name === wire.to.input)
     return wire.from.output === VALUE && field !== undefined && wiredValueKind(field) === supplies
   }
   if (!outputsOf(from).some((p) => p.name === wire.from.output)) return false
@@ -146,8 +151,7 @@ export function nodeTypesFitting(script: Script, loose: LooseWire): NodeType[] {
 /** Every wire that would join the loose end to a port or field of the Node, allowed or not, in catalog order. */
 function wiresTo(node: ScriptNode, loose: LooseWire): Wire[] {
   if ('from' in loose) {
-    const { inputs, fields } = definitionOf(node.type)
-    return [...inputs, ...fields].map(({ name }) => ({ from: loose.from, to: { nodeId: node.id, input: name } }))
+    return [...definitionOf(node.type).inputs, ...fieldsInUse(node)].map(({ name }) => ({ from: loose.from, to: { nodeId: node.id, input: name } }))
   }
   const outputs = [...outputsOf(node).map(({ name }) => name), VALUE]
   return outputs.map((output) => ({ from: { nodeId: node.id, output }, to: loose.to }))

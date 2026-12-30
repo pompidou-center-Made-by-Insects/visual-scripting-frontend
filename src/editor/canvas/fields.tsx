@@ -120,6 +120,8 @@ function renderField(
       return <NamedField labels={easingLabels} value={value} onChange={change.once} />
     case 'direction':
       return <NamedField labels={directionLabels} value={value} onChange={change.once} />
+    case 'choice':
+      return <NamedField labels={field.labels} value={value} onChange={change.once} />
     case 'toggle':
       return <input type="checkbox" checked={value === true} onChange={(event) => change.once(event.target.checked)} />
     case 'bound':
