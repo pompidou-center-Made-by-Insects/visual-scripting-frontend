@@ -101,6 +101,54 @@ test('A Pulse is expanded into the Nodes it says it stands for, and one undo bri
   expect(await editor.placeOf(pulse)).toEqual(place)
 })
 
+test('A Flicker follows its places and its random beat, and expands into its Nodes, a Random Number of its own included', async ({ editor }) => {
+  const start = editor.node('Start')
+  const flicker = editor.node('Flicker')
+  await editor.moveNode(start, { x: 110, y: 40 })
+  await editor.addNode('Flicker', { x: 340, y: 40 })
+  await editor.connect(start, flicker)
+  await expect(flicker).toContainText('Stands for 13 Nodes')
+
+  await editor.places(flicker).selectOption('Branch 2')
+  await expect(flicker).toContainText('Stands for 7 Nodes')
+  const random = await editor.addNode('Random Number', { x: 110, y: 420 })
+  await editor.field(random, 'Minimum').fill('0')
+  await editor.field(random, 'Maximum').fill('0.3')
+  await editor.connect(random, flicker, { field: 'Beat' })
+  await expect(editor.problemsList).toContainText('Flicker: "Beat" could be 0 seconds.')
+  await expect(flicker).toContainText('Stands for no Nodes yet')
+  await editor.field(random, 'Minimum').fill('0.05')
+  await expect(flicker).toContainText('Stands for 7 Nodes')
+  await editor.screenshot('flicker')
+
+  const jump = { type: 'setBrightness', value: { min: 0, max: 255 }, duration: 0, easing: 'linear' }
+  const collapsed = await editor.exportAnimation()
+  expect(collapsed).toMatchObject({
+    nodes: [
+      { type: 'start', next: [1] },
+      { type: 'repeat', seconds: 4.7, body: [7], done: [] },
+      { type: 'randomChoice', options: [{ weight: 1, next: [3] }, { weight: 1, next: [4] }] },
+      { ...jump, target: { cocoon: 3 }, next: [4] },
+      { type: 'randomChoice', options: [{ weight: 1, next: [5] }, { weight: 1, next: [6] }] },
+      { ...jump, target: { cocoon: 4 }, next: [6] },
+      { type: 'wait', duration: { shared: 0 }, next: [] },
+      { type: 'draw', slot: 0, min: 0.05, max: 0.3, step: 0.05, next: [2] },
+    ],
+  })
+
+  await editor.rightClick(flicker)
+  await editor.choose('Expand')
+  await expect(flicker).toHaveCount(0)
+  await expect(editor.nodes).toHaveCount(2 + 7)
+  await expect(editor.node('Random Number')).toHaveCount(2)
+  await editor.screenshot('flicker-expanded')
+  expect(await editor.exportAnimation()).toEqual(collapsed)
+
+  await editor.press('Control+z')
+  await expect(editor.nodes).toHaveCount(3)
+  await expect(flicker).toContainText('Stands for 7 Nodes')
+})
+
 test('Expand is greyed out with its reason when the Pulse has no places, or is not the only Node selected', async ({ editor }) => {
   const pulse = await editor.addNode('Pulse', { x: 420, y: 60 })
   await editor.changePlace(pulse, 1, 'remove')

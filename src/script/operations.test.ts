@@ -465,7 +465,7 @@ describe('adding a Node at the loose end of a wire', () => {
   })
 
   it('names the Node types that fit, in catalog order', () => {
-    const path = ['wait', 'randomChoice', 'repeat', 'waitForAll', 'setMotorSpeed', 'changeMotorSpeed', 'setBrightness', 'changeBrightness', 'drain', 'pulse', 'wave']
+    const path = ['wait', 'randomChoice', 'repeat', 'waitForAll', 'setMotorSpeed', 'changeMotorSpeed', 'setBrightness', 'changeBrightness', 'drain', 'flicker', 'pulse', 'wave']
 
     expect(nodeTypesFitting(s, { from: { nodeId: 'n1', output: 'next' } })).toEqual(path)
     expect(nodeTypesFitting(s, { to: { nodeId: 'n2', input: 'in' } })).toEqual(path)
@@ -477,6 +477,7 @@ describe('adding a Node at the loose end of a wire', () => {
       'setBrightness',
       'changeBrightness',
       'drain',
+      'flicker',
       'pulse',
       'wave',
     ])
@@ -490,6 +491,7 @@ describe('an Effect', () => {
       node('start', 'start', {}),
       node('random', 'randomNumber', { min: 1, max: 2 }),
       node('glow', 'pulse', { places: [{ kind: 'mobile' }], property: 'brightness', low: 0, high: 255, seconds: 2, pulses: 3 }),
+      node('spark', 'flicker', { places: [{ kind: 'mobile' }], lowest: 0, highest: 255, seconds: 5, beat: 0.1 }),
       node('hold', 'wait', { duration: 1 }),
     ],
   })
@@ -502,5 +504,7 @@ describe('an Effect', () => {
   it('takes a Random Number in the number fields it uses as they are, and not in one it calculates with', () => {
     for (const field of ['low', 'high', 'pulses']) expectAdded(s, dataWire('random', 'glow', field))
     for (const field of ['seconds', 'places', 'property']) expectRefused(s, dataWire('random', 'glow', field))
+    expectAdded(s, dataWire('random', 'spark', 'beat'))
+    for (const field of ['places', 'lowest', 'highest', 'seconds']) expectRefused(s, dataWire('random', 'spark', field))
   })
 })

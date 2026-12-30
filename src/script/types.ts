@@ -93,6 +93,16 @@ export interface EffectFields {
     speedAmount: number | null
     seconds: number | null
   }
+  /** Each Cocoon of its places jumps between random Brightness levels, on its own, and stays at the last one. */
+  flicker: {
+    places: Target[]
+    lowest: number | null
+    highest: number | null
+    /** The longest it may last, in seconds. */
+    seconds: number | null
+    /** How long there is from one chance to jump to the next, in seconds. */
+    beat: number | null
+  }
   /** Its places rise to `high` and fall to `low` together, `pulses` times. */
   pulse: {
     places: Target[]

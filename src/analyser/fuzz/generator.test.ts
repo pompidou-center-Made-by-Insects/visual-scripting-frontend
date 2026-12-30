@@ -75,7 +75,11 @@ describe('the random Scripts', () => {
     const forSeconds = repeats.filter((fields) => fields.runsFor === 'seconds').length / repeats.length
     expect(forSeconds).toBeGreaterThan(0.25)
     expect(forSeconds).toBeLessThan(0.75)
-    const played = scripts.filter((s) => analyse(s, unoR3).animation?.nodes.some((n) => n.type === 'repeat' && n.seconds !== undefined))
+    // A Flicker is exported with such a Repeat of its own, which does not count.
+    const played = scripts.filter((s) => {
+      const exported = analyse(s, unoR3).animation?.nodes.filter((n) => n.type === 'repeat' && n.seconds !== undefined) ?? []
+      return exported.length > idsOf(s, 'flicker').length
+    })
     expect(played.length / scripts.length).toBeGreaterThan(0.1)
   })
 
@@ -99,9 +103,9 @@ describe('the random Scripts', () => {
         return source?.type === 'randomNumber' ? [{ field: w.to.input, ...source.fields }] : []
       }),
     )
-    expect(new Set(fed.map((f) => f.field))).toEqual(new Set(['duration', 'value', 'amount', 'count', 'seconds', 'low', 'high', 'pulses', 'brightnessAmount', 'speedAmount']))
+    expect(new Set(fed.map((f) => f.field))).toEqual(new Set(['duration', 'value', 'amount', 'count', 'seconds', 'low', 'high', 'pulses', 'brightnessAmount', 'speedAmount', 'beat']))
     expect(new Set(fed.map((f) => f.varyPerUse))).toEqual(new Set([true, false]))
-    const ends = fed.filter((f) => f.field === 'duration' || f.field === 'seconds').flatMap(({ min, max }) => [min!, max!])
+    const ends = fed.filter((f) => f.field === 'duration' || f.field === 'seconds' || f.field === 'beat').flatMap(({ min, max }) => [min!, max!])
     // Written with two decimals, one on a step ends in 0 or 5.
     for (const end of ends) expect(String(end)).toMatch(/^\d+(\.\d|\.\d5)?$/)
     expect(ends.filter((end) => !Number.isInteger(end * 2)).length / ends.length).toBeGreaterThan(0.5)

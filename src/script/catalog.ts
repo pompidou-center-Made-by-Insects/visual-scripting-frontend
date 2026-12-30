@@ -345,6 +345,22 @@ export const catalog: { [T in NodeType]: NodeDefinition<T> } = {
     },
     userManaged: true,
   },
+  flicker: {
+    type: 'flicker',
+    label: 'Flicker',
+    category: 'effects',
+    inputs: [{ name: IN }],
+    outputs: [{ name: NEXT }],
+    fields: [
+      { kind: 'places', name: 'places', label: 'Places' },
+      { kind: 'number', name: 'lowest', label: 'Lowest', ...levelLimits, typedOnly: true },
+      { kind: 'number', name: 'highest', label: 'Highest', ...levelLimits, typedOnly: true },
+      { kind: 'seconds', name: 'seconds', label: 'Seconds', typedOnly: true },
+      { kind: 'seconds', name: 'beat', label: 'Beat' },
+    ],
+    defaults: { places: [wholeMobile], lowest: 0, highest: 255, seconds: 5, beat: 0.1 },
+    userManaged: true,
+  },
   pulse: {
     type: 'pulse',
     label: 'Pulse',

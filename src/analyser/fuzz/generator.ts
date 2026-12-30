@@ -65,6 +65,7 @@ const randomFields = [
   'low',
   'high',
   'pulses',
+  'beat',
 ] as const
 type RandomField = (typeof randomFields)[number]
 
@@ -243,11 +244,17 @@ class Draft {
 
   private range(feeds: RandomField): NumberRange {
     if (feeds === 'count' || feeds === 'pulses') return this.between(1, 3)
+    // Never nothing, which a Flicker refuses, and always shorter than its Seconds.
+    if (feeds === 'beat') return this.stepsOf(this.between(1, 8))
     if (feeds !== 'duration' && feeds !== 'seconds') return this.between(0, 255)
     // A random duration moves in steps of 0.05 seconds, so both its ends are on one. Short ones are
     // often no time at all, or the same as another, and long ones last as long as typed ones.
-    const steps = this.between(0, this.random.pick([6, 60]))
-    return { min: steps.min / 20, max: steps.max / 20 }
+    return this.stepsOf(this.between(0, this.random.pick([6, 60])))
+  }
+
+  /** A range of seconds, from one of steps of 0.05. */
+  private stepsOf({ min, max }: NumberRange): NumberRange {
+    return { min: min / 20, max: max / 20 }
   }
 
   private between(least: number, most: number): NumberRange {
@@ -268,6 +275,7 @@ class Draft {
     if (this.random.chance(0.35)) return this.add('wait', { duration: this.random.pick(typedSeconds) })
     if (this.random.chance(0.15)) return this.addDrain()
     if (this.random.chance(0.15)) return this.addPulse()
+    if (this.random.chance(0.15)) return this.addFlicker()
     if (this.random.chance(0.15)) return this.addWave()
     const level = this.random.whole(0, 255)
     const move = {
@@ -319,6 +327,18 @@ class Draft {
       high: this.random.whole(0, 255),
       seconds: this.random.pick(typedSeconds),
       pulses: this.random.whole(1, 3),
+    })
+  }
+
+  /** Its beat, typed or random, is shorter than its Seconds, and sometimes the two are hard to subtract or need rounding. */
+  private addFlicker(): string {
+    const levels = this.between(0, 255)
+    return this.add('flicker', {
+      places: Array.from({ length: this.random.whole(1, 3) }, () => this.target()),
+      lowest: levels.min,
+      highest: levels.max,
+      seconds: this.random.pick([0.5, 0.7, 1, 1.2345, 2]),
+      beat: this.random.pick([0.1, 0.15, 0.2, 0.3, 0.1234, 0.45]),
     })
   }
 
