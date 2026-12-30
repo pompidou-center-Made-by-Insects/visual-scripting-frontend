@@ -28,7 +28,7 @@ export function waitForAllProblems(flow: Flow): Problem[] {
     if (inputs.length === 0) return []
     const deliveries = deliveriesTo(flow, node, inputs)
     if ([...deliveries.from(flow.start).values()].every(isSafe)) return []
-    return [mightNotComplete(node, reasonFor(flow, inputs, deliveries))]
+    return [mightNotComplete(node, reasonFor(flow, node, inputs, deliveries))]
   })
 }
 
@@ -183,8 +183,12 @@ function deliveriesTo(flow: Flow, join: AnalysedNode, inputs: FlowWire[]): Deliv
  * What to tell the artist about a Wait for All the check refuses, and which
  * Nodes to mark with it. The three reasons are the spec's; the first that
  * applies is given.
+ *
+ * A Wait for All inside an Effect is one the artist cannot see. A single Path
+ * into the Effect always completes it, so what is wrong is that several lead
+ * there, and that is said of the Effect, whichever one it is.
  */
-function reasonFor(flow: Flow, inputs: FlowWire[], deliveries: Deliveries): { why: string; nodes: AnalysedNode[] } {
+function reasonFor(flow: Flow, node: AnalysedNode, inputs: FlowWire[], deliveries: Deliveries): { why: string; nodes: AnalysedNode[] } {
   const inputIndexes = new Set(inputs.map((wire) => wire.index))
 
   /** The Nodes Paths can go on to from the given wires, and the wires into the Wait for All they can arrive by. */
@@ -215,7 +219,9 @@ function reasonFor(flow: Flow, inputs: FlowWire[], deliveries: Deliveries): { wh
   })
   if (straddled) {
     return {
-      why: 'one of the Paths it waits for runs inside the Body of a Repeat and another does not. Keep the Wait for All and the place where its Paths split on the same side of the Body.',
+      why: node.effect
+        ? `a Path inside the Body of a Repeat leads to it, and so does one outside. Keep them on the same side of the Body, and bring parallel Paths together at a Wait for All before the ${labelOf(node)}.`
+        : 'one of the Paths it waits for runs inside the Body of a Repeat and another does not. Keep the Wait for All and the place where its Paths split on the same side of the Body.',
       nodes: [straddled],
     }
   }
@@ -229,8 +235,17 @@ function reasonFor(flow: Flow, inputs: FlowWire[], deliveries: Deliveries): { wh
   )
   if (fork) {
     return {
-      why: `two Paths that split at ${labelOf(fork)} can arrive by the same wire, and it waits for one Path from each wire. Give each of those Paths its own wire into the Wait for All.`,
+      why: node.effect
+        ? `two Paths that split at ${labelOf(fork)} can both lead to it, and it takes one Path at a time. Bring them together at a Wait for All before the ${labelOf(node)}.`
+        : `two Paths that split at ${labelOf(fork)} can arrive by the same wire, and it waits for one Path from each wire. Give each of those Paths its own wire into the Wait for All.`,
       nodes: [fork],
+    }
+  }
+
+  if (node.effect) {
+    return {
+      why: `it cannot be sure that only one Path at a time leads to it. Bring them together at a Wait for All before the ${labelOf(node)}.`,
+      nodes: [],
     }
   }
 
