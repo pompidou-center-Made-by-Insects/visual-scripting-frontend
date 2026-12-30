@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { unoR3 } from '../../boards/profiles'
 import { BODY, catalog, VALUE } from '../../script/catalog'
 import type { NodeType, Script } from '../../script/types'
+import { analyse } from '../analyse'
 import { dataWire, node, script, wire } from '../testing'
 import { asTestCode, randomScript } from './generator'
 import { seededRandom } from './random'
@@ -31,7 +33,7 @@ describe('the random Scripts', () => {
   it('are small, with one Start', () => {
     for (const s of scripts) {
       expect(idsOf(s, 'start')).toHaveLength(1)
-      expect(s.nodes.length).toBeLessThanOrEqual(30)
+      expect(s.nodes.length).toBeLessThanOrEqual(35)
     }
   })
 
@@ -68,6 +70,15 @@ describe('the random Scripts', () => {
     expect(instant).toBeLessThan(0.8)
   })
 
+  it('have Repeats both counted and for some seconds, many of the latter with a pass that takes time', () => {
+    const repeats = scripts.flatMap((s) => s.nodes.flatMap((n) => (n.type === 'repeat' ? [n.fields] : [])))
+    const forSeconds = repeats.filter((fields) => fields.runsFor === 'seconds').length / repeats.length
+    expect(forSeconds).toBeGreaterThan(0.25)
+    expect(forSeconds).toBeLessThan(0.75)
+    const played = scripts.filter((s) => analyse(s, unoR3).animation?.nodes.some((n) => n.type === 'repeat' && n.seconds !== undefined))
+    expect(played.length / scripts.length).toBeGreaterThan(0.1)
+  })
+
   it('have Random Numbers wired into durations, values and counts, a duration on half seconds', () => {
     const fed = scripts.flatMap((s) =>
       s.wires.flatMap((w) => {
@@ -75,9 +86,9 @@ describe('the random Scripts', () => {
         return source?.type === 'randomNumber' ? [{ field: w.to.input, ...source.fields }] : []
       }),
     )
-    expect(new Set(fed.map((f) => f.field))).toEqual(new Set(['duration', 'value', 'count']))
+    expect(new Set(fed.map((f) => f.field))).toEqual(new Set(['duration', 'value', 'count', 'seconds']))
     expect(new Set(fed.map((f) => f.varyPerUse))).toEqual(new Set([true, false]))
-    for (const { min, max } of fed.filter((f) => f.field === 'duration')) {
+    for (const { min, max } of fed.filter((f) => f.field === 'duration' || f.field === 'seconds')) {
       expect(Number.isInteger(min! * 2) && Number.isInteger(max! * 2)).toBe(true)
     }
   })

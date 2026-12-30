@@ -52,15 +52,26 @@ export interface AnimationOption {
 
 /**
  * A Repeat: begins the Nodes in `body`, and again each time every Path started
- * from them has ended, `count` times in all; then begins the Nodes in `done`.
+ * from them has ended, `count` times in all or until `seconds` have gone by;
+ * then begins the Nodes in `done`. It holds exactly one of the two, settled
+ * each time the Repeat begins.
  */
-export interface AnimationRepeat {
+export type AnimationRepeat = {
   type: 'repeat'
-  /** How many passes: a whole number, or a random one, settled each time the Repeat begins. */
-  count: AnimationNumber
   body: number[]
   done: number[]
-}
+} & (
+  | {
+      /** How many passes: a whole number, or a random one. */
+      count: AnimationNumber
+      seconds?: never
+    }
+  | {
+      /** How long to go on beginning passes: a duration. A pass under way is finished, and there is always one. */
+      seconds: AnimationNumber
+      count?: never
+    }
+)
 
 /**
  * A Wait for All: every Path that begins it ends there, and once `arrivals`

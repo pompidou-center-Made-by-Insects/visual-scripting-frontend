@@ -48,10 +48,22 @@ export const encoders: { [T in NodeType]: Encoder<T> } = {
     return { type: 'randomChoice', options }
   },
 
-  repeat: (_node, ctx) => {
-    const count = ctx.number('count')
-    if (count === null) return null
-    return { type: 'repeat', count, body: ctx.next(BODY), done: ctx.next(DONE) }
+  repeat: (node, ctx) => {
+    const passes = { body: ctx.next(BODY), done: ctx.next(DONE) }
+    switch (node.fields.runsFor) {
+      case undefined:
+      case 'times': {
+        const count = ctx.number('count')
+        return count === null ? null : { type: 'repeat', count, ...passes }
+      }
+      case 'seconds': {
+        const seconds = exportedSeconds(ctx.number('seconds'))
+        return seconds === null ? null : { type: 'repeat', seconds, ...passes }
+      }
+      default:
+        // Neither, which only a Script file could hold.
+        return null
+    }
   },
 
   waitForAll: (_node, ctx) => ({ type: 'waitForAll', arrivals: ctx.arrivals(), next: ctx.next(NEXT) }),

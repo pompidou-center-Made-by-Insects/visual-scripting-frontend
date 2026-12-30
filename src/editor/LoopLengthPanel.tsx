@@ -2,8 +2,9 @@ import type { LoopLength } from '../analyser/loopLength'
 
 /**
  * The Loop Length, live from the Analyser: how long one pass of the Animation
- * takes, in seconds. Shortest and longest are exact; typical is an
- * approximation, and says so.
+ * takes, in seconds. Shortest and longest are exact, except that
+ * with a Repeat that runs for some seconds the longest is a bound that may not
+ * quite be reached; typical is an approximation, and says so.
  */
 export function LoopLengthPanel(props: { loopLength: LoopLength | null }) {
   const { loopLength } = props

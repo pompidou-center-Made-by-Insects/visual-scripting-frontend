@@ -142,6 +142,38 @@ describe('playing a Repeat', () => {
   })
 })
 
+describe('playing a Repeat for some seconds', () => {
+  const timed = (seconds: AnimationNumber, body: number[], ...done: number[]): AnimationNode => ({ type: 'repeat', seconds, body, done })
+
+  it('begins another pass while less than the time has gone by, and never cuts one off', () => {
+    // Passes begin at 0, 2 and 4 seconds; at 6 the time is up.
+    expect(playOf(start(1), timed(5, [2], 3), wait(2), wait(10)).milliseconds).toBe(6000 + 10000)
+  })
+
+  it('begins no other pass when exactly the time has gone by', () => {
+    expect(playOf(start(1), timed(4, [2]), wait(2)).milliseconds).toBe(4000)
+  })
+
+  it('always runs one pass', () => {
+    expect(playOf(start(1), timed(0, [2]), wait(3)).milliseconds).toBe(3000)
+  })
+
+  it('counts the time from when the Repeat began, not the Animation', () => {
+    expect(playOf(start(1), wait(3, 2), timed(4, [3]), wait(2)).milliseconds).toBe(3000 + 4000)
+  })
+
+  it('settles a random time once, in half seconds', () => {
+    const plays = playsOf(start(1), timed({ min: 1, max: 2 }, [2]), wait(0.5))
+    expect(distinct(plays.map((p) => p.milliseconds))).toEqual([1000, 1500, 2000])
+  })
+
+  it('reads a slot once, when it begins, whatever is drawn during its passes', () => {
+    const draw = (number: number, next: number): AnimationNode => ({ type: 'draw', slot: 0, min: number, max: number, step: 0.5, next: [next] })
+    const played = playOf(start(1), draw(2, 2), timed({ shared: 0 }, [3]), draw(9, 4), wait(1))
+    expect(played.milliseconds).toBe(2000)
+  })
+})
+
 describe('playing a shared number', () => {
   const draw = (min: number, max: number, step: 1 | 0.5, ...next: number[]): AnimationNode => ({ type: 'draw', slot: 0, min, max, step, next })
 

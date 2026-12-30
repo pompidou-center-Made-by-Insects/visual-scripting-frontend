@@ -90,6 +90,39 @@ describe('wiring control flow', () => {
   })
 })
 
+describe('choosing whether a Repeat runs a number of times or for some seconds', () => {
+  const random = node('random', 'randomNumber', { min: 1, max: 3 })
+  const again = node('again', 'repeat', { count: 4, seconds: 5 })
+  const a = node('a', 'wait', { duration: 1 })
+  const s = script({
+    nodes: [random, again, a],
+    wires: [wire('again', 'a', 'body'), dataWire('random', 'again', 'count'), dataWire('random', 'a', 'duration')],
+  })
+  const forSeconds = setField(s, 'again', 'runsFor', 'seconds')
+
+  it('removes the data wire into the field no longer in use, in the same edit, and no other wire', () => {
+    expect(forSeconds.wires).toEqual([wire('again', 'a', 'body'), dataWire('random', 'a', 'duration')])
+
+    const wired = connect(forSeconds, dataWire('random', 'again', 'seconds'))
+    expect(wired.wires).toHaveLength(3)
+    expect(setField(wired, 'again', 'runsFor', 'times').wires).toEqual(forSeconds.wires)
+  })
+
+  it('keeps what was typed in both fields', () => {
+    expect(forSeconds.nodes[1]!.fields).toEqual({ runsFor: 'seconds', count: 4, seconds: 5 })
+  })
+
+  it('keeps the wire when the same is chosen again', () => {
+    expect(setField(s, 'again', 'runsFor', 'times').wires).toEqual(s.wires)
+  })
+
+  it('lets a Random Number be wired only into the field in use', () => {
+    expect(canConnect(s, dataWire('random', 'again', 'seconds'))).toBe(false)
+    expect(canConnect(forSeconds, dataWire('random', 'again', 'seconds'))).toBe(true)
+    expect(canConnect(forSeconds, dataWire('random', 'again', 'count'))).toBe(false)
+  })
+})
+
 describe('wiring a Value Node', () => {
   const nodes = [
     node('start', 'start', {}),

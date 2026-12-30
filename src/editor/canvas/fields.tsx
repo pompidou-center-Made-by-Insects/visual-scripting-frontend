@@ -16,6 +16,7 @@ import {
   type MobileSetup,
   type Target,
 } from '../../script'
+import { isEasing } from '../../analyser/limits'
 import { valueNodeConnectedToField } from '../../analyser/values'
 import { useScript, type ScriptStore } from '../store'
 
@@ -117,7 +118,9 @@ function renderField(
         <NumberField value={typeof value === 'number' ? value : null} onChange={change.continuous} min={0} step={0.1} />
       )
     case 'easing':
-      return <EasingField value={typeof value === 'string' ? value : 'linear'} onChange={change.once} />
+      return <EasingField value={isEasing(value) ? value : 'linear'} onChange={change.once} />
+    case 'choice':
+      return <ChoiceField value={value} options={field.options} onChange={change.once} />
     case 'toggle':
       return <input type="checkbox" checked={value === true} onChange={(event) => change.once(event.target.checked)} />
     case 'bound':
@@ -230,6 +233,29 @@ function OptionsField(props: { value: ChoiceOption[]; change: Change }) {
         + Option
       </button>
     </span>
+  )
+}
+
+/** One of a few named options. A value that is none of them, which only a Script file could hold, shows as nothing chosen. */
+function ChoiceField(props: {
+  value: FieldValue
+  options: readonly { value: string; label: string }[]
+  onChange: (value: string) => void
+}) {
+  const known = props.options.some((option) => option.value === props.value)
+  return (
+    <select value={known ? String(props.value) : ''} onChange={(event) => props.onChange(event.target.value)}>
+      {!known && (
+        <option value="" disabled>
+          Choose…
+        </option>
+      )}
+      {props.options.map(({ value, label }) => (
+        <option key={value} value={value}>
+          {label}
+        </option>
+      ))}
+    </select>
   )
 }
 

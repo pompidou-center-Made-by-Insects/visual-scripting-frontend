@@ -1,4 +1,4 @@
-import { BODY, definitionOf, DONE, IN, isValueNode, NEXT, outputsOf, VALUE } from '../../script/catalog'
+import { BODY, DONE, fieldsInUse, IN, isValueNode, NEXT, outputsOf, VALUE } from '../../script/catalog'
 import { connect, disconnect, isDataWire } from '../../script/operations'
 import type { MobileSetup, NodeFields, NodeType, NumberRange, Script, Target } from '../../script/types'
 import { builtMobile, node } from '../testing'
@@ -43,6 +43,9 @@ const looseMobile: MobileSetup = {
 /** Seconds as an artist might type them: often none, often the same, and some that do not add up exactly or need rounding. */
 const typedSeconds = [0, 0, 0, 0.5, 1, 1, 2, 3, 0.1, 0.2, 0.7, 1.2345, 0.0004]
 
+/** Seconds that a pass of a Repeat for some seconds takes at least: sometimes in step with the time it runs for, sometimes not. */
+const passSeconds = [0.1, 0.5, 0.7, 1, 1.5]
+
 /** Where a Path can carry on from: an output of a Node. */
 interface Exit {
   nodeId: string
@@ -50,7 +53,7 @@ interface Exit {
 }
 
 /** The fields a Random Number may feed, by what its range has to fit. */
-const randomFields = ['duration', 'value', 'count'] as const
+const randomFields = ['duration', 'value', 'count', 'seconds'] as const
 type RandomField = (typeof randomFields)[number]
 
 /** A part of a Script: the Nodes to begin it with, and where Paths come out of it. */
@@ -153,13 +156,15 @@ class Draft {
   }
 
   private repeat(): Section {
-    const repeat = this.add('repeat', { count: this.random.whole(1, 3) })
+    const { id: repeat, forSeconds } = this.addRepeat()
     const body = this.fork(this.random.whole(1, 2))
+    // Most Repeats for some seconds have something in Body that takes time, or they would be refused.
+    if (forSeconds && this.random.chance(0.8)) body.entries.push(this.add('wait', { duration: this.random.pick(passSeconds) }))
     this.lead([{ nodeId: repeat, output: BODY }], body)
     const done = { nodeId: repeat, output: DONE }
     // Now and then a second Repeat runs the same Body, beside the first.
     if (this.random.chance(0.15)) {
-      const beside = this.add('repeat', { count: this.random.whole(1, 3) })
+      const beside = this.addRepeat().id
       this.lead([{ nodeId: beside, output: BODY }], body)
       return { entries: [repeat, beside], exits: [done, { nodeId: beside, output: DONE }] }
     }
@@ -208,8 +213,9 @@ class Draft {
   /** Wires Random Numbers into some of the fields, now and then the same one into several. */
   feedRandomNumbers() {
     const made: { id: string; feeds: RandomField }[] = []
-    for (const { id, type } of this.script.nodes) {
-      const names: string[] = definitionOf(type).fields.map((field) => field.name)
+    for (const node of this.script.nodes) {
+      const { id } = node
+      const names = fieldsInUse(node).map((field) => field.name)
       for (const name of randomFields.filter((field) => names.includes(field))) {
         if (!this.random.chance(0.15)) continue
         const shared = made.filter((number) => number.feeds === name)
@@ -253,12 +259,19 @@ class Draft {
     })
   }
 
+  /** A Repeat, counted or for some seconds: seldom long, since its passes may be short. */
+  private addRepeat(): { id: string; forSeconds: boolean } {
+    const forSeconds = this.random.chance(0.5)
+    const fields = { count: this.random.whole(1, 3), seconds: this.random.pick([0, 0.5, 1, 1.2345, 2, 3]) }
+    return { id: this.add('repeat', { runsFor: forSeconds ? 'seconds' : 'times', ...fields }), forSeconds }
+  }
+
   private addAny(): string {
     switch (this.random.pick(['step', 'step', 'choice', 'repeat', 'waitForAll', 'waitForAll'] as const)) {
       case 'choice':
         return this.add('randomChoice', { options: [{ id: 'o1', weight: 1 }, { id: 'o2', weight: this.random.whole(1, 3) }] })
       case 'repeat':
-        return this.add('repeat', { count: this.random.whole(1, 3) })
+        return this.addRepeat().id
       case 'waitForAll':
         return this.add('waitForAll', {})
       default:
