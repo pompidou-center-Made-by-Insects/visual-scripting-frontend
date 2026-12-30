@@ -104,7 +104,7 @@ test('The menu works by keyboard, deletes a wire, stays on the page and leaves t
 test('A new wire dropped on empty canvas offers the Nodes that fit, and adds one wired on', async ({ editor }) => {
   const start = editor.node('Start')
   await editor.dropWire(start, 'output', { x: 420, y: 200 })
-  await expect(editor.menuItems()).toHaveText([/^Flow/, /^Motor/, /^Light/])
+  await expect(editor.menuItems()).toHaveText([/^Flow/, /^Motor/, /^Light/, /^Effects/])
   await expect(editor.wires, 'the loose wire stays').toHaveCount(1)
   await editor.screenshot('wire-dropped')
   await editor.clickCanvas(empty)
@@ -115,7 +115,7 @@ test('A new wire dropped on empty canvas offers the Nodes that fit, and adds one
   // Clicking a socket and then the canvas does the same as dragging there.
   await editor.clickOutput(start)
   await editor.clickCanvas({ x: 420, y: 200 })
-  await expect(editor.menuItems()).toHaveText([/^Flow/, /^Motor/, /^Light/])
+  await expect(editor.menuItems()).toHaveText([/^Flow/, /^Motor/, /^Light/, /^Effects/])
   await expect(editor.wires).toHaveCount(1)
   await editor.clickCanvas(empty)
   await expect(editor.menu).toHaveCount(0)

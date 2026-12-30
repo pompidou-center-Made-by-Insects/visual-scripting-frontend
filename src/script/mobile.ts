@@ -53,6 +53,24 @@ export function targetKey(target: Target): string {
   }
 }
 
+/** The ids of the Cocoons a Target covers, by the Mobile Setup: itself, those of its Branch, or every Cocoon. */
+export function cocoonsOf(mobile: MobileSetup, target: Target): Set<string> {
+  const existing = mobile.cocoons.map((cocoon) => cocoon.id)
+  switch (target.kind) {
+    case 'mobile':
+      return new Set(existing)
+    case 'branch': {
+      const held = mobile.branches.find((branch) => branch.id === target.branchId)?.cocoonIds ?? []
+      return new Set(existing.filter((cocoonId) => held.includes(cocoonId)))
+    }
+    case 'cocoon':
+      return new Set(existing.filter((cocoonId) => cocoonId === target.cocoonId))
+    default:
+      // A Target of no known kind, which only a Script file could hold: it covers nothing, and has its own error.
+      return new Set()
+  }
+}
+
 /** Whether a Target is in the Mobile Setup. The whole Mobile always is. */
 export function targetExists(mobile: MobileSetup, target: Target): boolean {
   switch (target.kind) {
@@ -163,18 +181,18 @@ export function placeCocoon(script: Script, cocoonId: string, branchId: string |
   return changed ? { ...script, mobile: { ...mobile, branches } } : script
 }
 
-/** The Nodes whose Target is exactly this one: those that removing it would leave without a Target. */
+/** The Nodes with exactly this Target, in a list of places too: those that removing it would leave without a Target. */
 export function nodesTargeting(script: Script, target: Target): ScriptNode[] {
   const key = targetKey(target)
   return script.nodes.filter((node) => targetsOf(node).some((t) => targetKey(t) === key))
 }
 
-/** The Target a Node holds in each of its Target fields that is filled in. */
+/** Every Target a Node holds, in its Target fields that are filled in and its lists of places. */
 function targetsOf(node: ScriptNode): Target[] {
   const fields = node.fields as Record<string, unknown>
   return definitionOf(node.type)
-    .fields.filter((field) => field.kind === 'target')
-    .map((field) => fields[field.name] as Target | null | undefined)
+    .fields.filter((field) => field.kind === 'target' || field.kind === 'places')
+    .flatMap((field) => fields[field.name] as Target | Target[] | null | undefined)
     .filter((target): target is Target => target != null)
 }
 

@@ -13,6 +13,7 @@ import {
   definitionOf,
   disconnect,
   fieldsOf,
+  isEffect,
   moveNode,
   moveWire,
   nodeTypesFitting,
@@ -29,13 +30,14 @@ import {
   type Script,
   type ScriptFragment,
   type ScriptNode,
+  type Target,
   type ValueKind,
   type Wire,
 } from '../../script'
 import type { Problem } from '../../analyser/problems'
 import type { Menu, MenuEntry } from '../ContextMenu'
 import type { ScriptStore } from '../store'
-import { FieldControl, FieldControlView, ValueSocketView } from './fields'
+import { ControlView, CountControl, FieldControl, ValueSocketView } from './fields'
 import { addNodeMenu, emptyCanvasMenu, nodeMenu, wireMenu } from './menus'
 import { MoveWireFlow } from './moveWireFlow'
 import { WireView } from './WireView'
@@ -59,6 +61,8 @@ import { WireView } from './WireView'
 class CanvasNode extends ClassicPreset.Node {
   /** The type of the Script Node this was built for. */
   scriptType?: NodeType
+  /** The number of rows in its lists, which moves the sockets below them. */
+  rows?: number
 }
 class CanvasConnection extends ClassicPreset.Connection<CanvasNode, CanvasNode> {}
 type Schemes = GetSchemes<CanvasNode, CanvasConnection>
@@ -108,7 +112,7 @@ export function createCanvas(
   render.addPreset(
     ReactPresets.classic.setup({
       customize: {
-        control: (data) => (data.payload instanceof FieldControl ? FieldControlView : null),
+        control: () => ControlView,
         connection: () => WireView,
         socket: (data) => (data.payload === flowSocket ? ReactPresets.classic.Socket : ValueSocketView),
       },
@@ -641,6 +645,11 @@ function buildNode(node: ScriptNode, script: Script, store: ScriptStore): Canvas
     // One Value Node can feed many fields.
     canvasNode.addOutput(VALUE, new ClassicPreset.Output(valueSockets[definition.supplies], undefined, true))
   }
+  if (isEffect(node)) {
+    const count = new CountControl(store, node.id)
+    count.index = -1
+    canvasNode.addControl('count', count)
+  }
   showFields(canvasNode, node, script, store)
   return canvasNode
 }
@@ -648,12 +657,17 @@ function buildNode(node: ScriptNode, script: Script, store: ScriptStore): Canvas
 /**
  * Gives a Rete Node the fields its Script Node shows (`fieldsOf`), in catalog
  * order, and says whether that changed anything. Most fields are always
- * shown; a Set's easing comes and goes with its duration.
+ * shown; a Set's easing comes and goes with its duration. A list of places
+ * that grew or shrank counts as a change, since the sockets below it move.
  */
 function showFields(canvasNode: CanvasNode, node: ScriptNode, script: Script, store: ScriptStore): boolean {
   const definition = definitionOf(node.type)
   const shown = fieldsOf(script, node)
-  let changed = false
+  const rows = shown
+    .filter((field) => field.kind === 'places')
+    .reduce((total, { name }) => total + (node.fields as unknown as Record<string, Target[]>)[name]!.length, 0)
+  let changed = canvasNode.rows !== rows
+  canvasNode.rows = rows
   definition.fields.forEach((field, index) => {
     // A field a Value Node can be wired into is a Rete input (a socket beside the control); any other is a control.
     const accepts = wiredValueKind(field)

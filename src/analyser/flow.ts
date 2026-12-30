@@ -1,5 +1,6 @@
 import { outputsOf } from '../script/catalog'
-import type { Script, ScriptNode } from '../script/types'
+import type { ScriptNode } from '../script/types'
+import type { AnalysedNode, AnalysedScript } from './effects'
 
 /**
  * The control flow of a Script: the Nodes wired on from Start and the wires
@@ -22,9 +23,9 @@ import type { Script, ScriptNode } from '../script/types'
  * wires is a fork.
  */
 export interface Flow {
-  start: ScriptNode
+  start: AnalysedNode
   /** Start first, then every Node a wire leads to, breadth-first in wire order. These are the Nodes exported, to which the export adds `draw` steps. */
-  nodes: ScriptNode[]
+  nodes: AnalysedNode[]
   /** The control-flow outputs of a Node, each with the wires leaving by it, in wire order. */
   exits(node: ScriptNode): FlowExit[]
   /** The wires leaving a Node by the named output, in wire order. */
@@ -43,19 +44,19 @@ export interface FlowExit {
 export interface FlowWire {
   /** The wire's place in `script.wires`, which tells it apart from every other wire. */
   index: number
-  from: ScriptNode
+  from: AnalysedNode
   output: string
-  to: ScriptNode
+  to: AnalysedNode
 }
 
 /** The single Start of a Script, or `null` when it has none or several: nothing can be said of its Paths then. */
-export function singleStart(script: Script): ScriptNode | null {
+export function singleStart(script: AnalysedScript): AnalysedNode | null {
   const starts = script.nodes.filter((node) => node.type === 'start')
   return starts.length === 1 ? starts[0]! : null
 }
 
 /** The control flow of a Script from the given Start. */
-export function flowOf(script: Script, start: ScriptNode): Flow {
+export function flowOf(script: AnalysedScript, start: AnalysedNode): Flow {
   const nodes = reachableFrom(start, script)
   const byId = new Map(nodes.map((node) => [node.id, node]))
   const from = new Map<string, FlowWire[]>()
@@ -88,7 +89,7 @@ export function flowOf(script: Script, start: ScriptNode): Flow {
 }
 
 /** Start first, then every Node a wire leads to, breadth-first in wire order. */
-function reachableFrom(start: ScriptNode, script: Script): ScriptNode[] {
+function reachableFrom(start: AnalysedNode, script: AnalysedScript): AnalysedNode[] {
   const byId = new Map(script.nodes.map((node) => [node.id, node]))
   const ordered = [start]
   const seen = new Set([start.id])

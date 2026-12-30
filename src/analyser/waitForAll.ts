@@ -1,5 +1,5 @@
-import { BODY, definitionOf, DONE } from '../script/catalog'
-import type { ScriptNode } from '../script/types'
+import { BODY, DONE } from '../script/catalog'
+import { labelOf, type AnalysedNode } from './effects'
 import type { Flow, FlowWire } from './flow'
 import type { Problem } from './problems'
 
@@ -32,11 +32,11 @@ export function waitForAllProblems(flow: Flow): Problem[] {
   })
 }
 
-function mightNotComplete(node: ScriptNode, reason: { why: string; nodes: ScriptNode[] }): Problem {
+function mightNotComplete(node: AnalysedNode, reason: { why: string; nodes: AnalysedNode[] }): Problem {
   const problem: Problem = {
     severity: 'error',
     kind: 'waitForAllMightNotComplete',
-    message: `${definitionOf(node.type).label} might never complete: ${reason.why}`,
+    message: `${labelOf(node)} might never complete: ${reason.why}`,
     nodeId: node.id,
   }
   if (reason.nodes.length > 0) problem.relatedNodeIds = reason.nodes.map((related) => related.id)
@@ -87,14 +87,14 @@ const MOST_TALLIES = 16
 
 interface Deliveries {
   /** Every way things can turn out once the Node has run and all it began has ended. */
-  from(node: ScriptNode): Tallies
+  from(node: AnalysedNode): Tallies
   /** Every way things can turn out once the wires, begun together, have run their course. */
   along(wires: FlowWire[]): Tallies
   /** Whether a Path arriving by the wire is one that the Node at its end carries on from. */
   carriesOn(wire: FlowWire): boolean
 }
 
-function deliveriesTo(flow: Flow, join: ScriptNode, inputs: FlowWire[]): Deliveries {
+function deliveriesTo(flow: Flow, join: AnalysedNode, inputs: FlowWire[]): Deliveries {
   const none: Tally = { arrived: inputs.map(() => 0), enclosed: 0 }
   // More than one Path on every wire: never safe, whatever is added to it.
   const spoilt: Tally = { arrived: inputs.map(() => 2), enclosed: 0 }
@@ -148,7 +148,7 @@ function deliveriesTo(flow: Flow, join: ScriptNode, inputs: FlowWire[]): Deliver
   }
   const along = (wires: FlowWire[]): Tallies => wires.map(over).reduce(together, tallies(none))
 
-  const from = (node: ScriptNode): Tallies => {
+  const from = (node: AnalysedNode): Tallies => {
     const already = known.get(node.id)
     if (already) return already
     // A cycle, which the editor refuses but a Script file could hold: never safe.
@@ -184,13 +184,13 @@ function deliveriesTo(flow: Flow, join: ScriptNode, inputs: FlowWire[]): Deliver
  * Nodes to mark with it. The three reasons are the spec's; the first that
  * applies is given.
  */
-function reasonFor(flow: Flow, inputs: FlowWire[], deliveries: Deliveries): { why: string; nodes: ScriptNode[] } {
+function reasonFor(flow: Flow, inputs: FlowWire[], deliveries: Deliveries): { why: string; nodes: AnalysedNode[] } {
   const inputIndexes = new Set(inputs.map((wire) => wire.index))
 
   /** The Nodes Paths can go on to from the given wires, and the wires into the Wait for All they can arrive by. */
   const reachedBy = (wires: FlowWire[], skip?: (wire: FlowWire) => boolean) => {
     const arrivals = new Set<number>()
-    const nodes = new Set<ScriptNode>()
+    const nodes = new Set<AnalysedNode>()
     const pending = [...wires]
     for (const wire of pending) {
       if (skip?.(wire)) continue
@@ -201,7 +201,7 @@ function reasonFor(flow: Flow, inputs: FlowWire[], deliveries: Deliveries): { wh
     }
     return { arrivals, nodes }
   }
-  const wiresOutOf = (node: ScriptNode) => flow.exits(node).flatMap((exit) => exit.wires)
+  const wiresOutOf = (node: AnalysedNode) => flow.exits(node).flatMap((exit) => exit.wires)
 
   // A Repeat Body boundary between the fork and the Wait for All: some Path arrives from inside a
   // Body, and some Path arrives without going through that Body.
@@ -229,7 +229,7 @@ function reasonFor(flow: Flow, inputs: FlowWire[], deliveries: Deliveries): { wh
   )
   if (fork) {
     return {
-      why: `two Paths that split at ${definitionOf(fork.type).label} can arrive by the same wire, and it waits for one Path from each wire. Give each of those Paths its own wire into the Wait for All.`,
+      why: `two Paths that split at ${labelOf(fork)} can arrive by the same wire, and it waits for one Path from each wire. Give each of those Paths its own wire into the Wait for All.`,
       nodes: [fork],
     }
   }

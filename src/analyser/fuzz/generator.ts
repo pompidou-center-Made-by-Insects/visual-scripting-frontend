@@ -1,4 +1,4 @@
-import { BODY, DONE, fieldsInUse, IN, isValueNode, NEXT, outputsOf, VALUE } from '../../script/catalog'
+import { BODY, DONE, fieldsInUse, IN, isValueNode, NEXT, outputsOf, VALUE, wiredValueKind } from '../../script/catalog'
 import { connect, disconnect, isDataWire } from '../../script/operations'
 import type { MobileSetup, NodeFields, NodeType, NumberRange, Script, Target } from '../../script/types'
 import { builtMobile, node } from '../testing'
@@ -53,7 +53,7 @@ interface Exit {
 }
 
 /** The fields a Random Number may feed, by what its range has to fit. */
-const randomFields = ['duration', 'value', 'amount', 'count', 'seconds'] as const
+const randomFields = ['duration', 'value', 'amount', 'count', 'seconds', 'low', 'high', 'pulses'] as const
 type RandomField = (typeof randomFields)[number]
 
 /** A part of a Script: the Nodes to begin it with, and where Paths come out of it. */
@@ -215,7 +215,9 @@ class Draft {
     const made: { id: string; feeds: RandomField }[] = []
     for (const node of this.script.nodes) {
       const { id } = node
-      const names = fieldsInUse(node).map((field) => field.name)
+      const names = fieldsInUse(node)
+        .filter((field) => wiredValueKind(field) !== null)
+        .map((field) => field.name)
       for (const name of randomFields.filter((field) => names.includes(field))) {
         if (!this.random.chance(0.15)) continue
         const shared = made.filter((number) => number.feeds === name)
@@ -228,8 +230,8 @@ class Draft {
   }
 
   private range(feeds: RandomField): NumberRange {
-    if (feeds === 'count') return this.between(1, 3)
-    if (feeds === 'value' || feeds === 'amount') return this.between(0, 255)
+    if (feeds === 'count' || feeds === 'pulses') return this.between(1, 3)
+    if (feeds !== 'duration' && feeds !== 'seconds') return this.between(0, 255)
     // A random duration moves in steps of 0.05 seconds, so both its ends are on one. Short ones are
     // often no time at all, or the same as another, and long ones last as long as typed ones.
     const steps = this.between(0, this.random.pick([6, 60]))
@@ -252,6 +254,7 @@ class Draft {
 
   private addStep(): string {
     if (this.random.chance(0.35)) return this.add('wait', { duration: this.random.pick(typedSeconds) })
+    if (this.random.chance(0.15)) return this.addPulse()
     const level = this.random.whole(0, 255)
     const move = {
       target: this.target(),
@@ -263,6 +266,18 @@ class Draft {
       ...move,
       direction: this.random.pick(['up', 'down'] as const),
       amount: level,
+    })
+  }
+
+  /** An Effect: its places may repeat or cover one another. */
+  private addPulse(): string {
+    return this.add('pulse', {
+      places: Array.from({ length: this.random.whole(1, 3) }, () => this.target()),
+      property: this.random.pick(['brightness', 'brightness', 'motorSpeed'] as const),
+      low: this.random.whole(0, 255),
+      high: this.random.whole(0, 255),
+      seconds: this.random.pick(typedSeconds),
+      pulses: this.random.whole(1, 3),
     })
   }
 

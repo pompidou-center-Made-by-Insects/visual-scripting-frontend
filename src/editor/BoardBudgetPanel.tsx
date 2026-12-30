@@ -25,7 +25,8 @@ export function BoardBudgetPanel(props: { board: BoardProfile; boardBudget: Boar
           </dl>
           <p className="hint">
             Against the limits of the {board.name}. Flash use is estimated from the {boardBudget.nodes}{' '}
-            {boardBudget.nodes === 1 ? 'Node' : 'Nodes'} wired on from Start.
+            {boardBudget.nodes === 1 ? 'Node' : 'Nodes'} wired on from Start, those
+            that Effects stand for included.
           </p>
         </>
       ) : (

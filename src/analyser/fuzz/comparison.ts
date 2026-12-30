@@ -3,6 +3,7 @@ import { outputsOf } from '../../script/catalog'
 import type { Script } from '../../script/types'
 import { analyse, type Analysis } from '../analyse'
 import type { Animation, AnimationNode } from '../animation'
+import { idOnCanvas, replaceEffects } from '../effects'
 import type { ProblemKind } from '../problems'
 import { asTestCode, randomScript } from './generator'
 import { seededRandom, type Random } from './random'
@@ -92,7 +93,10 @@ export function contradictionsIn(
     return { contradictions: ['The Analyser gives an Animation with no Loop Length or board budget'], completedWaitForAll: false }
   }
 
-  const { ids, lost } = matchToScript(script, animation)
+  // The Mobile plays the Nodes an Effect stands for, and the Analyser warns about the Effect.
+  const expanded = replaceEffects(script)
+  const { ids, lost } = matchToScript(expanded, animation)
+  const seen = new Map(expanded.nodes.map((node) => [node.id, idOnCanvas(node)]))
   if (lost.length > 0) return { contradictions: lost, completedWaitForAll: false }
   const wiresInto = referencesIn(animation)
   const warned = new Set(
@@ -101,7 +105,7 @@ export function contradictionsIn(
   const unwarned = new Map<string, string>()
   animation.nodes.forEach((one, a) =>
     animation.nodes.forEach((other, b) => {
-      const pair = pairOf(ids[a]!, ids[b]!)
+      const pair = pairOf(seen.get(ids[a]!) ?? ids[a]!, seen.get(ids[b]!) ?? ids[b]!)
       if (a <= b && actOnTheSame(animation, one, other) && !warned.has(pair)) unwarned.set(togetherKey(a, b), pair)
     }),
   )

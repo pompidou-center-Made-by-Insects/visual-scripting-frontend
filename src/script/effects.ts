@@ -1,0 +1,176 @@
+import { BODY, catalog, definitionOf, DONE, fieldsInUse, IN, isValueNode, NEXT, propertyLabels, wiredValueKind } from './catalog'
+import { jsonCopy } from './jsonCopy'
+import { targetExists } from './mobile'
+import { withoutCovered } from './places'
+import type {
+  CocoonProperty,
+  EffectNode,
+  EffectType,
+  MobileSetup,
+  NodeOf,
+  OrdinaryNode,
+  OrdinaryNodeType,
+  Script,
+  ScriptNode,
+  Target,
+  Wire,
+} from './types'
+
+/**
+ * What each Effect stands for (ADR 6). This is the one definition of it:
+ * whatever shows, analyses or expands an Effect reads it through
+ * `expansionOf`, and puts the Nodes in the Effect's place with `replaceEffect`.
+ */
+
+/**
+ * The ordinary Nodes an Effect stands for. Their ids are only names within the
+ * arrangement: `replaceEffect` gives them ids of the Script. Their positions
+ * mean nothing.
+ */
+export interface Arrangement {
+  /** Exactly the Nodes that expanding would put on the canvas, a Random Number of the Effect's own included. */
+  nodes: OrdinaryNode[]
+  /** The wires between them. */
+  wires: Wire[]
+  /** The Nodes a Path into the Effect begins, side by side. */
+  begins: string[]
+  /** The one output from which a Path continues when the Effect has finished. */
+  ends: Wire['from']
+  /**
+   * For each number field of the Effect, the fields its value goes to, as it
+   * is or calculated with. A data wire into the field goes to all of them, and
+   * a problem with any of them is reported under the Effect's field.
+   */
+  feeds: Record<string, Wire['to'][]>
+}
+
+/** What an Effect stands for, or why that cannot be said: at least one reason, each a sentence for the artist to act on. */
+export type Expansion = { ok: true; arrangement: Arrangement } | { ok: false; reasons: string[] }
+
+export function isEffect(node: ScriptNode): node is EffectNode {
+  return Object.hasOwn(expansions, node.type)
+}
+
+/**
+ * What the Effect stands for in this Script. A number that is empty or out of
+ * range does not stop it: the Nodes then hold it too, and it is an error there.
+ */
+export function expansionOf(script: Script, effect: EffectNode): Expansion {
+  const expand = expansions[effect.type] as (script: Script, effect: EffectNode) => Expansion
+  return expand(script, effect)
+}
+
+/** How many Nodes expanding the Effect would put on the canvas, or `null` while it cannot be expanded. */
+export function nodesStoodFor(script: Script, effect: EffectNode): number | null {
+  const expansion = expansionOf(script, effect)
+  return expansion.ok ? expansion.arrangement.nodes.length : null
+}
+
+/**
+ * The Script with an arrangement in the place of an Effect, each of its Nodes
+ * under the id `idOf` gives it. A wire into or out of the Effect becomes, where
+ * it stands in the Script's order, the wires that do the same for the
+ * arrangement, so whatever is read from that order stays as it was.
+ */
+export function replaceEffect(script: Script, effect: EffectNode, arrangement: Arrangement, idOf: (name: string) => string): Script {
+  const at = <End extends { nodeId: string }>(end: End): End => ({ ...end, nodeId: idOf(end.nodeId) })
+  const valueNodes = new Set(script.nodes.filter((node) => isValueNode(node.type)).map((node) => node.id))
+  const inputsFor = (wire: Wire): Wire['to'][] =>
+    valueNodes.has(wire.from.nodeId)
+      ? takesWire(effect, wire.to.input) ? (arrangement.feeds[wire.to.input] ?? []) : []
+      : arrangement.begins.map((nodeId) => ({ nodeId, input: IN }))
+
+  return {
+    ...script,
+    nodes: script.nodes.flatMap((node): ScriptNode[] =>
+      node.id === effect.id ? arrangement.nodes.map((made) => ({ ...made, id: idOf(made.id) })) : [node],
+    ),
+    wires: [
+      ...script.wires.flatMap((wire): Wire[] => {
+        if (wire.from.nodeId === effect.id) return [{ from: at(arrangement.ends), to: wire.to }]
+        if (wire.to.nodeId === effect.id) return inputsFor(wire).map((to) => ({ from: wire.from, to: at(to) }))
+        return [wire]
+      }),
+      ...arrangement.wires.map((wire) => ({ from: at(wire.from), to: at(wire.to) })),
+    ],
+  }
+}
+
+/** Whether a field takes a data wire. Only a Script file can hold one into a field that does not. */
+function takesWire(effect: EffectNode, name: string): boolean {
+  return fieldsInUse(effect).some((field) => field.name === name && wiredValueKind(field) !== null)
+}
+
+// --- The Effects -------------------------------------------------------------
+
+/** One entry per Effect. The compiler insists on it. */
+const expansions: { [T in EffectType]: (script: Script, effect: NodeOf<T>) => Expansion } = {
+  /** A Repeat. Each pass takes every place side by side up to High and then down to Low. */
+  pulse: ({ mobile }, effect) => {
+    const { places, property, low, high, seconds, pulses } = effect.fields
+    const reasons = [...placesReasons(mobile, effect, 'places'), ...propertyReasons(effect, 'property')]
+    if (reasons.length > 0) return { ok: false, reasons }
+
+    const type = setTypes[property]
+    const halfway = { duration: seconds === null ? null : seconds / 2, easing: 'easeInOut' } as const
+    const paths = withoutCovered(mobile, places).map((target, i) => ({ target, rise: `rise-${i + 1}`, fall: `fall-${i + 1}` }))
+    return {
+      ok: true,
+      arrangement: {
+        nodes: [
+          made('repeat', 'repeat', { runsFor: 'times', count: pulses }),
+          ...paths.flatMap(({ target, rise, fall }) => [
+            made(rise, type, { target, value: high, ...halfway }),
+            made(fall, type, { target, value: low, ...halfway }),
+          ]),
+        ],
+        wires: paths.flatMap(({ rise, fall }) => [path('repeat', rise, BODY), path(rise, fall)]),
+        begins: ['repeat'],
+        ends: { nodeId: 'repeat', output: DONE },
+        feeds: {
+          low: paths.map(({ fall }) => ({ nodeId: fall, input: 'value' })),
+          high: paths.map(({ rise }) => ({ nodeId: rise, input: 'value' })),
+          seconds: paths.flatMap(({ rise, fall }) => [rise, fall].map((nodeId) => ({ nodeId, input: 'duration' }))),
+          pulses: [{ nodeId: 'repeat', input: 'count' }],
+        },
+      },
+    }
+  },
+}
+
+// --- What Effects are built from -----------------------------------------------
+
+/** The Set that acts on each property. */
+const setTypes = { brightness: 'setBrightness', motorSpeed: 'setMotorSpeed' } as const
+
+/** A Node of an arrangement. A field it is not given holds the catalog default, as on a Node the artist adds. */
+function made<T extends OrdinaryNodeType>(id: string, type: T, fields: NodeOf<T>['fields']): OrdinaryNode {
+  return { id, type, position: { x: 0, y: 0 }, fields: { ...jsonCopy(catalog[type].defaults), ...fields } } as OrdinaryNode
+}
+
+/** A control-flow wire: when `from` fires `output`, `to` begins. */
+function path(from: string, to: string, output: string = NEXT): Wire {
+  return { from: { nodeId: from, output }, to: { nodeId: to, input: IN } }
+}
+
+/** Why a list of places cannot be acted on: it has none, or one is no longer in the Mobile Setup. */
+function placesReasons(mobile: MobileSetup, effect: EffectNode, field: string): string[] {
+  const places = valueOf(effect, field) as Target[]
+  if (places.length === 0) return [`"${labelOf(effect, field)}" is empty. Add at least one place.`]
+  if (places.every((place) => targetExists(mobile, place))) return []
+  return [`A place in "${labelOf(effect, field)}" no longer exists. Pick another, or remove it.`]
+}
+
+/** Only a Script file can hold a property there is not. */
+function propertyReasons(effect: EffectNode, field: string): string[] {
+  if (Object.hasOwn(propertyLabels, String(valueOf(effect, field) as CocoonProperty | null))) return []
+  return [`"${labelOf(effect, field)}" must be one of ${Object.values(propertyLabels).join(', ')}.`]
+}
+
+function valueOf(effect: EffectNode, field: string): unknown {
+  return (effect.fields as Record<string, unknown>)[field]
+}
+
+function labelOf(effect: EffectNode, field: string): string {
+  return definitionOf(effect.type).fields.find(({ name }) => name === field)?.label ?? field
+}

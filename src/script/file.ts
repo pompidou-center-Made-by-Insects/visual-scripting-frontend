@@ -1,4 +1,4 @@
-import { catalog, outputsOf, VALUE } from './catalog'
+import { catalog, definitionOf, outputsOf, VALUE } from './catalog'
 import { jsonCopy } from './jsonCopy'
 import type { Branch, Cocoon, MobileSetup, NodeType, Script, ScriptNode, Wire } from './types'
 
@@ -184,6 +184,11 @@ function readNodes(data: unknown): ScriptNode[] {
     if (node.type === 'randomChoice' && !areOptions(node.fields.options)) {
       throw new InvalidScript(`${where} has options that are not valid`)
     }
+    // And lists of places, which everything that looks for the Targets of a Node goes through.
+    const fields = node.fields as Record<string, unknown>
+    if (definitionOf(type).fields.some((field) => field.kind === 'places' && !arePlaces(fields[field.name]))) {
+      throw new InvalidScript(`${where} has places that are not valid`)
+    }
     return node
   })
   if (hasDuplicates(nodes.map((node) => node.id))) throw new InvalidScript('two Nodes share an id')
@@ -235,6 +240,20 @@ function areOptions(value: unknown): boolean {
         isRecord(option) && typeof option.id === 'string' && (option.weight === null || isFiniteNumber(option.weight)),
     ) &&
     !hasDuplicates(value.map((option: { id: string }) => option.id))
+  )
+}
+
+/** Whether a value is a list of Targets. Whether each is in the Mobile Setup is for the Analyser to say. */
+function arePlaces(value: unknown): boolean {
+  return (
+    Array.isArray(value) &&
+    value.every(
+      (place) =>
+        isRecord(place) &&
+        (place.kind === 'mobile' ||
+          (place.kind === 'branch' && typeof place.branchId === 'string') ||
+          (place.kind === 'cocoon' && typeof place.cocoonId === 'string')),
+    )
   )
 }
 

@@ -1,7 +1,8 @@
-import { definitionOf, directionLabels, easingLabels, fieldsInUse, isValueNode, optionLabel } from '../script/catalog'
+import { directionLabels, easingLabels, fieldsInUse, isValueNode, optionLabel, type FieldDefinition } from '../script/catalog'
 import { targetExists } from '../script/mobile'
-import type { MobileSetup, Script, ScriptNode, Target } from '../script/types'
+import type { MobileSetup, Script, Target } from '../script/types'
 import { collisionProblems } from './collisions'
+import { fieldLabelOf, idOnCanvas, labelOf, type AnalysedNode, type AnalysedScript } from './effects'
 import type { Flow } from './flow'
 import { acceptedBy, acceptedWhenRandom, isDirection, isEasing, weights } from './limits'
 import { repeatsThatCouldStick } from './loopLength'
@@ -13,6 +14,8 @@ export type ProblemKind =
   | 'noStart'
   | 'severalStarts'
   | 'emptyField'
+  /** An Effect that has no Nodes to stand for, because of what its fields hold. */
+  | 'cannotExpand'
   | 'missingTarget'
   | 'unreachable'
   /** A typed value that is not one its field accepts. */
@@ -73,7 +76,7 @@ export function startProblems(script: Script): Problem[] {
 }
 
 /** Every problem in a Script with one Start, from its flow: errors first, then warnings. */
-export function findProblems(script: Script, flow: Flow): Problem[] {
+export function findProblems(script: AnalysedScript, flow: Flow): Problem[] {
   // Only the Nodes wired on from Start are exported, so only they must be complete.
   const reachable = flow.nodes
   const reached = new Set(reachable.map((node) => node.id))
@@ -83,6 +86,7 @@ export function findProblems(script: Script, flow: Flow): Problem[] {
   // not exported, a Value Node nothing draws from need not be complete.
   const drawnFrom = new Set(reachable.flatMap((node) => connectedValueNodes(script, node).map(({ source }) => source)))
   return [
+    ...reachable.flatMap(notExpanded),
     ...reachable.flatMap((node) => [...emptyFields(node, script), ...unacceptedValues(node, script)]),
     ...reachable.flatMap((node) => missingTargets(node, script.mobile)),
     ...reachable.flatMap(unusableOptions),
@@ -107,7 +111,7 @@ export function findProblems(script: Script, flow: Flow): Problem[] {
  * this should find nothing. It is here so that a rule forgotten in the future
  * shows as a vague error, not as an Export button that will not say why.
  */
-export function unexplainedRefusals(refused: ScriptNode[], problems: Problem[], script: Script): Problem[] {
+export function unexplainedRefusals(refused: AnalysedNode[], problems: Problem[], script: AnalysedScript): Problem[] {
   const explained = new Set(
     problems
       .filter((problem) => problem.severity === 'error')
@@ -116,30 +120,40 @@ export function unexplainedRefusals(refused: ScriptNode[], problems: Problem[], 
   return refused
     .filter((node) => {
       const sources = connectedValueNodes(script, node).map(({ source }) => source)
-      return ![node, ...sources].some((involved) => explained.has(involved.id))
+      return ![node, ...sources].some((involved) => explained.has(idOnCanvas(involved)))
     })
     .map((node) => ({
       severity: 'error',
       kind: 'cannotExport',
-      message: `${definitionOf(node.type).label} holds something the Mobile cannot use, so the Animation cannot be exported. Check its fields, or delete it and add it again.`,
-      nodeId: node.id,
+      message: `${labelOf(node)} holds something the Mobile cannot use, so the Animation cannot be exported. Check its fields, or delete it and add it again.`,
+      nodeId: idOnCanvas(node),
     }))
 }
 
-function notConnected(node: ScriptNode): Problem {
+/** An Effect that cannot be expanded: one error for each reason. */
+function notExpanded(node: AnalysedNode): Problem[] {
+  return (node.effect?.reasons ?? []).map((reason) => ({
+    severity: 'error',
+    kind: 'cannotExpand',
+    message: `${labelOf(node)}: ${reason}`,
+    nodeId: node.id,
+  }))
+}
+
+function notConnected(node: AnalysedNode): Problem {
   return {
     severity: 'warning',
     kind: 'unreachable',
-    message: `${definitionOf(node.type).label} is not connected to Start, so it is left out of the Animation.`,
+    message: `${labelOf(node)} is not connected to Start, so it is left out of the Animation.`,
     nodeId: node.id,
   }
 }
 
-function passTakesNoTime(node: ScriptNode): Problem {
+function passTakesNoTime(node: AnalysedNode): Problem {
   return {
     severity: 'error',
     kind: 'passTakesNoTime',
-    message: `${definitionOf(node.type).label}: a pass of its Body could take no time, so a Repeat that runs for some seconds could get stuck. Put something in the Body that always takes time, such as a Wait.`,
+    message: `${labelOf(node)}: a pass of its Body could take no time, so a Repeat that runs for some seconds could get stuck. Put something in the Body that always takes time, such as a Wait.`,
     nodeId: node.id,
   }
 }
@@ -149,8 +163,7 @@ function passTakesNoTime(node: ScriptNode): Problem {
  * artist has left empty. A field a Value Node is wired into is not empty, an
  * option that is only on or off cannot be, and a choice left out is its default.
  */
-function emptyFields(node: ScriptNode, script: Script): Problem[] {
-  const definition = definitionOf(node.type)
+function emptyFields(node: AnalysedNode, script: AnalysedScript): Problem[] {
   const fields = node.fields as Record<string, unknown>
   return fieldsInUse(node)
     .filter((field) => field.kind !== 'toggle' && !valueNodeConnectedToField(script, node, field))
@@ -158,14 +171,13 @@ function emptyFields(node: ScriptNode, script: Script): Problem[] {
     .map((field) => ({
       severity: 'error',
       kind: 'emptyField',
-      message: `${definition.label}: "${field.label}" is empty.`,
+      message: `${labelOf(node)}: "${fieldLabelOf(node, field)}" is empty.`,
       nodeId: node.id,
     }))
 }
 
 /** A Target must be in the Mobile Setup: one error for each Target field whose Cocoon or Branch has been removed. */
-function missingTargets(node: ScriptNode, mobile: MobileSetup): Problem[] {
-  const definition = definitionOf(node.type)
+function missingTargets(node: AnalysedNode, mobile: MobileSetup): Problem[] {
   const fields = node.fields as Record<string, unknown>
   return fieldsInUse(node)
     .filter((field) => {
@@ -175,7 +187,7 @@ function missingTargets(node: ScriptNode, mobile: MobileSetup): Problem[] {
     .map(() => ({
       severity: 'error',
       kind: 'missingTarget',
-      message: `${definition.label}: Target no longer exists. Pick another Target.`,
+      message: `${labelOf(node)}: Target no longer exists. Pick another Target.`,
       nodeId: node.id,
     }))
 }
@@ -185,9 +197,9 @@ function missingTargets(node: ScriptNode, mobile: MobileSetup): Problem[] {
  * use on every option: one error for each option whose weight is empty or is
  * not a whole number in range, or one for having no options.
  */
-function unusableOptions(node: ScriptNode): Problem[] {
+function unusableOptions(node: AnalysedNode): Problem[] {
   if (node.type !== 'randomChoice') return []
-  const { label } = definitionOf(node.type)
+  const label = labelOf(node)
   if (node.fields.options.length === 0) {
     return [
       {
@@ -219,7 +231,7 @@ function unusableOptions(node: ScriptNode): Problem[] {
 }
 
 /** What makes a Value Node unable to supply a value at all, whatever it is wired into. */
-function unusableValueNode(node: ScriptNode): Problem[] {
+function unusableValueNode(node: AnalysedNode): Problem[] {
   if (node.type === 'randomNumber') {
     const { min, max } = node.fields
     // A bound that is empty or not a number has its own error.
@@ -228,7 +240,7 @@ function unusableValueNode(node: ScriptNode): Problem[] {
       {
         severity: 'error',
         kind: 'minAboveMax',
-        message: `Random Number: the minimum (${min}) is greater than the maximum (${max}).`,
+        message: `${labelOf(node)}: the minimum (${min}) is greater than the maximum (${max}).`,
         nodeId: node.id,
       },
     ]
@@ -243,14 +255,13 @@ function unusableValueNode(node: ScriptNode): Problem[] {
  * since one can feed fields with different limits: the error belongs to the
  * field it does not fit, and marks the Random Number too.
  */
-function unacceptedValues(node: ScriptNode, script: Script): Problem[] {
-  const definition = definitionOf(node.type)
+function unacceptedValues(node: AnalysedNode, script: AnalysedScript): Problem[] {
   const fields = node.fields as Record<string, unknown>
   const problems: Problem[] = []
-  const unaccepted = (field: { label: string }, mustBe: string): Problem => ({
+  const unaccepted = (field: FieldDefinition, mustBe: string): Problem => ({
     severity: 'error',
     kind: 'valueOutOfRange',
-    message: `${definition.label}: "${field.label}" must ${mustBe}.`,
+    message: `${labelOf(node)}: "${fieldLabelOf(node, field)}" must ${mustBe}.`,
     nodeId: node.id,
   })
   for (const field of fieldsInUse(node)) {
@@ -276,7 +287,7 @@ function unacceptedValues(node: ScriptNode, script: Script): Problem[] {
       problems.push({
         severity: 'error',
         kind: 'rangeDoesNotFit',
-        message: `${definitionOf(source.type).label} (${range.min} to ${range.max}) does not fit "${field.label}" of ${definition.label}, which takes ${randomLimits.described}.`,
+        message: `${labelOf(source)} (${range.min} to ${range.max}) does not fit "${fieldLabelOf(node, field)}" of ${labelOf(node)}, which takes ${randomLimits.described}.`,
         nodeId: node.id,
         relatedNodeIds: [source.id],
       })
