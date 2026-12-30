@@ -77,7 +77,7 @@ It exits non-zero if the build or any flow fails. The build typechecks the flows
 | `parallelPaths` | Starts parallel Paths from one output, brings them together at a Wait for All, adds an option to a Random Choice, and wires a Repeat's Body and Done. |
 | `problems` | Empties a field: an error, a mark on the Node, and no Export until it is fixed. Leaves a Node unwired: a warning only. Tries to wire a cycle: refused. |
 | `mobileSetup` | Renames, removes and moves Cocoons: the Target lists, the question before removing a Target, the error after it, and the exported layout. |
-| `feedbackPanels` | Builds a Script whose Loop Length and board budget are known, and reads both panels. |
+| `feedbackPanels` | Builds a Script whose Loop Length and board budget are known, and reads both panels. Has its Repeat run for some seconds: the field shown changes, the wire into the other goes, one undo brings both back, and the Loop Length and the Animation follow. |
 | `persistence` | Save, New and Open bring back the Script; so does a reload; an Animation opened as a Script is refused. |
 | `undoCopyPaste` | Undoes and redoes an added Node, a wire and a field edit by keyboard. Copies and pastes wired Nodes, without Start. The minimap shows the Nodes. |
 | `contextMenu` | Right-clicks the canvas, Nodes, a wire and a number box: adds, cuts, pastes and deletes from the menu, by mouse and keyboard. Drops new wires on empty canvas: the Nodes that fit are offered, and one is added wired on. |

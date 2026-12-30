@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { unoR3 } from '../../boards/profiles'
 import { BODY, catalog, VALUE } from '../../script/catalog'
 import type { NodeType, Script } from '../../script/types'
+import { analyse } from '../analyse'
 import { dataWire, node, script, wire } from '../testing'
 import { asTestCode, randomScript } from './generator'
 import { seededRandom } from './random'
@@ -31,7 +33,7 @@ describe('the random Scripts', () => {
   it('are small, with one Start', () => {
     for (const s of scripts) {
       expect(idsOf(s, 'start')).toHaveLength(1)
-      expect(s.nodes.length).toBeLessThanOrEqual(30)
+      expect(s.nodes.length).toBeLessThanOrEqual(35)
     }
   })
 
@@ -68,6 +70,15 @@ describe('the random Scripts', () => {
     expect(instant).toBeLessThan(0.8)
   })
 
+  it('have Repeats both counted and for some seconds, many of the latter with a pass that takes time', () => {
+    const repeats = scripts.flatMap((s) => s.nodes.flatMap((n) => (n.type === 'repeat' ? [n.fields] : [])))
+    const forSeconds = repeats.filter((fields) => fields.runsFor === 'seconds').length / repeats.length
+    expect(forSeconds).toBeGreaterThan(0.25)
+    expect(forSeconds).toBeLessThan(0.75)
+    const played = scripts.filter((s) => analyse(s, unoR3).animation?.nodes.some((n) => n.type === 'repeat' && n.seconds !== undefined))
+    expect(played.length / scripts.length).toBeGreaterThan(0.1)
+  })
+
   it('have Changes both up and down', () => {
     const directions = scripts.flatMap((s) => s.nodes.flatMap((n) => ('direction' in n.fields ? [n.fields.direction] : [])))
     expect(new Set(directions)).toEqual(new Set(['up', 'down']))
@@ -80,9 +91,9 @@ describe('the random Scripts', () => {
         return source?.type === 'randomNumber' ? [{ field: w.to.input, ...source.fields }] : []
       }),
     )
-    expect(new Set(fed.map((f) => f.field))).toEqual(new Set(['duration', 'value', 'amount', 'count', 'low', 'high', 'pulses']))
+    expect(new Set(fed.map((f) => f.field))).toEqual(new Set(['duration', 'value', 'amount', 'count', 'seconds', 'low', 'high', 'pulses']))
     expect(new Set(fed.map((f) => f.varyPerUse))).toEqual(new Set([true, false]))
-    const ends = fed.filter((f) => f.field === 'duration').flatMap(({ min, max }) => [min!, max!])
+    const ends = fed.filter((f) => f.field === 'duration' || f.field === 'seconds').flatMap(({ min, max }) => [min!, max!])
     // Written with two decimals, one on a step ends in 0 or 5.
     for (const end of ends) expect(String(end)).toMatch(/^\d+(\.\d|\.\d5)?$/)
     expect(ends.filter((end) => !Number.isInteger(end * 2)).length / ends.length).toBeGreaterThan(0.5)

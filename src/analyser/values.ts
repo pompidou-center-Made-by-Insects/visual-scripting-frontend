@@ -1,4 +1,4 @@
-import { definitionOf, VALUE, wiredValueKind, type FieldDefinition } from '../script/catalog'
+import { definitionOf, fieldsInUse, VALUE, wiredValueKind, type FieldDefinition } from '../script/catalog'
 import type { NumberRange, Script, ScriptNode, Wire } from '../script/types'
 import { acceptedBy, acceptedWhenRandom, anyNumber } from './limits'
 
@@ -28,12 +28,12 @@ export function valueNodeConnectedToField<Held extends ScriptNode>(
   return null
 }
 
-/** Every Value Node the fields of a Node draw from, each with the field. */
+/** Every Value Node the fields of a Node that are in use draw from, each with the field. */
 export function connectedValueNodes<Held extends ScriptNode>(
   script: Holding<Held>,
   node: ScriptNode,
 ): { field: FieldDefinition; source: Held }[] {
-  return definitionOf(node.type).fields.flatMap((field) => {
+  return fieldsInUse(node).flatMap((field) => {
     const source = valueNodeConnectedToField(script, node, field)
     return source ? [{ field, source }] : []
   })

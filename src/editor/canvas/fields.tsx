@@ -10,7 +10,6 @@ import {
   newPlace,
   nodesStoodFor,
   optionLabel,
-  propertyLabels,
   removePlace,
   setField,
   targetKey,
@@ -149,10 +148,10 @@ function renderField(
       return <NamedField labels={easingLabels} value={value} onChange={change.once} />
     case 'direction':
       return <NamedField labels={directionLabels} value={value} onChange={change.once} />
-    case 'property':
-      return <NamedField labels={propertyLabels} value={value} onChange={change.once} />
     case 'places':
       return <PlacesField value={Array.isArray(value) ? (value as Target[]) : []} onChange={change.once} mobile={mobile} />
+    case 'choice':
+      return <NamedField labels={field.labels} value={value} onChange={change.once} />
     case 'toggle':
       return <input type="checkbox" checked={value === true} onChange={(event) => change.once(event.target.checked)} />
     case 'bound':

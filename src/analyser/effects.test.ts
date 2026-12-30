@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { unoR3 } from '../boards/profiles'
+import { BODY } from '../script/catalog'
 import { expansionOf, isEffect, nodesStoodFor } from '../script/effects'
 import type { NodeFields, Script, ScriptNode, Target } from '../script/types'
 import { analyse } from './analyse'
@@ -191,6 +192,15 @@ describe('a Pulse that cannot be expanded', () => {
       ['cannotExpand', 'glow'],
       ['emptyField', 'dim'],
     ])
+  })
+
+  it('does not make a Repeat for some seconds around it look as if its passes took no time', () => {
+    const s = script({
+      nodes: [start, node('again', 'repeat', { runsFor: 'seconds', count: 1, seconds: 10 }), pulse('glow', { places: [] })],
+      wires: [wire('start', 'again'), wire('again', 'glow', BODY)],
+    })
+
+    expect(analysisOf(s).problems).toMatchObject([{ kind: 'cannotExpand', nodeId: 'glow' }])
   })
 
   it('leaves the Loop Length unknown and its Nodes out of the board budget', () => {

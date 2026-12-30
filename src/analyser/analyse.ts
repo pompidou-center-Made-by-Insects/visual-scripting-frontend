@@ -2,7 +2,7 @@ import type { BoardProfile } from '../boards/profiles'
 import type { Script } from '../script/types'
 import type { Animation } from './animation'
 import { boardBudgetOf, budgetProblems, type BoardBudget } from './boardBudget'
-import { isStandIn, onEffects, replaceEffects } from './effects'
+import { onEffects, replaceEffects } from './effects'
 import { exportAnimation } from './exportAnimation'
 import { flowOf, singleStart } from './flow'
 import { loopLengthOf, type LoopLength } from './loopLength'
@@ -43,8 +43,8 @@ export function analyse(edited: Script, board: BoardProfile): Analysis {
   return {
     animation: errors.length > 0 ? null : exported.animation,
     problems,
-    // A pass that may never end has no length, nor has one with an Effect whose Nodes are not known.
-    loopLength: flow.nodes.some(isStandIn) || problems.some((problem) => problem.kind === 'waitForAllMightNotComplete')
+    // A pass that may never end has no length.
+    loopLength: problems.some((problem) => problem.kind === 'waitForAllMightNotComplete')
       ? null
       : loopLengthOf(script, flow),
     boardBudget,

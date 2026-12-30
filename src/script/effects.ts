@@ -1,4 +1,5 @@
-import { BODY, definitionOf, DONE, IN, isValueNode, NEXT, propertyLabels, wiredValueKind } from './catalog'
+import { BODY, catalog, definitionOf, DONE, fieldsInUse, IN, isValueNode, NEXT, propertyLabels, wiredValueKind } from './catalog'
+import { jsonCopy } from './jsonCopy'
 import { targetExists } from './mobile'
 import { withoutCovered } from './places'
 import type {
@@ -97,7 +98,7 @@ export function replaceEffect(script: Script, effect: EffectNode, arrangement: A
 
 /** Whether a field takes a data wire. Only a Script file can hold one into a field that does not. */
 function takesWire(effect: EffectNode, name: string): boolean {
-  return definitionOf(effect.type).fields.some((field) => field.name === name && wiredValueKind(field) !== null)
+  return fieldsInUse(effect).some((field) => field.name === name && wiredValueKind(field) !== null)
 }
 
 // --- The Effects -------------------------------------------------------------
@@ -117,7 +118,7 @@ const expansions: { [T in EffectType]: (script: Script, effect: NodeOf<T>) => Ex
       ok: true,
       arrangement: {
         nodes: [
-          made('repeat', 'repeat', { count: pulses }),
+          made('repeat', 'repeat', { runsFor: 'times', count: pulses }),
           ...paths.flatMap(({ target, rise, fall }) => [
             made(rise, type, { target, value: high, ...halfway }),
             made(fall, type, { target, value: low, ...halfway }),
@@ -142,8 +143,9 @@ const expansions: { [T in EffectType]: (script: Script, effect: NodeOf<T>) => Ex
 /** The Set that acts on each property. */
 const setTypes = { brightness: 'setBrightness', motorSpeed: 'setMotorSpeed' } as const
 
+/** A Node of an arrangement. A field it is not given holds the catalog default, as on a Node the artist adds. */
 function made<T extends OrdinaryNodeType>(id: string, type: T, fields: NodeOf<T>['fields']): OrdinaryNode {
-  return { id, type, position: { x: 0, y: 0 }, fields } as OrdinaryNode
+  return { id, type, position: { x: 0, y: 0 }, fields: { ...jsonCopy(catalog[type].defaults), ...fields } } as OrdinaryNode
 }
 
 /** A control-flow wire: when `from` fires `output`, `to` begins. */

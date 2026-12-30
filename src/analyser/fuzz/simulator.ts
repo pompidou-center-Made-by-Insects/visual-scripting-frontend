@@ -1,4 +1,4 @@
-import type { Animation, AnimationEasing, AnimationNode, AnimationNumber, AnimationTarget } from '../animation'
+import type { Animation, AnimationEasing, AnimationNode, AnimationNumber, AnimationRepeat, AnimationTarget } from '../animation'
 import type { Random } from './random'
 
 /**
@@ -101,8 +101,8 @@ interface Path {
 /** The passes of one run of a Repeat, one after another. */
 interface Pass {
   repeat: number
-  /** How many more passes to run after this one. */
-  left: number
+  /** Asked as each pass ends: whether the Repeat begins another. */
+  another: () => boolean
   /** When this pass began, against `Slot.drawn`. */
   began: number
   /** How many Paths of this pass have not ended. */
@@ -198,8 +198,7 @@ export function play(animation: Animation, random: Random): Played {
     for (const [index, waiting] of arrived) {
       if (waiting.some((arrival) => arrival.pass === pass)) passesLeftWaiting.push(index)
     }
-    if (pass.left > 0) {
-      pass.left--
+    if (pass.another()) {
       beginPass(pass)
     } else {
       const node = animation.nodes[pass.repeat]!
@@ -217,13 +216,24 @@ export function play(animation: Animation, random: Random): Played {
     endPath(pass)
   }
 
+  /** Settles how long a Repeat goes on, now that it begins, and gives what decides whether another pass begins. */
+  const passesOf = (node: AnimationRepeat, index: number, pass: Pass | null): Pass['another'] => {
+    if (node.seconds !== undefined) {
+      const began = now
+      const time = drawnMilliseconds(node.seconds, random, readSlot(index, pass))
+      return () => now - began < time
+    }
+    let left = drawn(node.count, random, readSlot(index, pass)) - 1
+    return () => left-- > 0
+  }
+
   /** The Path has finished its Node: what follows begins at this moment. */
   const finish = ({ node: index, pass }: Path) => {
     const node = animation.nodes[index]!
     switch (node.type) {
       case 'repeat':
         // The Path has not ended: the pass it is in goes on until Done has been begun.
-        beginPass({ repeat: index, left: drawn(node.count, random, readSlot(index, pass)) - 1, began: 0, live: 0, outer: pass })
+        beginPass({ repeat: index, another: passesOf(node, index, pass), began: 0, live: 0, outer: pass })
         return
       case 'randomChoice': {
         const taken = drawnOption(node.options, random)

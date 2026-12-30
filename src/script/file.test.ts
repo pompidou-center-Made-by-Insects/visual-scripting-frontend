@@ -47,7 +47,7 @@ const everything: Script = {
         ],
       },
     },
-    { id: 'n6', type: 'repeat', position: { x: 7, y: 8 }, fields: { count: 4 } },
+    { id: 'n6', type: 'repeat', position: { x: 7, y: 8 }, fields: { runsFor: 'seconds', count: 4, seconds: 2.5 } },
     { id: 'n7', type: 'waitForAll', position: { x: 9, y: 10 }, fields: {} },
     { id: 'n8', type: 'randomNumber', position: { x: 11, y: 12 }, fields: { min: 0.5, max: 2.5, varyPerUse: true } },
     {
@@ -113,7 +113,7 @@ describe('fields a Script file lacks', () => {
   it.each([
     ['setBrightness', { target: { kind: 'mobile' }, value: 255, duration: 0, easing: 'linear' }],
     ['wait', { duration: 1 }],
-    ['repeat', { count: 2 }],
+    ['repeat', { runsFor: 'times', count: 2 }],
     ['randomNumber', { min: 0, max: 255, varyPerUse: false }],
     [
       'randomChoice',
@@ -130,6 +130,30 @@ describe('fields a Script file lacks', () => {
     )
 
     expect(opened).toMatchObject({ ok: true, script: { nodes: [{ fields: defaults }] } })
+  })
+
+  it('give a Repeat saved before it could run for some seconds a number of times, and the same Animation', () => {
+    const old = script({
+      nodes: [
+        node('n1', 'start', {}),
+        node('n2', 'repeat', { count: 4 }),
+        node('n3', 'wait', { duration: 1 }),
+        node('n4', 'repeat', { count: null }),
+        node('n5', 'randomNumber', { min: 2, max: 3, varyPerUse: true }),
+      ],
+      wires: [wire('n1', 'n2'), wire('n2', 'n3', 'body'), wire('n2', 'n4', 'done'), dataWire('n5', 'n4', 'count')],
+    })
+    const opened = parseScriptFile(fileOf(old))
+    if (!opened.ok) throw new Error(opened.message)
+
+    expect(opened.script.nodes[1]!.fields).toMatchObject({ runsFor: 'times', count: 4 })
+    expect(opened.script.wires).toEqual(old.wires)
+    expect(analyse(opened.script, unoR3).animation?.nodes).toEqual([
+      { type: 'start', next: [1] },
+      { type: 'repeat', count: 4, body: [2], done: [3] },
+      { type: 'wait', duration: 1, next: [] },
+      { type: 'repeat', count: { min: 2, max: 3 }, body: [], done: [] },
+    ])
   })
 
   it('are not confused with fields the artist left empty', () => {
