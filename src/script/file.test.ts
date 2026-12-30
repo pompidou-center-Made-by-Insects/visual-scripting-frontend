@@ -50,6 +50,19 @@ const everything: Script = {
     { id: 'n6', type: 'repeat', position: { x: 7, y: 8 }, fields: { count: 4 } },
     { id: 'n7', type: 'waitForAll', position: { x: 9, y: 10 }, fields: {} },
     { id: 'n8', type: 'randomNumber', position: { x: 11, y: 12 }, fields: { min: 0.5, max: 2.5, varyPerUse: true } },
+    {
+      id: 'n9',
+      type: 'pulse',
+      position: { x: 13, y: 14 },
+      fields: {
+        places: [{ kind: 'branch', branchId: 'b1' }, { kind: 'cocoon', cocoonId: 'gone' }, { kind: 'mobile' }],
+        property: 'motorSpeed',
+        low: 200,
+        high: null,
+        seconds: 1.5,
+        pulses: 2,
+      },
+    },
   ],
   wires: [
     wire('n1', 'n2'),
@@ -252,6 +265,22 @@ describe('a file that cannot be opened', () => {
     expectRefused(
       fileOf({ ...plain, nodes: [choice], wires: [] }),
       'This Script file is damaged: Node 1 has options that are not valid.',
+    )
+  })
+
+  it.each([
+    ['not a list', { kind: 'mobile' }],
+    ['emptied', null],
+    ['with an entry that is empty', [null]],
+    ['with an entry of no known kind', [{ kind: 'mobile' }, { kind: 'planet' }]],
+    ['with a Cocoon that names none', [{ kind: 'cocoon' }]],
+    ['with a Branch whose id is not text', [{ kind: 'branch', branchId: 1 }]],
+  ])('holds places %s', (_damage, places) => {
+    const pulse = { id: 'n1', type: 'pulse', position: { x: 0, y: 0 }, fields: { places } }
+
+    expectRefused(
+      fileOf({ ...plain, nodes: [pulse], wires: [] }),
+      'This Script file is damaged: Node 1 has places that are not valid.',
     )
   })
 })

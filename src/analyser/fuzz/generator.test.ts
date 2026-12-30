@@ -68,14 +68,14 @@ describe('the random Scripts', () => {
     expect(instant).toBeLessThan(0.8)
   })
 
-  it('have Random Numbers wired into durations, values and counts, a duration on half seconds', () => {
+  it('have Random Numbers wired into every field that takes one, a duration on half seconds', () => {
     const fed = scripts.flatMap((s) =>
       s.wires.flatMap((w) => {
         const source = s.nodes.find((n) => n.id === w.from.nodeId)
         return source?.type === 'randomNumber' ? [{ field: w.to.input, ...source.fields }] : []
       }),
     )
-    expect(new Set(fed.map((f) => f.field))).toEqual(new Set(['duration', 'value', 'count']))
+    expect(new Set(fed.map((f) => f.field))).toEqual(new Set(['duration', 'value', 'count', 'low', 'high', 'pulses']))
     expect(new Set(fed.map((f) => f.varyPerUse))).toEqual(new Set([true, false]))
     for (const { min, max } of fed.filter((f) => f.field === 'duration')) {
       expect(Number.isInteger(min! * 2) && Number.isInteger(max! * 2)).toBe(true)

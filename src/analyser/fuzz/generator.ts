@@ -50,7 +50,7 @@ interface Exit {
 }
 
 /** The fields a Random Number may feed, by what its range has to fit. */
-const randomFields = ['duration', 'value', 'count'] as const
+const randomFields = ['duration', 'value', 'count', 'low', 'high', 'pulses'] as const
 type RandomField = (typeof randomFields)[number]
 
 /** A part of a Script: the Nodes to begin it with, and where Paths come out of it. */
@@ -222,8 +222,8 @@ class Draft {
   }
 
   private range(feeds: RandomField): NumberRange {
-    if (feeds === 'count') return this.between(1, 3)
-    if (feeds === 'value') return this.between(0, 255)
+    if (feeds === 'count' || feeds === 'pulses') return this.between(1, 3)
+    if (feeds !== 'duration') return this.between(0, 255)
     // A random duration moves in half seconds, so both its ends are on one.
     const steps = this.between(0, 6)
     return { min: steps.min / 2, max: steps.max / 2 }
@@ -245,11 +245,24 @@ class Draft {
 
   private addStep(): string {
     if (this.random.chance(0.35)) return this.add('wait', { duration: this.random.pick(typedSeconds) })
+    if (this.random.chance(0.15)) return this.addPulse()
     return this.add(this.random.pick(['setBrightness', 'setBrightness', 'setMotorSpeed'] as const), {
       target: this.target(),
       value: this.random.whole(0, 255),
       duration: this.random.pick(typedSeconds),
       easing: this.random.pick(['linear', 'easeIn', 'easeOut', 'easeInOut'] as const),
+    })
+  }
+
+  /** An Effect: its places may repeat or cover one another. */
+  private addPulse(): string {
+    return this.add('pulse', {
+      places: Array.from({ length: this.random.whole(1, 3) }, () => this.target()),
+      property: this.random.pick(['brightness', 'brightness', 'motorSpeed'] as const),
+      low: this.random.whole(0, 255),
+      high: this.random.whole(0, 255),
+      seconds: this.random.pick(typedSeconds),
+      pulses: this.random.whole(1, 3),
     })
   }
 

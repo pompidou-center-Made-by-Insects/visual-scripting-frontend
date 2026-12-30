@@ -1,5 +1,6 @@
 import { BODY, DONE, NEXT } from '../script/catalog'
-import type { NodeOf, NodeType, NumberRange, Script, ScriptNode } from '../script/types'
+import type { NodeOf, NumberRange, OrdinaryNodeType, Script, ScriptNode } from '../script/types'
+import type { AnalysedNode } from './effects'
 import { exportedSeconds } from './encoders'
 import type { Flow } from './flow'
 import { weights } from './limits'
@@ -45,7 +46,7 @@ export interface LoopLengthContext {
  * The Loop Length rule of one Node type: how long it is from the moment a Path
  * begins the Node until every Path that continues from it has ended.
  */
-export type LoopLengthRule<T extends NodeType> = (node: NodeOf<T>, ctx: LoopLengthContext) => LoopLength
+export type LoopLengthRule<T extends OrdinaryNodeType> = (node: NodeOf<T>, ctx: LoopLengthContext) => LoopLength
 
 /** No time at all. */
 export const NO_TIME: LoopLength = { shortest: 0, longest: 0, typical: 0 }
@@ -124,7 +125,7 @@ const repeated = (_node: ScriptNode, ctx: LoopLengthContext) => {
 const neverRun = () => NO_TIME
 
 /** One rule per Node type. The compiler insists on an entry for each. */
-export const loopLengthRules: { [T in NodeType]: LoopLengthRule<T> } = {
+export const loopLengthRules: { [T in OrdinaryNodeType]: LoopLengthRule<T> } = {
   start: instant,
   wait: timed,
   repeat: repeated,
@@ -165,7 +166,7 @@ export function loopLengthOf(script: Script, flow: Flow): LoopLength | null {
   const known = new Map<string, LoopLength>()
   const underway = new Set<string>()
 
-  const from = (node: ScriptNode): LoopLength => {
+  const from = (node: AnalysedNode): LoopLength => {
     const already = known.get(node.id)
     if (already) return already
     if (underway.has(node.id)) return unknown()
@@ -185,7 +186,7 @@ export function loopLengthOf(script: Script, flow: Flow): LoopLength | null {
       },
       unknown,
     }
-    const rule = loopLengthRules[node.type] as LoopLengthRule<NodeType>
+    const rule = loopLengthRules[node.type] as LoopLengthRule<OrdinaryNodeType>
     const length = rule(node, context)
 
     underway.delete(node.id)

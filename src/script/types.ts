@@ -67,14 +67,36 @@ export interface SetFields<Value> {
   easing: Easing
 }
 
+/** The two properties of a Cocoon that a Node can act on. */
+export type CocoonProperty = 'motorSpeed' | 'brightness'
+
+/**
+ * The fields of every Effect: a Node that stands for a ready-made arrangement
+ * of ordinary Nodes (ADR 6). Adding an Effect starts here; the compiler then
+ * asks for its catalog definition (`catalog.ts`) and for what it stands for
+ * (`effects.ts`), and for nothing in the Analyser.
+ */
+export interface EffectFields {
+  /** Its places rise to `high` and fall to `low` together, `pulses` times. */
+  pulse: {
+    places: Target[]
+    property: CocoonProperty
+    low: number | null
+    high: number | null
+    /** How long one rise and fall takes, in seconds. */
+    seconds: number | null
+    pulses: number | null
+  }
+}
+
 /**
  * The fields of every Node type. Adding a Node type starts here: add an entry,
  * then the compiler asks for its catalog definition (`catalog.ts`) and its
- * Analyser encoder (`src/analyser/encoders.ts`).
+ * Analyser encoder (`src/analyser/encoders.ts`). An Effect goes in `EffectFields`.
  *
  * A field is `null` while the artist has left it empty.
  */
-export interface NodeFields {
+export interface NodeFields extends EffectFields {
   start: Record<string, never>
   wait: {
     /** In seconds, as the artist types it. */
@@ -110,6 +132,11 @@ export interface NodeFields {
 
 export type NodeType = keyof NodeFields
 
+export type EffectType = keyof EffectFields
+
+/** Every Node type but the Effects: those that the Analyser's rules know and the Animation can hold. */
+export type OrdinaryNodeType = Exclude<NodeType, EffectType>
+
 export interface Position {
   x: number
   y: number
@@ -126,9 +153,11 @@ export type NodeOf<T extends NodeType> = {
 }[T]
 
 export type ScriptNode = NodeOf<NodeType>
+export type EffectNode = NodeOf<EffectType>
+export type OrdinaryNode = NodeOf<OrdinaryNodeType>
 
 /** Anything a field can hold. */
-export type FieldValue = number | boolean | Target | ChoiceOption[] | Easing | null
+export type FieldValue = number | boolean | Target | Target[] | ChoiceOption[] | Easing | CocoonProperty | null
 
 // --- Wires -----------------------------------------------------------------
 

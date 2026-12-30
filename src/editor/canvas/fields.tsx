@@ -3,13 +3,20 @@ import { ClassicPreset } from 'rete'
 import {
   definitionOf,
   easingLabels,
+  isEffect,
+  movePlace,
   newChoiceOption,
+  newPlace,
+  nodesStoodFor,
   optionLabel,
+  propertyLabels,
+  removePlace,
   setField,
   targetKey,
   targetOptions,
   weightLimits,
   type ChoiceOption,
+  type CocoonProperty,
   type Easing,
   type FieldDefinition,
   type FieldValue,
@@ -35,8 +42,31 @@ export class FieldControl extends ClassicPreset.Control {
   }
 }
 
-export function FieldControlView({ data }: { data: ClassicPreset.Control }) {
-  return data instanceof FieldControl ? <Field control={data} /> : null
+/** How many Nodes an Effect stands for, shown on it above its fields. */
+export class CountControl extends ClassicPreset.Control {
+  constructor(
+    readonly store: ScriptStore,
+    readonly nodeId: string,
+  ) {
+    super()
+  }
+}
+
+export function ControlView({ data }: { data: ClassicPreset.Control }) {
+  if (data instanceof FieldControl) return <Field control={data} />
+  return data instanceof CountControl ? <Count control={data} /> : null
+}
+
+function Count({ control }: { control: CountControl }) {
+  const script = useScript(control.store)
+  const node = script.nodes.find((n) => n.id === control.nodeId)
+  if (!node || !isEffect(node)) return null
+  const count = nodesStoodFor(script, node)
+  return (
+    <p className="effect-count">
+      {count === null ? 'Stands for no Nodes yet' : `Stands for ${count} ${count === 1 ? 'Node' : 'Nodes'}`}
+    </p>
+  )
 }
 
 function Field({ control }: { control: FieldControl }) {
@@ -53,8 +83,8 @@ function Field({ control }: { control: FieldControl }) {
   }
   // A Value Node wired into the field takes the place of the typed value, which is kept for when the wire goes.
   const source = valueNodeConnectedToField(script, node, field)
-  // A list of options holds several inputs, which a single <label> cannot label.
-  const Wrapper = field.kind === 'options' ? 'div' : 'label'
+  // A list of options or places holds several inputs, which a single <label> cannot label.
+  const Wrapper = field.kind === 'options' || field.kind === 'places' ? 'div' : 'label'
 
   return (
     // Keep presses inside a field from dragging the Node or zooming the canvas.
@@ -117,7 +147,11 @@ function renderField(
         <NumberField value={typeof value === 'number' ? value : null} onChange={change.continuous} min={0} step={0.1} />
       )
     case 'easing':
-      return <EasingField value={typeof value === 'string' ? value : 'linear'} onChange={change.once} />
+      return <ChoiceField value={value} labels={easingLabels} onChange={change.once} />
+    case 'property':
+      return <ChoiceField value={value} labels={propertyLabels} onChange={change.once} />
+    case 'places':
+      return <PlacesField value={Array.isArray(value) ? (value as Target[]) : []} onChange={change.once} mobile={mobile} />
     case 'toggle':
       return <input type="checkbox" checked={value === true} onChange={(event) => change.once(event.target.checked)} />
     case 'bound':
@@ -131,7 +165,13 @@ function isTarget(value: FieldValue): value is Target {
   return typeof value === 'object' && value !== null && 'kind' in value
 }
 
-function TargetField(props: { value: Target | null; onChange: (value: Target | null) => void; mobile: MobileSetup }) {
+function TargetField(props: {
+  value: Target | null
+  onChange: (value: Target | null) => void
+  mobile: MobileSetup
+  /** Says what the list is for where no label on the page does. */
+  label?: string
+}) {
   const options = targetOptions(props.mobile)
   const selected = props.value ? targetKey(props.value) : ''
   const known = options.some((option) => targetKey(option.target) === selected)
@@ -146,6 +186,7 @@ function TargetField(props: { value: Target | null; onChange: (value: Target | n
 
   return (
     <select
+      aria-label={props.label}
       value={selected}
       onChange={(event) =>
         props.onChange(options.find((o) => targetKey(o.target) === event.target.value)?.target ?? null)
@@ -233,12 +274,72 @@ function OptionsField(props: { value: ChoiceOption[]; change: Change }) {
   )
 }
 
-function EasingField(props: { value: Easing; onChange: (value: Easing) => void }) {
+/**
+ * The places of an Effect, in order: each can be picked, moved up or down and
+ * removed, and one more added. The same place may be listed twice.
+ */
+function PlacesField(props: { value: Target[]; onChange: (value: Target[]) => void; mobile: MobileSetup }) {
+  const { value: places, onChange, mobile } = props
   return (
-    <select value={props.value} onChange={(event) => props.onChange(event.target.value as Easing)}>
-      {(Object.keys(easingLabels) as Easing[]).map((easing) => (
-        <option key={easing} value={easing}>
-          {easingLabels[easing]}
+    <span className="places">
+      {places.map((place, index) => {
+        const number = index + 1
+        return (
+          // A place has no id: it is only its Target and where it stands in the list.
+          <span className="place" key={index}>
+            <TargetField
+              label={`Place ${number}`}
+              value={place}
+              onChange={(target) => target && onChange(places.map((old, i) => (i === index ? target : old)))}
+              mobile={mobile}
+            />
+            <button
+              type="button"
+              title="Move up"
+              aria-label={`Move place ${number} up`}
+              disabled={index === 0}
+              onClick={() => onChange(movePlace(places, index, -1))}
+            >
+              ↑
+            </button>
+            <button
+              type="button"
+              title="Move down"
+              aria-label={`Move place ${number} down`}
+              disabled={index === places.length - 1}
+              onClick={() => onChange(movePlace(places, index, 1))}
+            >
+              ↓
+            </button>
+            <button
+              type="button"
+              title="Remove this place"
+              aria-label={`Remove place ${number}`}
+              onClick={() => onChange(removePlace(places, index))}
+            >
+              ×
+            </button>
+          </span>
+        )
+      })}
+      <button type="button" title="Add a place" onClick={() => onChange([...places, newPlace(mobile, places)])}>
+        + Place
+      </button>
+    </span>
+  )
+}
+
+/** A list to pick one of a few named values from. */
+function ChoiceField<Value extends Easing | CocoonProperty>(props: {
+  value: FieldValue
+  labels: Record<Value, string>
+  onChange: (value: Value) => void
+}) {
+  return (
+    <select value={String(props.value)} onChange={(event) => props.onChange(event.target.value as Value)}>
+      {(Object.keys(props.labels) as Value[]).map((value) => (
+        <option key={value} value={value}>
+          {props.labels[value]}
         </option>
       ))}
     </select>

@@ -1,13 +1,23 @@
 import { definitionOf, VALUE, wiredValueKind, type FieldDefinition } from '../script/catalog'
-import type { NumberRange, Script, ScriptNode } from '../script/types'
+import type { NumberRange, Script, ScriptNode, Wire } from '../script/types'
 import { acceptedBy, acceptedWhenRandom, anyNumber } from './limits'
+
+/** What is asked of a Script here. The Value Nodes found in it are of whatever type its Nodes are. */
+interface Holding<Held extends ScriptNode> {
+  nodes: Held[]
+  wires: Wire[]
+}
 
 /**
  * The Value Node a field of a Node draws from, or `null` when the field holds
  * a typed value. A data wire counts only if it comes from a Value Node that
  * supplies what the field accepts; the editor makes no other kind.
  */
-export function valueNodeConnectedToField(script: Script, node: ScriptNode, field: FieldDefinition): ScriptNode | null {
+export function valueNodeConnectedToField<Held extends ScriptNode>(
+  script: Holding<Held>,
+  node: ScriptNode,
+  field: FieldDefinition,
+): Held | null {
   const accepts = wiredValueKind(field)
   if (!accepts) return null
   for (const wire of script.wires) {
@@ -19,7 +29,10 @@ export function valueNodeConnectedToField(script: Script, node: ScriptNode, fiel
 }
 
 /** Every Value Node the fields of a Node draw from, each with the field. */
-export function connectedValueNodes(script: Script, node: ScriptNode): { field: FieldDefinition; source: ScriptNode }[] {
+export function connectedValueNodes<Held extends ScriptNode>(
+  script: Holding<Held>,
+  node: ScriptNode,
+): { field: FieldDefinition; source: Held }[] {
   return definitionOf(node.type).fields.flatMap((field) => {
     const source = valueNodeConnectedToField(script, node, field)
     return source ? [{ field, source }] : []
