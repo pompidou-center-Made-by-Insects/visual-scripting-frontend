@@ -1,5 +1,6 @@
-import { useEffect, useRef, type MutableRefObject } from 'react'
+import { useEffect, useRef, useState, type MutableRefObject } from 'react'
 import type { Problem } from '../../analyser/problems'
+import { ContextMenu, type Menu } from '../ContextMenu'
 import type { ScriptStore } from '../store'
 import { createCanvas, type Canvas } from './createCanvas'
 
@@ -14,10 +15,13 @@ export function CanvasView(props: {
 }) {
   const { store, canvasRef, problems } = props
   const container = useRef<HTMLDivElement>(null)
+  /** The context menu that is open. Each opening is counted, so that every one is a menu of its own. */
+  const [open, setOpen] = useState<{ menu: Menu; count: number } | null>(null)
 
   useEffect(() => {
     if (!container.current) return
-    const canvas = createCanvas(container.current, store)
+    let count = 0
+    const canvas = createCanvas(container.current, store, (menu) => setOpen(menu && { menu, count: ++count }))
     canvasRef.current = canvas
     return () => {
       canvasRef.current = null
@@ -30,5 +34,10 @@ export function CanvasView(props: {
     canvasRef.current?.markProblems(problems)
   }, [store, canvasRef, problems])
 
-  return <div className="canvas" ref={container} />
+  return (
+    <>
+      <div className="canvas" ref={container} />
+      {open && <ContextMenu key={open.count} menu={open.menu} />}
+    </>
+  )
 }

@@ -1,4 +1,4 @@
-import { definitionOf, isValueNode, outputsOf, VALUE, wiredValueKind } from './catalog'
+import { catalog, definitionOf, isValueNode, outputsOf, VALUE, wiredValueKind } from './catalog'
 import { jsonCopy } from './jsonCopy'
 import { defaultMobileSetup } from './mobile'
 import type { ChoiceOption, FieldValue, NodeType, Position, Script, ScriptNode, Wire } from './types'
@@ -119,6 +119,38 @@ export function connect(script: Script, wire: Wire): Script {
     ? script.wires.filter((w) => !(isDataWire(script, w) && sameEnd(w, wire)))
     : script.wires
   return { ...script, wires: [...kept, wire] }
+}
+
+/** A wire with one end in place and the other still to be wired to something. */
+export type LooseWire = Pick<Wire, 'from'> | Pick<Wire, 'to'>
+
+/**
+ * Adds a Node at the loose end of a wire, wired on, as one edit. Where the wire
+ * could go to several places on the Node, it goes to the first: the first field
+ * that takes a number, or the first output. A Node it cannot be wired to is not added.
+ */
+export function addWiredNode(script: Script, type: NodeType, position: Position, loose: LooseWire): Script {
+  const added = addNode(script, type, position)
+  if (added === script) return script
+  const node = added.nodes.at(-1)
+  const wire = node && wiresTo(node, loose).find((candidate) => canConnect(added, candidate))
+  return wire ? connect(added, wire) : script
+}
+
+/** The Node types that can be added at the loose end of a wire (`addWiredNode`), in catalog order. */
+export function nodeTypesFitting(script: Script, loose: LooseWire): NodeType[] {
+  const types = Object.keys(catalog) as NodeType[]
+  return types.filter((type) => addWiredNode(script, type, { x: 0, y: 0 }, loose) !== script)
+}
+
+/** Every wire that would join the loose end to a port or field of the Node, allowed or not, in catalog order. */
+function wiresTo(node: ScriptNode, loose: LooseWire): Wire[] {
+  if ('from' in loose) {
+    const { inputs, fields } = definitionOf(node.type)
+    return [...inputs, ...fields].map(({ name }) => ({ from: loose.from, to: { nodeId: node.id, input: name } }))
+  }
+  const outputs = [...outputsOf(node).map(({ name }) => name), VALUE]
+  return outputs.map((output) => ({ from: { nodeId: node.id, output }, to: loose.to }))
 }
 
 /** Whether a wire carries a value from a Value Node into a field, rather than control flow. */

@@ -23,7 +23,8 @@ export function CatalogPanel(props: { onAdd: (type: NodeType) => void }) {
         Drag from a Node's output to the next Node's input to wire them. Drag from a Value Node's square socket to the
         square socket of a field to make that field random. Click a Node or a wire and press Delete to remove it.
         Where several wires share an input, click one first and then drag it off the input. Ctrl+click selects several
-        Nodes; Ctrl+C and Ctrl+V copy and paste them.
+        Nodes; Ctrl+C, Ctrl+X and Ctrl+V copy, cut and paste them. Right-click a Node, a wire or the canvas for a menu of
+        what can be done there. Drop a new wire on empty canvas to add a Node at its end.
       </p>
     </aside>
   )

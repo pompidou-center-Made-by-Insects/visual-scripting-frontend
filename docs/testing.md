@@ -78,6 +78,7 @@ It exits non-zero if the build or any flow fails. The build typechecks the flows
 | `feedbackPanels` | Builds a Script whose Loop Length and board budget are known, and reads both panels. |
 | `persistence` | Save, New and Open bring back the Script; so does a reload; an Animation opened as a Script is refused. |
 | `undoCopyPaste` | Undoes and redoes an added Node, a wire and a field edit by keyboard. Copies and pastes wired Nodes, without Start. The minimap shows the Nodes. |
+| `contextMenu` | Right-clicks the canvas, Nodes, a wire and a number box: adds, cuts, pastes and deletes from the menu, by mouse and keyboard. Drops new wires on empty canvas: the Nodes that fit are offered, and one is added wired on. |
 
 ### Screenshots
 

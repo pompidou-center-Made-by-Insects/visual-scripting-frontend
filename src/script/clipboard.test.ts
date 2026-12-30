@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { dataWire, node, script, wire } from '../analyser/testing'
-import { copyNodes, pasteNodes } from './clipboard'
+import { copyNodes, pasteNodes, pasteNodesAt } from './clipboard'
 import { removeNode, setField } from './operations'
 import type { Position, ScriptNode } from './types'
 
@@ -82,5 +82,32 @@ describe('copy and paste', () => {
     const pasted = pasteNodes(since, fragment, { x: 0, y: 0 })
 
     expect(pasted.nodes.at(-1)?.fields).toEqual({ duration: 2 })
+  })
+
+  it('pastes at a point with the top left corner of the group there, keeping its layout', () => {
+    // The corner is n2's left and top; n4 is 150 below it and n3 is 200 to its right.
+    const pasted = pasteNodesAt(s, copyNodes(s, ['n2', 'n3', 'n4']), { x: 1000, y: 700 })
+
+    expect(pasted.nodes.slice(5).map((n) => [n.type, n.position])).toEqual([
+      ['setBrightness', { x: 1000, y: 700 }],
+      ['wait', { x: 1200, y: 700 }],
+      ['randomNumber', { x: 1000, y: 850 }],
+    ])
+    expect(pasted.wires.slice(4)).toEqual([wire('n6', 'n7'), dataWire('n8', 'n7', 'duration')])
+  })
+
+  it('takes the corner from the whole group when no one Node is at it', () => {
+    const lowLeft = at({ x: 10, y: 90 }, node('a', 'wait', { duration: 1 }))
+    const highRight = at({ x: 60, y: 20 }, node('b', 'wait', { duration: 1 }))
+    const pasted = pasteNodesAt(s, { nodes: [lowLeft, highRight], wires: [] }, { x: 0, y: 0 })
+
+    expect(pasted.nodes.slice(5).map((n) => n.position)).toEqual([
+      { x: 0, y: 70 },
+      { x: 50, y: 0 },
+    ])
+  })
+
+  it('changes nothing when nothing copied is pasted at a point', () => {
+    expect(pasteNodesAt(s, copyNodes(s, []), { x: 5, y: 5 })).toBe(s)
   })
 })

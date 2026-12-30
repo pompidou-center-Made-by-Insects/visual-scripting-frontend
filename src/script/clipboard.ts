@@ -53,3 +53,10 @@ export function pasteNodes(script: Script, fragment: ScriptFragment, offset: Pos
   }
   return { ...next, wires: [...next.wires, ...wires] }
 }
+
+/** Pastes like `pasteNodes`, with the top left corner of the group at `corner`. The Nodes keep their places in the group. */
+export function pasteNodesAt(script: Script, fragment: ScriptFragment, corner: Position): Script {
+  const left = Math.min(...fragment.nodes.map((node) => node.position.x))
+  const top = Math.min(...fragment.nodes.map((node) => node.position.y))
+  return pasteNodes(script, fragment, { x: corner.x - left, y: corner.y - top })
+}
