@@ -77,3 +77,8 @@ export function numberOf(script: Script, node: ScriptNode, fieldName: string): n
   const typed = typedIn(node, fieldName)
   return accepts.fits(typed) ? typed : null
 }
+
+/** The least and the most a number can be: a typed one is both. What is not known, `null`, stays so. */
+export function asRange(number: number | NumberRange | null): NumberRange | null {
+  return typeof number === 'number' ? { min: number, max: number } : number
+}

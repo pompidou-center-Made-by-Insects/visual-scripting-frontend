@@ -1,6 +1,7 @@
 import { BODY, catalog, definitionOf, DONE, fieldsInUse, IN, isValueNode, NEXT, propertyLabels, VALUE, wiredValueKind } from './catalog'
 import { jsonCopy } from './jsonCopy'
 import { acceptedBy, exportedSeconds } from './limits'
+import { listed } from './listed'
 import { cocoonsOf, targetExists, targetKey, targetOptions } from './mobile'
 import { withoutCovered } from './places'
 import type {
@@ -10,7 +11,6 @@ import type {
   EffectType,
   MobileSetup,
   NodeOf,
-  NumberRange,
   OrdinaryNode,
   OrdinaryNodeType,
   Script,
@@ -18,7 +18,7 @@ import type {
   Target,
   Wire,
 } from './types'
-import { numberOf, rangeOf, valueNodeConnectedToField } from './values'
+import { asRange, numberOf, rangeOf, valueNodeConnectedToField } from './values'
 
 /**
  * What each Effect stands for (ADR 6). This is the one definition of it:
@@ -151,7 +151,7 @@ const expansions: { [T in EffectType]: (script: Script, effect: NodeOf<T>) => Ex
           .filter((field) => variesPerUse(script, effect, field))
           .map(
             (field) =>
-              `"${labelOf(effect, field)}" draws a new number for every use, because the Random Number wired into it varies per use. The two sides will not change equally. Turn off its "Vary per use" to give them the same number.`,
+              `"${labelOfField(effect, field)}" draws a new number for every use, because the Random Number wired into it varies per use. The two sides will not change equally. Turn off its "Vary per use" to give them the same number.`,
           ),
       },
     }
@@ -167,8 +167,8 @@ const expansions: { [T in EffectType]: (script: Script, effect: NodeOf<T>) => Ex
    */
   flicker: (script, effect) => {
     const { places, lowest, highest, seconds, beat } = effect.fields
-    const beats = rangeIn(script, effect, 'beat')
-    const time = rangeIn(script, effect, 'seconds')
+    const beats = asRange(numberOf(script, effect, 'beat'))
+    const time = asRange(numberOf(script, effect, 'seconds'))
     const beatCouldBeNothing = beats !== null && exportedSeconds(beats.min) === 0
     // In whole thousandths, as exported: the longest beat to the nearest, and the Seconds never up.
     const longestBeat = beats && Math.round(beats.max * 1000)
@@ -179,11 +179,11 @@ const expansions: { [T in EffectType]: (script: Script, effect: NodeOf<T>) => Ex
       ...numberReasons(effect, 'lowest'),
       ...numberReasons(effect, 'highest'),
       ...(lowest !== null && highest !== null && lowest > highest
-        ? [`"${labelOf(effect, 'lowest')}" is above "${labelOf(effect, 'highest')}".`]
+        ? [`"${labelOfField(effect, 'lowest')}" is above "${labelOfField(effect, 'highest')}".`]
         : []),
-      ...(beatCouldBeNothing ? [`"${labelOf(effect, 'beat')}" could be 0 seconds. Every beat must take some time.`] : []),
+      ...(beatCouldBeNothing ? [`"${labelOfField(effect, 'beat')}" could be 0 seconds. Every beat must take some time.`] : []),
       ...(!beatCouldBeNothing && beats && passes !== null && passes <= 0
-        ? [`"${labelOf(effect, 'seconds')}" must be longer than the longest beat, ${beats.max} seconds.`]
+        ? [`"${labelOfField(effect, 'seconds')}" must be longer than the longest beat, ${beats.max} seconds.`]
         : []),
     ]
     if (reasons.length > 0) return { ok: false, reasons }
@@ -327,12 +327,6 @@ function value(from: string, to: string, field: string): Wire {
   return { from: { nodeId: from, output: VALUE }, to: { nodeId: to, input: field } }
 }
 
-/** The least and the most a number field can be, typed or random, or `null` while it is not something the field accepts. */
-function rangeIn(script: Script, effect: EffectNode, field: string): NumberRange | null {
-  const number = numberOf(script, effect, field)
-  return typeof number === 'number' ? { min: number, max: number } : number
-}
-
 /**
  * The most whole thousandths of a second within a duration. Those of a decimal such as 0.29 may not
  * come out whole, so the nearest is taken, unless it is more than there is.
@@ -354,9 +348,9 @@ function numberReasons(effect: EffectNode, name: string): string[] {
 /** Why a list of places cannot be acted on: it has none, or one is no longer in the Mobile Setup. */
 function placesReasons(mobile: MobileSetup, effect: EffectNode, field: string): string[] {
   const places = valueOf(effect, field) as Target[]
-  if (places.length === 0) return [`"${labelOf(effect, field)}" is empty. Add at least one place.`]
+  if (places.length === 0) return [`"${labelOfField(effect, field)}" is empty. Add at least one place.`]
   if (places.every((place) => targetExists(mobile, place))) return []
-  return [`A place in "${labelOf(effect, field)}" no longer exists. Pick another, or remove it.`]
+  return [`A place in "${labelOfField(effect, field)}" no longer exists. Pick another, or remove it.`]
 }
 
 /** Why places cannot follow one another: each two in a row that share a Cocoon, on its own or through a Branch. */
@@ -380,16 +374,15 @@ function sharedBetweenReasons(mobile: MobileSetup, effect: EffectNode, one: stri
     target.kind === 'cocoon' && ones.has(target.cocoonId) && others.has(target.cocoonId) ? [label] : [],
   )
   if (names.length === 0) return []
-  const listed = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
   return [
-    `"${labelOf(effect, one)}" and "${labelOf(effect, other)}" share ${listed}, which cannot go down and up at once. Keep each Cocoon on one side only.`,
+    `"${labelOfField(effect, one)}" and "${labelOfField(effect, other)}" share ${listed(names)}, which cannot go down and up at once. Keep each Cocoon on one side only.`,
   ]
 }
 
 /** Why an Effect has nothing to act on: neither of its two on/off options is on. */
 function noneOnReasons(effect: EffectNode, [one, other]: [string, string]): string[] {
   if (valueOf(effect, one) === true || valueOf(effect, other) === true) return []
-  return [`Neither "${labelOf(effect, one)}" nor "${labelOf(effect, other)}" is on. Turn on at least one.`]
+  return [`Neither "${labelOfField(effect, one)}" nor "${labelOfField(effect, other)}" is on. Turn on at least one.`]
 }
 
 /** Whether the Nodes the field feeds can each draw a different number: a Random Number that varies per use is wired into it, and has more than one to give. */
@@ -404,13 +397,14 @@ function variesPerUse(script: Script, effect: EffectNode, field: string): boolea
 /** Only a Script file can hold a property there is not. */
 function propertyReasons(effect: EffectNode, field: string): string[] {
   if (Object.hasOwn(propertyLabels, String(valueOf(effect, field) as CocoonProperty | null))) return []
-  return [`"${labelOf(effect, field)}" must be one of ${Object.values(propertyLabels).join(', ')}.`]
+  return [`"${labelOfField(effect, field)}" must be one of ${Object.values(propertyLabels).join(', ')}.`]
 }
 
 function valueOf(effect: EffectNode, field: string): unknown {
   return (effect.fields as Record<string, unknown>)[field]
 }
 
-function labelOf(effect: EffectNode, field: string): string {
+/** What the artist calls the named field of an Effect. */
+function labelOfField(effect: EffectNode, field: string): string {
   return definitionOf(effect.type).fields.find(({ name }) => name === field)?.label ?? field
 }

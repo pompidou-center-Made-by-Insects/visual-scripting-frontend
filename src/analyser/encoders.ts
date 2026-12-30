@@ -86,26 +86,30 @@ type SetNode = Extract<AnimationNode, { target: AnimationTarget; value: unknown 
  */
 function set(type: SetNode['type']) {
   return (node: { fields: SetFields<number> }, ctx: EncodeContext): AnimationNode | null => {
-    const { target, easing } = node.fields
-    if (target === null) return null
-    const animationTarget = ctx.target(target)
     // Motor Speed and Brightness: a whole number from 0 to 255, or a random one.
     const value = ctx.number('value')
-    const duration = exportedSeconds(ctx.number('duration'))
-    if (!animationTarget || value === null || duration === null || !isEasing(easing)) return null
-    return { type, target: animationTarget, value, duration, easing, next: ctx.next(NEXT) }
+    const move = value === null ? null : moveOf(node.fields, ctx, { value })
+    return move && { type, ...move }
   }
 }
 
 /** The encoder of a Change: that of a Set, with a direction and an amount in the place of the value. */
 function change(type: AnimationChange['type']) {
   return (node: { fields: ChangeFields }, ctx: EncodeContext): AnimationChange | null => {
-    const { target, direction, easing } = node.fields
-    if (target === null) return null
-    const animationTarget = ctx.target(target)
+    const { direction } = node.fields
     const amount = ctx.number('amount')
-    const duration = exportedSeconds(ctx.number('duration'))
-    if (!animationTarget || !isDirection(direction) || amount === null || duration === null || !isEasing(easing)) return null
-    return { type, target: animationTarget, direction, amount, duration, easing, next: ctx.next(NEXT) }
+    const move = !isDirection(direction) || amount === null ? null : moveOf(node.fields, ctx, { direction, amount })
+    return move && { type, ...move }
   }
+}
+
+/**
+ * What a Set and a Change have in common: a Target, a duration and an easing, around `where`, which
+ * says where the level goes. `null` while any of it cannot be exported.
+ */
+function moveOf<Where extends object>(fields: Pick<ChangeFields, 'target' | 'easing'>, ctx: EncodeContext, where: Where) {
+  const target = fields.target && ctx.target(fields.target)
+  const duration = exportedSeconds(ctx.number('duration'))
+  if (!target || duration === null || !isEasing(fields.easing)) return null
+  return { target, ...where, duration, easing: fields.easing, next: ctx.next(NEXT) }
 }

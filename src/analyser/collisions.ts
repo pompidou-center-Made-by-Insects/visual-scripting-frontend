@@ -1,24 +1,26 @@
+import { propertyLabels } from '../script/catalog'
+import { listed } from '../script/listed'
 import { cocoonsOf, targetKey, targetOptions } from '../script/mobile'
-import type { MobileSetup, OrdinaryNodeType, Target } from '../script/types'
+import type { CocoonProperty, MobileSetup, OrdinaryNodeType, Target } from '../script/types'
 import { idOnCanvas, labelOf, type AnalysedNode } from './effects'
 import type { Flow } from './flow'
 import { parallelIn } from './parallel'
 import type { Problem } from './problems'
 
-/** The two properties of a Cocoon. They are independent: a command on one never touches the other. */
-type Property = 'Motor Speed' | 'Brightness'
-
-/** The property each ordinary Node type acts on, or `null` for a Node that acts on none. */
-const propertyOf: Record<OrdinaryNodeType, Property | null> = {
+/**
+ * The property each ordinary Node type acts on, or `null` for a Node that acts on none.
+ * The two are independent: a command on one never touches the other.
+ */
+const propertyOf: Record<OrdinaryNodeType, CocoonProperty | null> = {
   start: null,
   wait: null,
   randomChoice: null,
   repeat: null,
   waitForAll: null,
-  setMotorSpeed: 'Motor Speed',
-  changeMotorSpeed: 'Motor Speed',
-  setBrightness: 'Brightness',
-  changeBrightness: 'Brightness',
+  setMotorSpeed: 'motorSpeed',
+  changeMotorSpeed: 'motorSpeed',
+  setBrightness: 'brightness',
+  changeBrightness: 'brightness',
   randomNumber: null,
 }
 
@@ -66,7 +68,7 @@ export function collisionProblems(flow: Flow, mobile: MobileSetup): Problem[] {
 interface Actor {
   /** The first of the Nodes, which speaks for them all. */
   node: AnalysedNode
-  property: Property
+  property: CocoonProperty
   acts: Act[]
 }
 
@@ -84,7 +86,7 @@ function actorsOf(acts: Act[]): Actor[] {
 /** A Node that acts on a property of the Cocoons of its Target. */
 export interface Act {
   node: AnalysedNode
-  property: Property
+  property: CocoonProperty
   target: Target
   /** The ids of the Cocoons the Target covers, by the Mobile Setup. */
   cocoons: Set<string>
@@ -106,7 +108,7 @@ function collision(one: Actor, other: Actor, where: string): Problem {
   const outcome = [...one.acts, ...other.acts].some(({ node }) => 'amount' in node.fields)
     ? 'Whichever runs later wins: the earlier one stops part-way, and the amounts do not add up.'
     : 'Whichever runs later wins.'
-  const what = `the ${one.property} of ${where}`
+  const what = `the ${propertyLabels[one.property]} of ${where}`
   if (one.node === other.node) {
     return {
       severity: 'warning',
@@ -137,6 +139,5 @@ export function describeCocoons(mobile: MobileSetup, acts: Act[], cocoons: Set<s
     .sort((a, b) => narrowness[a.target.kind] - narrowness[b.target.kind])[0]
   if (whole) return whole.target.kind === 'mobile' ? 'the whole Mobile' : labels.get(targetKey(whole.target))!
   const inOrder = mobile.cocoons.map((cocoon) => cocoon.id).filter((cocoonId) => cocoons.has(cocoonId))
-  const names = inOrder.map((cocoonId) => labels.get(targetKey({ kind: 'cocoon', cocoonId }))!)
-  return names.length === 1 ? names[0]! : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
+  return listed(inOrder.map((cocoonId) => labels.get(targetKey({ kind: 'cocoon', cocoonId }))!))
 }

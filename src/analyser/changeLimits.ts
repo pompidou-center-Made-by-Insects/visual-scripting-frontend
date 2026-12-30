@@ -1,7 +1,7 @@
 import { BODY, definitionOf, DONE, levelLimits, NEXT } from '../script/catalog'
 import { exportedSeconds, isDirection } from '../script/limits'
 import type { MobileSetup, NodeOf, NumberRange, Script, ScriptNode } from '../script/types'
-import { numberOf } from '../script/values'
+import { asRange, numberOf } from '../script/values'
 import { actsOf, describeCocoons, type Act } from './collisions'
 import { fieldLabelOf, idOnCanvas, labelOf, type AnalysedNode } from './effects'
 import type { Flow, FlowWire } from './flow'
@@ -121,12 +121,11 @@ function changesPastLimit(acts: Act[], { script, flow, order, parallel, shared, 
 
   /** What a value or an amount can be, or `null` while its field holds nothing it accepts. */
   const read = (node: ScriptNode, field: string): Level | null => {
-    const number = numberOf(script, node, field)
-    if (number === null) return null
-    if (typeof number === 'number') return between({ min: number, max: number })
+    const range = asRange(numberOf(script, node, field))
+    if (!range) return null
     const slot = shared.readBy(node, field)?.slot
-    if (slot === undefined || number.min === number.max || !holdsStill(slot)) return between(number)
-    return { min: 0, max: 0, shared: new Map([[slot, { range: number, times: 1 }]]) }
+    if (slot === undefined || range.min === range.max || !holdsStill(slot)) return between(range)
+    return { min: 0, max: 0, shared: new Map([[slot, { range, times: 1 }]]) }
   }
 
   const given = new Map(acts.map((act) => [act, read(act.node, isChange(act) ? 'amount' : 'value')]))
@@ -226,8 +225,8 @@ function changesPastLimit(acts: Act[], { script, flow, order, parallel, shared, 
 
 /** The fewest and the most passes a Repeat can run, or `null` while that cannot be known. There is always one. */
 function passesOf(script: Script, flow: Flow, repeat: NodeOf<'repeat'>): NumberRange | null {
-  if (repeat.fields.runsFor !== 'seconds') return rangeOfNumber(numberOf(script, repeat, 'count'))
-  const time = rangeOfNumber(exportedSeconds(numberOf(script, repeat, 'seconds')))
+  if (repeat.fields.runsFor !== 'seconds') return asRange(numberOf(script, repeat, 'count'))
+  const time = asRange(exportedSeconds(numberOf(script, repeat, 'seconds')))
   const pass = passLengthOf(script, flow, repeat)
   if (!time || !pass) return null
   // Another pass begins while less than the time has gone by. In whole milliseconds, so that decimals divide exactly.
@@ -236,9 +235,6 @@ function passesOf(script: Script, flow: Flow, repeat: NodeOf<'repeat'>): NumberR
   if (milliseconds(pass.shortest) === 0) return null
   return { min: passesIn(time.min, pass.longest), max: passesIn(time.max, pass.shortest) }
 }
-
-const rangeOfNumber = (number: number | NumberRange | null): NumberRange | null =>
-  typeof number === 'number' ? { min: number, max: number } : number
 
 /** The Nodes of the flow, each after every Node that leads to it, or `null` if some lead back round. */
 function inOrder(flow: Flow): ScriptNode[] | null {

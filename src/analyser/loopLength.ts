@@ -1,7 +1,7 @@
 import { BODY, DONE, NEXT } from '../script/catalog'
 import { exportedSeconds, weights } from '../script/limits'
 import type { NodeOf, NumberRange, OrdinaryNodeType, Script, ScriptNode } from '../script/types'
-import { numberOf } from '../script/values'
+import { asRange, numberOf } from '../script/values'
 import { isStandIn, type AnalysedNode } from './effects'
 import type { Flow } from './flow'
 
@@ -226,11 +226,7 @@ function lengthWith(script: Script, flow: Flow, ask: (from: (node: AnalysedNode)
         if (duration === null) return unknown()
         return typeof duration === 'number' ? exactly(duration) : between(duration.min, duration.max)
       },
-      number: (fieldName) => {
-        const number = numberOf(script, node, fieldName)
-        if (number === null) return unknown()
-        return typeof number === 'number' ? { min: number, max: number } : number
-      },
+      number: (fieldName) => asRange(numberOf(script, node, fieldName)) ?? unknown(),
       unknown,
     }
     const rule = loopLengthRules[node.type] as LoopLengthRule<OrdinaryNodeType>
