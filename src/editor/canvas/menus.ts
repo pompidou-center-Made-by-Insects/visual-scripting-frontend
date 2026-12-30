@@ -1,19 +1,34 @@
-import { catalogByCategory, categoryLabels, type NodeType, type Wire } from '../../script'
+import { catalogByCategory, categoryLabels, expansionOf, isEffect, type NodeType, type Script, type Wire } from '../../script'
 import type { MenuEntry } from '../ContextMenu'
 
 /** What the canvas's context menus hold. What each entry does is handed in by the canvas (`createCanvas`). */
 
-/** The menu on a Node. It is all greyed out when it would act on Start alone, which can be neither copied nor removed. */
+/**
+ * The menu on a Node. Cut, Copy and Delete are greyed out when they would act on Start alone, which can be
+ * neither copied nor removed. `expand` is what `expandItem` gives for the Node.
+ */
 export function nodeMenu(
   nodeIds: string[],
   disabled: boolean,
   on: Record<'cut' | 'copy' | 'remove', (nodeIds: string[]) => void>,
+  expand: MenuEntry[],
 ): MenuEntry[] {
   return [
     { kind: 'action', label: 'Cut', shortcut: 'Ctrl+X', disabled, run: () => on.cut(nodeIds) },
     { kind: 'action', label: 'Copy', shortcut: 'Ctrl+C', disabled, run: () => on.copy(nodeIds) },
     { kind: 'action', label: 'Delete', shortcut: 'Del', disabled, run: () => on.remove(nodeIds) },
+    ...expand,
   ]
+}
+
+/** Expand, for the menu on an Effect, and nothing for any other Node. While it is impossible or ambiguous it is greyed out and says why. */
+export function expandItem(script: Script, nodeId: string, selected: string[], expand: (nodeId: string) => void): MenuEntry[] {
+  const effect = script.nodes.find((node) => node.id === nodeId)
+  if (!effect || !isEffect(effect)) return []
+  const expansion = expansionOf(script, effect)
+  let reasons = expansion.ok ? [] : expansion.reasons
+  if (selected.length > 1) reasons = ['Several Nodes are selected. Select only the Effect to expand.']
+  return [{ kind: 'action', label: 'Expand', disabledBecause: reasons, run: () => expand(nodeId) }]
 }
 
 export function wireMenu(wire: Wire, remove: (wire: Wire) => void): MenuEntry[] {

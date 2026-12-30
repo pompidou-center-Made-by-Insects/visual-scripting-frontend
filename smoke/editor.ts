@@ -121,11 +121,30 @@ export class Editor {
     await this.drag(node.getByTestId('title'), { x: canvas.x + to.x, y: canvas.y + to.y })
   }
 
+  /** Drags as `moveNode` does with Ctrl held, which moves every selected Node with it. */
+  async moveSelection(node: Locator, to: Point): Promise<void> {
+    await this.page.keyboard.down('Control')
+    await this.moveNode(node, to)
+    await this.page.keyboard.up('Control')
+  }
+
   /** Where the top left of a Node is on the canvas, in whole pixels. */
   async placeOf(node: Locator): Promise<Point> {
     const canvas = await boxOf(this.page.locator('.canvas'))
     const box = await boxOf(node)
     return { x: Math.round(box.x - canvas.x), y: Math.round(box.y - canvas.y) }
+  }
+
+  /** Passes if no two Nodes on the canvas overlap. */
+  async expectApart(): Promise<void> {
+    const boxes = await Promise.all((await this.nodes.all()).map(boxOf))
+    const overlapping = boxes.flatMap((a, i) =>
+      boxes
+        .slice(i + 1)
+        .filter((b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height)
+        .map((b) => [a, b]),
+    )
+    expect(overlapping, 'Nodes that overlap').toEqual([])
   }
 
   /** Selects Nodes together, as Ctrl+click does. */
@@ -147,6 +166,11 @@ export class Editor {
   menuItems(submenu?: string): Locator {
     const menu = submenu === undefined ? this.menu : this.page.getByRole('menu', { name: submenu, exact: true })
     return menu.locator(':scope > button')
+  }
+
+  /** Why the item of the context menu that is pointed at, or has the focus, is greyed out. */
+  get reason(): Locator {
+    return this.page.getByRole('tooltip')
   }
 
   /** Right-clicks a Node by its title, or a point of the canvas in pixels from its top left. */

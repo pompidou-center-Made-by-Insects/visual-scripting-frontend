@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
 
 /**
  * The menu that opens at the pointer. It shows whatever entries it is given;
@@ -6,7 +6,15 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from
  */
 
 export type MenuEntry =
-  | { kind: 'action'; label: string; shortcut?: string; disabled?: boolean; run(): void }
+  | {
+      kind: 'action'
+      label: string
+      shortcut?: string
+      disabled?: boolean
+      /** Why the item is greyed out, a sentence each, shown while it is pointed at or has the focus. With none, it is not greyed out. */
+      disabledBecause?: string[]
+      run(): void
+    }
   | { kind: 'submenu'; label: string; entries: MenuEntry[] }
   | { kind: 'heading'; label: string }
 
@@ -50,10 +58,22 @@ export function ContextMenu({ menu }: { menu: Menu }) {
 
 type Edges = Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>
 
+/** Places an element to the right of these edges, level with their top; to the left or upwards where there is no room. */
+function usePlaceBeside(ref: RefObject<HTMLElement>, beside: Edges | null) {
+  const { left, right, top, bottom } = beside ?? {}
+  useLayoutEffect(() => {
+    if (left === undefined || right === undefined || top === undefined || bottom === undefined) return
+    const element = ref.current!
+    const { width, height } = element.getBoundingClientRect()
+    element.style.left = `${Math.max(0, right + width <= window.innerWidth ? right : left - width)}px`
+    element.style.top = `${Math.max(0, top + height <= window.innerHeight ? top : bottom - height)}px`
+  }, [ref, left, right, top, bottom])
+}
+
 function MenuPanel(props: {
   label: string
   entries: MenuEntry[]
-  /** What the panel opens to the right of, level with its top; to the left or upwards where there is no room. */
+  /** What the panel opens beside (`usePlaceBeside`). */
   beside: Edges
   /** Where the focus goes: opened with the pointer, a submenu leaves it where it is. */
   focus: 'panel' | 'first' | 'none'
@@ -65,16 +85,9 @@ function MenuPanel(props: {
   const panel = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState<{ index: number; beside: Edges; focus: 'first' | 'none' } | null>(null)
 
-  useLayoutEffect(() => {
-    const element = panel.current!
-    const { width, height } = element.getBoundingClientRect()
-    const left = beside.right + width <= window.innerWidth ? beside.right : beside.left - width
-    const top = beside.top + height <= window.innerHeight ? beside.top : beside.bottom - height
-    element.style.left = `${Math.max(0, left)}px`
-    element.style.top = `${Math.max(0, top)}px`
-  }, [beside.left, beside.right, beside.top, beside.bottom])
+  usePlaceBeside(panel, beside)
 
-  /** This panel's own items that can be chosen, without those of an open submenu. */
+  /** This panel's own items that take the focus, without those of an open submenu. */
   const items = () => [...panel.current!.querySelectorAll<HTMLButtonElement>(':scope > button:not(:disabled)')]
 
   useLayoutEffect(() => {
@@ -129,6 +142,9 @@ function MenuPanel(props: {
           case 'heading':
             return <h3 key={index}>{entry.label}</h3>
           case 'action':
+            if (entry.disabledBecause?.length) {
+              return <ExplainedItem key={index} label={entry.label} reasons={entry.disabledBecause} onPoint={() => setOpen(null)} />
+            }
             return (
               <button
                 key={index}
@@ -187,5 +203,42 @@ function MenuPanel(props: {
         ) : null,
       )}
     </div>
+  )
+}
+
+/**
+ * An item that is greyed out and says why. The browser gives a `disabled` button
+ * neither the focus nor, reliably, the pointer, so this one is only marked as disabled.
+ */
+function ExplainedItem(props: { label: string; reasons: string[]; onPoint(): void }) {
+  const { label, reasons, onPoint } = props
+  const id = useId()
+  const tooltip = useRef<HTMLDivElement>(null)
+  /** Where the item is, while it has the focus. */
+  const [focused, setFocused] = useState<Edges | null>(null)
+  usePlaceBeside(tooltip, focused)
+
+  return (
+    <>
+      <button
+        type="button"
+        role="menuitem"
+        aria-disabled="true"
+        aria-describedby={id}
+        onPointerEnter={(event) => {
+          event.currentTarget.focus()
+          onPoint()
+        }}
+        onFocus={(event) => setFocused(event.currentTarget.getBoundingClientRect())}
+        onBlur={() => setFocused(null)}
+      >
+        {label}
+      </button>
+      <div className="context-menu-reason" role="tooltip" id={id} ref={tooltip} hidden={!focused}>
+        {reasons.map((reason) => (
+          <p key={reason}>{reason}</p>
+        ))}
+      </div>
+    </>
   )
 }
