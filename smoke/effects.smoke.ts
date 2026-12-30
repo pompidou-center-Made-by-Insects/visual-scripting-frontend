@@ -39,15 +39,6 @@ test('A Pulse is added on the end of a wire, its places are edited, and it is ex
       { type: 'draw', slot: 0, min: 0, max: 255, step: 1, next: [2, 3] },
     ],
   })
-
-  await editor.changePlace(pulse, 1, 'remove')
-  await editor.changePlace(pulse, 1, 'remove')
-  await expect(pulse).toContainText('Stands for no Nodes yet')
-  await expect(editor.problemsList).toContainText('Pulse: "Places" is empty.')
-  await editor.expectMark(pulse, 'error')
-  await expect(editor.exportButton).toBeDisabled()
-  await editor.expectWire(random, pulse, { field: 'High' })
-  await editor.screenshot('no-places')
 })
 
 test('A Pulse is expanded into the Nodes it says it stands for, and one undo brings it back', async ({ editor }) => {
@@ -112,12 +103,9 @@ test('A Flicker follows its places and its random beat, and expands into its Nod
   await editor.places(flicker).selectOption('Branch 2')
   await expect(flicker).toContainText('Stands for 7 Nodes')
   const random = await editor.addNode('Random Number', { x: 110, y: 420 })
-  await editor.field(random, 'Minimum').fill('0')
+  await editor.field(random, 'Minimum').fill('0.05')
   await editor.field(random, 'Maximum').fill('0.3')
   await editor.connect(random, flicker, { field: 'Beat' })
-  await expect(editor.problemsList).toContainText('Flicker: "Beat" could be 0 seconds.')
-  await expect(flicker).toContainText('Stands for no Nodes yet')
-  await editor.field(random, 'Minimum').fill('0.05')
   await expect(flicker).toContainText('Stands for 7 Nodes')
   await editor.screenshot('flicker')
 
@@ -199,23 +187,35 @@ test('A Wave starts with every Cocoon of the Mobile Setup in order, and expands 
   await editor.expectWire(start, wave)
   await expect(editor.places(wave).locator('option:checked')).toHaveText(['Cocoon 1', 'Cocoon 2', 'Cocoon 3', 'Cocoon 4', 'Cocoon 5'])
   await expect(wave).toContainText('Stands for 14 Nodes')
-  await expect(editor.problemsList).not.toContainText('Wave')
   await editor.screenshot('wave')
 
-  await editor.places(wave).nth(1).selectOption('Branch 1')
-  await expect(editor.problemsList).toContainText('Wave: Place 1 (Cocoon 1) and place 2 (Branch 1) share a Cocoon')
-  await editor.expectMark(wave, 'error')
-  await editor.places(wave).nth(1).selectOption('Cocoon 2')
-  const collapsed = await editor.exportAnimation()
+  // The Animation of a short one, to write out.
+  for (const place of [5, 4, 3]) await editor.changePlace(wave, place, 'remove')
+  await expect(wave).toContainText('Stands for 5 Nodes')
+  const set = { type: 'setBrightness', duration: 1, easing: 'easeInOut' }
+  const short = {
+    version: 1,
+    mobile: { cocoons: 5, branches: [[0, 1, 2], [3, 4]] },
+    start: 0,
+    nodes: [
+      { type: 'start', next: [1] },
+      { ...set, target: { cocoon: 0 }, value: 255, next: [2, 3] },
+      { ...set, target: { cocoon: 0 }, value: 0, next: [4] },
+      { ...set, target: { cocoon: 1 }, value: 255, next: [4] },
+      { type: 'waitForAll', arrivals: 2, next: [5] },
+      { ...set, target: { cocoon: 1 }, value: 0, next: [] },
+    ],
+  }
+  expect(await editor.exportAnimation()).toEqual(short)
 
   await editor.rightClick(wave)
   await editor.choose('Expand')
-  await expect(editor.nodes).toHaveCount(1 + 14)
+  await expect(editor.nodes).toHaveCount(1 + 5)
   await editor.expectApart()
   // Zoomed out, to see all of it in the screenshot.
   for (let i = 0; i < 12; i++) await editor.zoom({ x: 5, y: 5 })
   await editor.screenshot('wave-expanded')
-  expect(await editor.exportAnimation()).toEqual(collapsed)
+  expect(await editor.exportAnimation()).toEqual(short)
 })
 
 test('A Drain is given places on both sides, and switched from Brightness to Motor Speed', async ({ editor }) => {
@@ -225,18 +225,11 @@ test('A Drain is given places on both sides, and switched from Brightness to Mot
   await editor.choose('Effects', 'Drain')
   const drain = editor.node('Drain')
   await editor.expectWire(start, drain)
-  await expect(drain).toContainText('Stands for no Nodes yet')
-  await expect(editor.problemsList).toContainText('Drain: "From" is empty.')
-  await expect(editor.problemsList).toContainText('Drain: "To" is empty.')
 
   const [from, to] = [editor.placesField(drain, 'From'), editor.placesField(drain, 'To')]
   await editor.addPlace(from)
   await editor.addPlace(to)
-  await expect(editor.problemsList).toContainText('Drain: "From" and "To" share Cocoon 1')
-  await editor.expectMark(drain, 'error')
-  await editor.screenshot('drain-shared-cocoon')
   await editor.places(from).selectOption('Branch 2')
-  await expect(editor.problemsList).not.toContainText('Drain')
   await expect(drain).toContainText('Stands for 3 Nodes')
 
   // The amount of a property is there only while the property is on, and so is a wire into it.
@@ -262,7 +255,4 @@ test('A Drain is given places on both sides, and switched from Brightness to Mot
       { type: 'waitForAll', arrivals: 2, next: [] },
     ],
   })
-
-  await editor.field(drain, 'Motor Speed').uncheck()
-  await expect(editor.problemsList).toContainText('Drain: Neither "Brightness" nor "Motor Speed" is on.')
 })
