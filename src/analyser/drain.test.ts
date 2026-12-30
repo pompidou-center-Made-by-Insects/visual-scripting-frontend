@@ -171,6 +171,13 @@ describe('Random Numbers in a Drain', () => {
     ])
   })
 
+  it.each(['brightnessAmount', 'speedAmount', 'seconds'])('do not warn about one that varies per use but can only give one number, wired into %s', (field) => {
+    const s = fed(field, random('much', 5, 5, true), { motorSpeed: true })
+
+    expect(analysisOf(s).animation).not.toBeNull()
+    expect(analysisOf(s).problems).toEqual([])
+  })
+
   it('do not warn about a Drain that is not wired on from Start', () => {
     const s = script({ nodes: [start, drain('flow'), random('much', 1, 9, true)], wires: [dataWire('much', 'flow', 'brightnessAmount')] })
 

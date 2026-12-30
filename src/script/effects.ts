@@ -18,7 +18,7 @@ import type {
   Target,
   Wire,
 } from './types'
-import { numberOf, valueNodeConnectedToField } from './values'
+import { numberOf, rangeOf, valueNodeConnectedToField } from './values'
 
 /**
  * What each Effect stands for (ADR 6). This is the one definition of it:
@@ -392,11 +392,13 @@ function noneOnReasons(effect: EffectNode, [one, other]: [string, string]): stri
   return [`Neither "${labelOf(effect, one)}" nor "${labelOf(effect, other)}" is on. Turn on at least one.`]
 }
 
-/** Whether a Random Number that varies per use is wired into the field, so that the Nodes it feeds each draw their own. */
+/** Whether the Nodes the field feeds can each draw a different number: a Random Number that varies per use is wired into it, and has more than one to give. */
 function variesPerUse(script: Script, effect: EffectNode, field: string): boolean {
   const inUse = fieldsInUse(effect).find(({ name }) => name === field)
   const source = inUse && valueNodeConnectedToField(script, effect, inUse)
-  return source?.type === 'randomNumber' && source.fields.varyPerUse === true
+  if (source?.type !== 'randomNumber' || source.fields.varyPerUse !== true) return false
+  const range = rangeOf(source)
+  return range === null || range.min < range.max
 }
 
 /** Only a Script file can hold a property there is not. */
