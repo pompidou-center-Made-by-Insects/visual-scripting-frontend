@@ -647,3 +647,30 @@ button.primary {
   font: inherit;
   color: #6b7280;
 }
+
+.context-menu button[aria-disabled='true'] {
+  color: #9ca3af;
+  cursor: not-allowed;
+}
+
+/* Why the item with the focus is greyed out. `ContextMenu` places it. */
+.context-menu-reason {
+  position: fixed;
+  z-index: 1;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 280px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: #1f2937;
+  color: #fff;
+  line-height: 1.4;
+}
+
+.context-menu-reason p {
+  margin: 0;
+}
+
+.context-menu-reason p + p {
+  margin-top: 4px;
+}

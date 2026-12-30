@@ -194,9 +194,14 @@ export function sameWire(a: Wire, b: Wire): boolean {
 
 /** Ids are `n1`, `n2`, …: the next one is past the highest in use. */
 export function nextNodeId(script: Script): string {
+  return nextNodeIds(script, 1)[0]!
+}
+
+/** The ids to give this many new Nodes. */
+export function nextNodeIds(script: Script, count: number): string[] {
   const highest = script.nodes.reduce((max, node) => {
     const n = Number(node.id.slice(1))
     return Number.isInteger(n) && n > max ? n : max
   }, 0)
-  return `n${highest + 1}`
+  return Array.from({ length: count }, (_, i) => `n${highest + 1 + i}`)
 }

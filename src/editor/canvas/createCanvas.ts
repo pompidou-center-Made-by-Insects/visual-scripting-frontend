@@ -12,6 +12,7 @@ import {
   copyNodes,
   definitionOf,
   disconnect,
+  expandEffect,
   fieldsOf,
   isEffect,
   moveNode,
@@ -38,7 +39,7 @@ import type { Problem } from '../../analyser/problems'
 import type { Menu, MenuEntry } from '../ContextMenu'
 import type { ScriptStore } from '../store'
 import { ControlView, CountControl, FieldControl, ValueSocketView } from './fields'
-import { addNodeMenu, emptyCanvasMenu, nodeMenu, wireMenu } from './menus'
+import { addNodeMenu, emptyCanvasMenu, expandItem, nodeMenu, wireMenu } from './menus'
 import { MoveWireFlow } from './moveWireFlow'
 import { WireView } from './WireView'
 
@@ -326,24 +327,24 @@ export function createCanvas(
   /** Pastes a little to the side of what was copied, or of the last paste. */
   function paste() {
     const step = (pastes + 1) * 40
-    if (pasteWith((script) => pasteNodes(script, copied, { x: step, y: step }))) pastes += 1
+    if (addAndSelect((script) => pasteNodes(script, copied, { x: step, y: step }))) pastes += 1
   }
 
-  /** Makes an edit that adds what was last copied as new Nodes, selects them, and says whether there were any. */
-  function pasteWith(edit: (script: Script) => Script): boolean {
+  /** Makes an edit that adds Nodes, selects those that are new, and says whether there were any. */
+  function addAndSelect(edit: (script: Script) => Script): boolean {
     const before = new Set(store.get().nodes.map((node) => node.id))
     store.update(edit)
-    const pasted = store
+    const added = store
       .get()
       .nodes.filter((node) => !before.has(node.id))
       .map((node) => node.id)
-    if (pasted.length === 0) return false
-    // Once the canvas shows the new Nodes, select them, so they can be dragged into place or pasted over.
+    if (added.length === 0) return false
+    // Once the canvas shows the new Nodes, select them, so they can be dragged into place together.
     queue = queue.then(async () => {
       if (destroyed) return
       selectWire(null)
       await selector.unselectAll()
-      for (const id of pasted) {
+      for (const id of added) {
         if (editor.getNode(id)) await selectable.select(id, true)
       }
     })
@@ -430,7 +431,8 @@ export function createCanvas(
         void selectable.select(nodeId, false)
       }
       const nothingToDo = copyNodes(store.get(), nodeIds).nodes.length === 0
-      openMenu(at, nodeMenu(nodeIds, nothingToDo, { cut, copy, remove: deleteNodes }))
+      const expand = expandItem(store.get(), nodeId, nodeIds, (id) => addAndSelect((script) => expandEffect(script, id)))
+      openMenu(at, nodeMenu(nodeIds, nothingToDo, { cut, copy, remove: deleteNodes }, expand))
     } else if (wire) {
       selectWire(wire)
       openMenu(at, wireMenu(wire, deleteWire))
@@ -439,7 +441,7 @@ export function createCanvas(
       openMenu(
         at,
         emptyCanvasMenu(copied.nodes.length > 0, {
-          paste: () => pasteWith((script) => pasteNodesAt(script, copied, place)),
+          paste: () => addAndSelect((script) => pasteNodesAt(script, copied, place)),
           add: (type) => store.update((script) => addNode(script, type, place)),
         }),
       )
