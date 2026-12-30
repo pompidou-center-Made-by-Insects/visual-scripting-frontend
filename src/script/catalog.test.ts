@@ -7,7 +7,6 @@ import type { NodeFields, Script } from './types'
 const setFields = (duration: number | null): NodeFields['setBrightness'] => ({
   target: { kind: 'mobile' },
   value: 100,
-  perCocoon: false,
   duration,
   easing: 'easeInOut',
 })
@@ -19,7 +18,7 @@ function shown(s: Script, nodeId: string): string[] {
   return fieldsOf(s, asked).map((field) => field.name)
 }
 
-const withoutEasing = ['target', 'value', 'perCocoon', 'duration']
+const withoutEasing = ['target', 'value', 'duration']
 const withEasing = [...withoutEasing, 'easing']
 
 describe.each(['setBrightness', 'setMotorSpeed'] as const)('the fields a %s shows', (type) => {
@@ -71,7 +70,7 @@ describe('the fields of Nodes without conditions', () => {
       ],
     })
 
-    expect(s.nodes.map((n) => shown(s, n.id))).toEqual([[], ['duration'], ['options'], ['count'], [], ['min', 'max']])
+    expect(s.nodes.map((n) => shown(s, n.id))).toEqual([[], ['duration'], ['options'], ['count'], [], ['min', 'max', 'varyPerUse']])
   })
 })
 

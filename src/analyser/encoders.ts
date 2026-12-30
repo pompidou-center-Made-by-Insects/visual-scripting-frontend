@@ -1,5 +1,5 @@
 import { BODY, DONE, NEXT } from '../script/catalog'
-import type { NodeOf, NodeType, NumberRange, SetFields, Target } from '../script/types'
+import type { NodeOf, NodeType, SetFields, Target } from '../script/types'
 import type { AnimationNode, AnimationNumber, AnimationOption, AnimationTarget } from './animation'
 import { isEasing, weights } from './limits'
 
@@ -12,13 +12,11 @@ export interface EncodeContext {
   /** How many wires bring a Path to this Node: the number of times its index is referred to in the Animation. */
   arrivals(): number
   /**
-   * The named number field of this Node, as it ends up: the typed number, or the range of the Random
-   * Number wired into the field. `null` while that is not something the field accepts. A duration is
-   * in seconds, as the artist types it.
+   * The named number field of this Node, as it ends up: the typed number, or what the Random Number
+   * wired into the field gives, a range or the slot of a shared number. `null` while that is not
+   * something the field accepts. A duration is in seconds, as the artist types it.
    */
-  number(field: string): number | NumberRange | null
-  /** Whether a Value Node is wired into the named field of this Node, so that its value is random. */
-  wired(field: string): boolean
+  number(field: string): AnimationNumber | null
 }
 
 /**
@@ -27,8 +25,8 @@ export interface EncodeContext {
  */
 export type Encoder<T extends NodeType> = (node: NodeOf<T>, ctx: EncodeContext) => AnimationNode | null
 
-/** A Value Node is never encoded: it is inlined into the Nodes it is wired into, and is not reachable from Start. */
-const inlined = () => null
+/** A Value Node is never encoded: the fields it is wired into say what it gives them, and it is not reachable from Start. */
+const notExported = () => null
 
 /** One encoder per Node type. The compiler insists on an entry for each. */
 export const encoders: { [T in NodeType]: Encoder<T> } = {
@@ -61,7 +59,7 @@ export const encoders: { [T in NodeType]: Encoder<T> } = {
   setMotorSpeed: set('setMotor'),
   setBrightness: set('setBrightness'),
 
-  randomNumber: inlined,
+  randomNumber: notExported,
 }
 
 type SetNode = Extract<AnimationNode, { target: AnimationTarget; value: unknown }>
@@ -70,31 +68,27 @@ type SetNode = Extract<AnimationNode, { target: AnimationTarget; value: unknown 
  * The encoder of a Set: the property it changes is in its type, the rest of
  * its form is the same for every Set. `duration` and `easing` are always
  * present, so that a duration of 0 is an ordinary Set that happens to be
- * instant; `perCocoon` only says how a random value is drawn, so it is
- * exported only beside one.
+ * instant.
  */
 function set(type: SetNode['type']) {
   return (node: { fields: SetFields<number> }, ctx: EncodeContext): AnimationNode | null => {
-    const { target, perCocoon, easing } = node.fields
+    const { target, easing } = node.fields
     if (target === null) return null
     const animationTarget = ctx.target(target)
-    // Motor Speed and Brightness: a whole number from 0 to 255, or a range of them.
+    // Motor Speed and Brightness: a whole number from 0 to 255, or a random one.
     const value = ctx.number('value')
     const duration = exportedSeconds(ctx.number('duration'))
     if (!animationTarget || value === null || duration === null || !isEasing(easing)) return null
-    const common = ctx.wired('value')
-      ? { target: animationTarget, value, perCocoon: perCocoon === true }
-      : { target: animationTarget, value }
-    return { type, ...common, duration, easing, next: ctx.next(NEXT) }
+    return { type, target: animationTarget, value, duration, easing, next: ctx.next(NEXT) }
   }
 }
 
 /**
  * A duration as the Animation holds it: seconds, as the artist types them,
  * rounded to three decimals so that a thousandfold of it is a whole number,
- * which is what the firmware counts in. A Random Number wired in gives its
- * range in seconds as it is: its ends are always on a half second (`limits.ts`).
+ * which is what the firmware counts in. What a Random Number wired in gives is
+ * left as it is: the ends of its range are always on a half second (`limits.ts`).
  */
-export function exportedSeconds(duration: number | NumberRange | null): AnimationNumber | null {
+export function exportedSeconds<RangeOrSlot extends object>(duration: number | RangeOrSlot | null): number | RangeOrSlot | null {
   return typeof duration === 'number' ? Math.round(duration * 1000) / 1000 : duration
 }

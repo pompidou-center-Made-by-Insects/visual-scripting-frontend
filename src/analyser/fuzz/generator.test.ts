@@ -76,6 +76,7 @@ describe('the random Scripts', () => {
       }),
     )
     expect(new Set(fed.map((f) => f.field))).toEqual(new Set(['duration', 'value', 'count']))
+    expect(new Set(fed.map((f) => f.varyPerUse))).toEqual(new Set([true, false]))
     for (const { min, max } of fed.filter((f) => f.field === 'duration')) {
       expect(Number.isInteger(min! * 2) && Number.isInteger(max! * 2)).toBe(true)
     }

@@ -1,8 +1,9 @@
 import type { MobileSetup, NodeType, Script, ScriptNode, Target } from '../script/types'
-import type { Animation, AnimationNode, AnimationTarget } from './animation'
+import type { Animation, AnimationDraw, AnimationNode, AnimationTarget } from './animation'
 import { encoders, type EncodeContext, type Encoder } from './encoders'
 import type { Flow } from './flow'
-import { isWired, numberOf } from './values'
+import { sharedNumbersOf } from './sharedNumbers'
+import { numberOf } from './values'
 
 export interface Exported {
   /** The Animation, or `null` while a Node cannot be encoded. */
@@ -15,25 +16,53 @@ export interface Exported {
  * Builds the Animation from a Script and its flow. Nodes are indexed
  * breadth-first from Start, so Start is index 0 and Nodes not reachable from
  * Start are left out. Value Nodes are never reached, having no control-flow
- * ports: they are inlined into the Nodes they are wired into.
+ * ports: the fields they are wired into hold a range, or read a shared number.
+ * The `draw` steps that change the shared numbers come after all the Nodes, so
+ * that a Node's index is its place in the flow.
  */
 export function exportAnimation(script: Script, flow: Flow): Exported {
   const ordered = flow.nodes
   const indexOf = new Map(ordered.map((node, index) => [node.id, index]))
 
+  const shared = sharedNumbersOf(script, flow)
+  const wiredTo = (node: ScriptNode, output: string) =>
+    flow
+      .wiresFrom(node, output)
+      .map((wire) => indexOf.get(wire.to.id))
+      .filter((index) => index !== undefined)
+
+  // Where shared numbers are drawn at an output, its draws come first, one after another, and the last
+  // begins what is wired to it.
+  const draws: AnimationDraw[] = []
+  const firstDraws = new Map<ScriptNode, Map<string, number>>()
+  for (const node of ordered) {
+    for (const { output } of flow.exits(node)) {
+      const drawn = shared.drawnAt(node, output)
+      if (drawn.length === 0) continue
+      const first = ordered.length + draws.length
+      firstDraws.set(node, new Map(firstDraws.get(node)).set(output, first))
+      drawn.forEach(({ slot, range, step }, i) => {
+        const next = i === drawn.length - 1 ? wiredTo(node, output) : [first + i + 1]
+        draws.push({ type: 'draw', slot, min: range.min, max: range.max, step, next })
+      })
+    }
+  }
+
   const nodes: AnimationNode[] = []
   const refused: ScriptNode[] = []
   for (const node of ordered) {
     const context: EncodeContext = {
-      next: (output) =>
-        flow
-          .wiresFrom(node, output)
-          .map((wire) => indexOf.get(wire.to.id))
-          .filter((index) => index !== undefined),
+      next: (output) => {
+        const draw = firstDraws.get(node)?.get(output)
+        return draw === undefined ? wiredTo(node, output) : [draw]
+      },
       arrivals: () => flow.wiresInto(node).length,
       target: (target) => encodeTarget(target, script.mobile),
-      number: (field) => numberOf(script, node, field),
-      wired: (field) => isWired(script, node, field),
+      number: (field) => {
+        const number = numberOf(script, node, field)
+        const read = shared.readBy(node, field)
+        return number !== null && read ? { shared: read.slot } : number
+      },
     }
     const encoded = encode(node, context)
     if (encoded) nodes.push(encoded)
@@ -42,7 +71,7 @@ export function exportAnimation(script: Script, flow: Flow): Exported {
   if (refused.length > 0) return { animation: null, refused }
 
   return {
-    animation: { version: 1, mobile: encodeMobile(script.mobile), start: 0, nodes },
+    animation: { version: 1, mobile: encodeMobile(script.mobile), start: 0, nodes: [...nodes, ...draws] },
     refused,
   }
 }

@@ -10,5 +10,5 @@ The Mobile runs on an Arduino Uno R3 (2 KB RAM, 32 KB flash), which cannot parse
 ## Consequences
 
 - Pin assignments are not in the JSON; the firmware owns which pin drives which Cocoon.
-- Value Nodes do not exist in the export, so every consumer rolls its own value.
+- Value Nodes do not exist in the export, so every consumer rolls its own value. (Superseded by [ADR 5](0005-shared-numbers-are-drawn-by-steps-in-the-animation.md): consumers share one rolled value unless the artist asks otherwise.)
 - The editor's board budget is an estimate, because the real byte layout lives in the firmware repo.

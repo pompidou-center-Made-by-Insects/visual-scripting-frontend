@@ -7,7 +7,7 @@ import { acceptedBy, acceptedWhenRandom, anyNumber } from './limits'
  * a typed value. A data wire counts only if it comes from a Value Node that
  * supplies what the field accepts; the editor makes no other kind.
  */
-export function valueNodeInto(script: Script, node: ScriptNode, field: FieldDefinition): ScriptNode | null {
+export function valueNodeConnectedToField(script: Script, node: ScriptNode, field: FieldDefinition): ScriptNode | null {
   const accepts = wiredValueKind(field)
   if (!accepts) return null
   for (const wire of script.wires) {
@@ -16,6 +16,14 @@ export function valueNodeInto(script: Script, node: ScriptNode, field: FieldDefi
     if (source && definitionOf(source.type).supplies === accepts) return source
   }
   return null
+}
+
+/** Every Value Node the fields of a Node draw from, each with the field. */
+export function connectedValueNodes(script: Script, node: ScriptNode): { field: FieldDefinition; source: ScriptNode }[] {
+  return definitionOf(node.type).fields.flatMap((field) => {
+    const source = valueNodeConnectedToField(script, node, field)
+    return source ? [{ field, source }] : []
+  })
 }
 
 /**
@@ -48,17 +56,11 @@ export function numberOf(script: Script, node: ScriptNode, fieldName: string): n
   const accepts = field && acceptedBy(field)
   const acceptsRandom = field && acceptedWhenRandom(field)
   if (!accepts || !acceptsRandom) return null
-  const source = valueNodeInto(script, node, field)
+  const source = valueNodeConnectedToField(script, node, field)
   if (source) {
     const range = rangeOf(source)
     return range && acceptsRandom.fits(range.min) && acceptsRandom.fits(range.max) ? range : null
   }
   const typed = typedIn(node, fieldName)
   return accepts.fits(typed) ? typed : null
-}
-
-/** Whether a Value Node is wired into the named field of a Node. */
-export function isWired(script: Script, node: ScriptNode, fieldName: string): boolean {
-  const field = fieldNamed(node, fieldName)
-  return field !== undefined && valueNodeInto(script, node, field) !== null
 }

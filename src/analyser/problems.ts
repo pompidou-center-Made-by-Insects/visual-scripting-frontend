@@ -4,7 +4,7 @@ import type { MobileSetup, Script, ScriptNode, Target } from '../script/types'
 import { collisionProblems } from './collisions'
 import type { Flow } from './flow'
 import { acceptedBy, acceptedWhenRandom, isEasing, weights } from './limits'
-import { rangeOf, valueNodeInto } from './values'
+import { rangeOf, valueNodeConnectedToField, connectedValueNodes } from './values'
 import { waitForAllProblems } from './waitForAll'
 
 /** Which rule a problem comes from. One entry per rule of the language. */
@@ -74,17 +74,11 @@ export function findProblems(script: Script, flow: Flow): Problem[] {
   // Only the Nodes wired on from Start are exported, so only they must be complete.
   const reachable = flow.nodes
   const reached = new Set(reachable.map((node) => node.id))
-  // A Value Node is never wired on from Start. It is exported, inlined, when a Node that is draws from it.
+  // A Value Node is never wired on from Start. What it gives is exported when a Node that is draws from it.
   const unreachable = script.nodes.filter((node) => !reached.has(node.id) && !isValueNode(node.type))
   // The Value Nodes that are exported: those a Node wired on from Start draws from. Like any Node that is
   // not exported, a Value Node nothing draws from need not be complete.
-  const drawnFrom = new Set<ScriptNode>()
-  for (const node of reachable) {
-    for (const field of definitionOf(node.type).fields) {
-      const source = valueNodeInto(script, node, field)
-      if (source) drawnFrom.add(source)
-    }
-  }
+  const drawnFrom = new Set(reachable.flatMap((node) => connectedValueNodes(script, node).map(({ source }) => source)))
   return [
     ...reachable.flatMap((node) => [...emptyFields(node, script), ...unacceptedValues(node, script)]),
     ...reachable.flatMap((node) => missingTargets(node, script.mobile)),
@@ -117,7 +111,7 @@ export function unexplainedRefusals(refused: ScriptNode[], problems: Problem[], 
   )
   return refused
     .filter((node) => {
-      const sources = definitionOf(node.type).fields.flatMap((field) => valueNodeInto(script, node, field) ?? [])
+      const sources = connectedValueNodes(script, node).map(({ source }) => source)
       return ![node, ...sources].some((involved) => explained.has(involved.id))
     })
     .map((node) => ({
@@ -146,7 +140,7 @@ function emptyFields(node: ScriptNode, script: Script): Problem[] {
   const definition = definitionOf(node.type)
   const fields = node.fields as Record<string, unknown>
   return definition.fields
-    .filter((field) => field.kind !== 'toggle' && !valueNodeInto(script, node, field))
+    .filter((field) => field.kind !== 'toggle' && !valueNodeConnectedToField(script, node, field))
     .filter((field) => fields[field.name] === null || fields[field.name] === undefined)
     .map((field) => ({
       severity: 'error',
@@ -255,7 +249,7 @@ function unacceptedValues(node: ScriptNode, script: Script): Problem[] {
     const limits = acceptedBy(field)
     const randomLimits = acceptedWhenRandom(field)
     if (!limits || !randomLimits) continue
-    const source = valueNodeInto(script, node, field)
+    const source = valueNodeConnectedToField(script, node, field)
     if (source) {
       // A Random Number with no range yet has its own error.
       const range = rangeOf(source)

@@ -28,11 +28,12 @@ export interface BoardProfile {
  *   of the rest.
  * - `flashBytesPerNode`: the largest fixed-size Node, a Set with a random
  *   value and a random duration, packs into about 20 bytes (type, Target,
- *   value range, per-Cocoon flag, two 4-byte durations, easing, a count of
+ *   value range, two 4-byte durations, easing, a count of
  *   following Nodes and a few indexes). Every Set is that size, since every
  *   Set carries a duration and an easing. 32 leaves room for a Random
- *   Choice's options. With 8 KB that allows 256 Nodes, so a Node index still fits in
- *   one byte.
+ *   Choice's options. With 8 KB that allows 256 Nodes. The `draw` steps the
+ *   export adds for shared numbers are not counted, so a Script close to that
+ *   can have more indexes than fit in one byte.
  * - `maxPaths`: at an assumed 16 bytes of RAM for each running Path, 16 Paths
  *   take 256 bytes, an eighth of the RAM, which leaves the rest for Sets
  *   still in progress, the five PCA9685 channel values (one Brightness per

@@ -61,11 +61,6 @@ export interface SetFields<Value> {
   target: Target | null
   /** The typed value. A Value Node wired into the field takes its place. */
   value: Value | null
-  /**
-   * "Vary per Cocoon": when the value is random, every Cocoon in the Target
-   * draws its own instead of all sharing one. Left out means off.
-   */
-  perCocoon?: boolean
   /** In seconds, as the artist types it. A Value Node wired into the field takes its place. */
   duration: number | null
   /** How the change is paced. Kept while the duration is 0, when it makes no difference. */
@@ -100,10 +95,16 @@ export interface NodeFields {
   }
   /** Continues only once every wire into it has delivered a Path. It has nothing to fill in. */
   waitForAll: Record<string, never>
-  /** A Value Node: a number drawn between `min` and `max`, both included, by each Node it is wired into. */
+  /** A Value Node: a number drawn between `min` and `max`, both included, for the Nodes it is wired into. */
   randomNumber: {
     min: number | null
     max: number | null
+    /**
+     * "Vary per use": every use draws a new number, and each Cocoon of a Set's
+     * Target is a use of its own. Otherwise every Node wired to the Random
+     * Number shares one. Left out means off.
+     */
+    varyPerUse?: boolean
   }
 }
 

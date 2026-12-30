@@ -70,7 +70,7 @@ It exits non-zero if the build or any flow fails. The build typechecks the flows
 | File in `smoke/` | What the artist does, and what is checked |
 | --- | --- |
 | `firstAnimation` | Builds and exports Start → Set Brightness → Wait. |
-| `dataWire` | Wires a Random Number into a Set and varies it per Cocoon: the range is inlined in the Animation. The socket where a Path arrives refuses the data wire. |
+| `dataWire` | Wires a Random Number into two Sets: both read one shared number in the Animation, until it is set to vary per use and each holds the range. The socket where a Path arrives refuses the data wire. |
 | `setDuration` | Changes how long a Set takes, typed and random: its Easing shows only while it takes time, and both are exported. |
 | `parallelPaths` | Starts parallel Paths from one output, brings them together at a Wait for All, adds an option to a Random Choice, and wires a Repeat's Body and Done. |
 | `problems` | Empties a field: an error, a mark on the Node, and no Export until it is fixed. Leaves a Node unwired: a warning only. Tries to wire a cycle: refused. |

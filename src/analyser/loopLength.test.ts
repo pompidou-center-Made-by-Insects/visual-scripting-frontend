@@ -65,7 +65,7 @@ describe('Loop Length', () => {
     expect(loopLength).toEqual({ shortest: 5, longest: 9, typical: 7 })
   })
 
-  it('lets every Node wired to one Random Number draw its own duration', () => {
+  it('is at its shortest and longest when the number that Nodes share is', () => {
     const loopLength = loopLengthOf(
       script({
         nodes: [

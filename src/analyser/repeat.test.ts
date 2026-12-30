@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { unoR3 } from '../boards/profiles'
 import { BODY, DONE, IN } from '../script/catalog'
-import type { Wire } from '../script/types'
+import type { NodeFields, Wire } from '../script/types'
 import { analyse } from './analyse'
 import { dataWire, node, script, wire } from './testing'
 
@@ -38,7 +38,7 @@ describe('exporting a Repeat', () => {
         nodes: [
           node('start', 'start', {}),
           repeat('again', 3),
-          node('passes', 'randomNumber', { min: 2, max: 5 }),
+          node('passes', 'randomNumber', { min: 2, max: 5, varyPerUse: true }),
           wait('pass', 1),
         ],
         wires: [wire('start', 'again'), dataWire('passes', 'again', 'count'), body('again', 'pass')],
@@ -144,7 +144,7 @@ describe('Nodes wired on from a Repeat', () => {
 })
 
 describe('the count of a Repeat', () => {
-  const withCount = (count: number | null, passes?: { min: number | null; max: number | null }) =>
+  const withCount = (count: number | null, passes?: NodeFields['randomNumber']) =>
     analysisOf(
       script({
         nodes: [
@@ -212,7 +212,7 @@ describe('the count of a Repeat', () => {
   })
 
   it('is no problem when the range wired in is whole numbers within the limits, whatever was typed before', () => {
-    const { animation, problems } = withCount(null, { min: 1, max: 255 })
+    const { animation, problems } = withCount(null, { min: 1, max: 255, varyPerUse: true })
 
     expect(problems).toEqual([])
     expect(animation?.nodes[1]).toEqual({ type: 'repeat', count: { min: 1, max: 255 }, body: [2], done: [] })
@@ -238,7 +238,7 @@ describe('the Loop Length of a Repeat', () => {
         nodes: [
           node('start', 'start', {}),
           repeat('again', 1),
-          node('passes', 'randomNumber', { min: 2, max: 5 }),
+          node('passes', 'randomNumber', { min: 2, max: 5, varyPerUse: true }),
           wait('pass', 2),
           wait('after', 1),
         ],
@@ -261,8 +261,8 @@ describe('the Loop Length of a Repeat', () => {
         nodes: [
           node('start', 'start', {}),
           repeat('again', 1),
-          node('passes', 'randomNumber', { min: 2, max: 4 }),
-          node('pause', 'randomNumber', { min: 1, max: 3 }),
+          node('passes', 'randomNumber', { min: 2, max: 4, varyPerUse: true }),
+          node('pause', 'randomNumber', { min: 1, max: 3, varyPerUse: true }),
           node('pass', 'wait', { duration: null }),
         ],
         wires: [

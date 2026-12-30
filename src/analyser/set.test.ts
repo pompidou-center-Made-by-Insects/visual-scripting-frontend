@@ -66,7 +66,7 @@ describe('exporting a Set', () => {
       script({
         nodes: [
           node('start', 'start', {}),
-          node('time', 'randomNumber', { min: 0.5, max: 2.5 }),
+          node('time', 'randomNumber', { min: 0.5, max: 2.5, varyPerUse: true }),
           node('n', 'setMotorSpeed', { target: { kind: 'mobile' }, value: 200, duration: 0, easing: 'easeOut' }),
         ],
         wires: [wire('start', 'n'), dataWire('time', 'n', 'duration')],
