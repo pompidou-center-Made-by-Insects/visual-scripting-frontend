@@ -23,6 +23,20 @@ const branch = (branchId: string): Target => ({ kind: 'branch', branchId })
 
 /** For each Effect, sets of fields and wires that together use all it can stand for. Each must be free of errors. */
 const cases: { [T in EffectType]: Record<string, Case<T>> } = {
+  flicker: {
+    'as added': {},
+    'several places, over a short time': {
+      fields: { places: [cocoon('c5'), branch('b1'), cocoon('c2')], lowest: 40, highest: 41, seconds: 0.3, beat: 0.1 },
+    },
+    'a shared beat': {
+      fields: { places: [branch('b2')] },
+      random: { beat: { min: 0.05, max: 0.3 } },
+    },
+    'a beat that varies per use': {
+      fields: { places: [cocoon('c1')] },
+      random: { beat: { min: 0.05, max: 0.3, varyPerUse: true } },
+    },
+  },
   pulse: {
     'as added': {},
     'several places on Motor Speed, upside down': {

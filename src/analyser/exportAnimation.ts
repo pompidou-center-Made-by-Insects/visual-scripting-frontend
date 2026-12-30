@@ -1,10 +1,10 @@
 import type { MobileSetup, OrdinaryNodeType, ScriptNode, Target } from '../script/types'
+import { numberOf } from '../script/values'
 import type { Animation, AnimationDraw, AnimationNode, AnimationTarget } from './animation'
 import type { AnalysedNode, AnalysedScript } from './effects'
 import { encoders, type EncodeContext, type Encoder } from './encoders'
 import type { Flow } from './flow'
 import { sharedNumbersOf } from './sharedNumbers'
-import { numberOf } from './values'
 
 export interface Exported {
   /** The Animation, or `null` while a Node cannot be encoded. */

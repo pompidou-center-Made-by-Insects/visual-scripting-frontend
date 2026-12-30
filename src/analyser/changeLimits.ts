@@ -1,15 +1,14 @@
 import { BODY, definitionOf, DONE, levelLimits, NEXT } from '../script/catalog'
+import { exportedSeconds, isDirection } from '../script/limits'
 import type { MobileSetup, NodeOf, NumberRange, Script, ScriptNode } from '../script/types'
+import { numberOf } from '../script/values'
 import { actsOf, describeCocoons, type Act } from './collisions'
 import { fieldLabelOf, idOnCanvas, labelOf, type AnalysedNode } from './effects'
-import { exportedSeconds } from './encoders'
 import type { Flow, FlowWire } from './flow'
-import { isDirection } from './limits'
 import { passLengthOf } from './loopLength'
 import { parallelIn, type Parallel } from './parallel'
 import type { Problem } from './problems'
 import { sharedNumbersOf, type SharedNumbers } from './sharedNumbers'
-import { numberOf } from './values'
 
 /**
  * The limit warning: one for every Change whose amount could take a Cocoon

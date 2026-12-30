@@ -21,7 +21,7 @@ import {
   type MobileSetup,
   type Target,
 } from '../../script'
-import { valueNodeConnectedToField } from '../../analyser/values'
+import { valueNodeConnectedToField } from '../../script/values'
 import { useScript, type ScriptStore } from '../store'
 
 /**
