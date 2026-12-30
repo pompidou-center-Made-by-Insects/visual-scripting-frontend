@@ -1,10 +1,9 @@
 import { BODY, DONE, NEXT } from '../script/catalog'
+import { exportedSeconds, weights } from '../script/limits'
 import type { NodeOf, NumberRange, OrdinaryNodeType, Script, ScriptNode } from '../script/types'
+import { numberOf } from '../script/values'
 import { isStandIn, type AnalysedNode } from './effects'
-import { exportedSeconds } from './encoders'
 import type { Flow } from './flow'
-import { weights } from './limits'
-import { numberOf } from './values'
 
 /**
  * How long one pass of the Animation takes, from Start until every Path has

@@ -1,5 +1,5 @@
-import { directionLabels, easingLabels, levelLimits, weightLimits, type FieldDefinition } from '../script/catalog'
-import type { Direction, Easing, NumberRange } from '../script/types'
+import { directionLabels, easingLabels, levelLimits, weightLimits, type FieldDefinition } from './catalog'
+import type { Direction, Easing, NumberRange } from './types'
 
 /**
  * What each kind of field accepts. This is the one definition of it: the
@@ -45,6 +45,16 @@ const seconds: Accepts = {
 const secondsOnStep: Accepts = {
   fits: (value): value is number => seconds.fits(value) && Math.round(value * 20) / 20 === value,
   described: 'seconds in steps of 0.05 (0, 0.05, 0.1, 0.15, …)',
+}
+
+/**
+ * A duration as the Animation holds it: seconds, as the artist types them,
+ * rounded to three decimals so that a thousandfold of it is a whole number,
+ * which is what the firmware counts in. What a Random Number wired in gives is
+ * left as it is: the ends of its range are always on a step of 0.05 seconds.
+ */
+export function exportedSeconds<RangeOrSlot extends object>(duration: number | RangeOrSlot | null): number | RangeOrSlot | null {
+  return typeof duration === 'number' ? Math.round(duration * 1000) / 1000 : duration
 }
 
 /** A bound of a Random Number: what it may be is up to the fields it is wired into. */

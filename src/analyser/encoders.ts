@@ -1,7 +1,7 @@
 import { BODY, DONE, NEXT } from '../script/catalog'
+import { exportedSeconds, isDirection, isEasing, weights } from '../script/limits'
 import type { ChangeFields, NodeOf, OrdinaryNodeType, SetFields, Target } from '../script/types'
 import type { AnimationChange, AnimationNode, AnimationNumber, AnimationOption, AnimationTarget } from './animation'
-import { isDirection, isEasing, weights } from './limits'
 
 /** What an encoder can ask of the export while turning one Node into its Animation form. */
 export interface EncodeContext {
@@ -108,14 +108,4 @@ function change(type: AnimationChange['type']) {
     if (!animationTarget || !isDirection(direction) || amount === null || duration === null || !isEasing(easing)) return null
     return { type, target: animationTarget, direction, amount, duration, easing, next: ctx.next(NEXT) }
   }
-}
-
-/**
- * A duration as the Animation holds it: seconds, as the artist types them,
- * rounded to three decimals so that a thousandfold of it is a whole number,
- * which is what the firmware counts in. What a Random Number wired in gives is
- * left as it is: the ends of its range are always on a step of 0.05 seconds (`limits.ts`).
- */
-export function exportedSeconds<RangeOrSlot extends object>(duration: number | RangeOrSlot | null): number | RangeOrSlot | null {
-  return typeof duration === 'number' ? Math.round(duration * 1000) / 1000 : duration
 }

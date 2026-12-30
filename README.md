@@ -71,7 +71,7 @@ Expanding is one edit, `expandEffect` in `src/script/expand.ts`. It gives the No
 
 ### What a field accepts, and the problems list
 
-`src/analyser/limits.ts` is the one definition of what each kind of field accepts: which numbers when typed (`acceptedBy`) and when a Random Number is wired in (`acceptedWhenRandom`: a random duration moves in steps of 0.05 seconds), which easings exist. The encoders, the Loop Length and the problems list (`src/analyser/problems.ts`) all read a field through it (`numberOf` in `values.ts`), so a value the export refuses is always one the problems list reports. A new limit goes there, not into an encoder.
+`src/script/limits.ts` is the one definition of what each kind of field accepts: which numbers when typed (`acceptedBy`) and when a Random Number is wired in (`acceptedWhenRandom`: a random duration moves in steps of 0.05 seconds), which easings exist. The encoders, the Loop Length and the problems list (`src/analyser/problems.ts`) all read a field through it (`numberOf` in `src/script/values.ts`), so a value the export refuses is always one the problems list reports. A new limit goes there, not into an encoder. Both files are part of the Script model, so that an Effect that calculates with a number reads it the same way.
 
 `analyse` returns no Animation only when the problems list holds an error. As a guarantee, a Node whose encoder gives up with no error to account for it gets a `cannotExport` error (`unexplainedRefusals`); seeing one means a rule is missing from `problems.ts`.
 

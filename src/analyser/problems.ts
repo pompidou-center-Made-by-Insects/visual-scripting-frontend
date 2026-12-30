@@ -1,12 +1,12 @@
 import { directionLabels, easingLabels, fieldsInUse, isValueNode, optionLabel, type FieldDefinition } from '../script/catalog'
+import { acceptedBy, acceptedWhenRandom, isDirection, isEasing, weights } from '../script/limits'
 import { targetExists } from '../script/mobile'
 import type { MobileSetup, Script, Target } from '../script/types'
+import { rangeOf, valueNodeConnectedToField, connectedValueNodes } from '../script/values'
 import { collisionProblems } from './collisions'
 import { fieldLabelOf, idOnCanvas, labelOf, type AnalysedNode, type AnalysedScript } from './effects'
 import type { Flow } from './flow'
-import { acceptedBy, acceptedWhenRandom, isDirection, isEasing, weights } from './limits'
 import { repeatsThatCouldStick } from './loopLength'
-import { rangeOf, valueNodeConnectedToField, connectedValueNodes } from './values'
 import { waitForAllProblems } from './waitForAll'
 
 /** Which rule a problem comes from. One entry per rule of the language. */

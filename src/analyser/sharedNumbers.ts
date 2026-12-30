@@ -1,7 +1,7 @@
 import { BODY, NEXT } from '../script/catalog'
 import type { NumberRange, Script, ScriptNode } from '../script/types'
+import { rangeOf, connectedValueNodes } from '../script/values'
 import type { Flow } from './flow'
-import { rangeOf, connectedValueNodes } from './values'
 
 /**
  * A shared number: what a Random Number that does not vary per use gives to

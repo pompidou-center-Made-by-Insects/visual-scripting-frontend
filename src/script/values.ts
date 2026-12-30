@@ -1,5 +1,5 @@
-import { definitionOf, fieldsInUse, VALUE, wiredValueKind, type FieldDefinition } from '../script/catalog'
-import type { NumberRange, Script, ScriptNode, Wire } from '../script/types'
+import { definitionOf, fieldsInUse, VALUE, wiredValueKind, type FieldDefinition } from './catalog'
+import type { NumberRange, Script, ScriptNode, Wire } from './types'
 import { acceptedBy, acceptedWhenRandom, anyNumber } from './limits'
 
 /** What is asked of a Script here. The Value Nodes found in it are of whatever type its Nodes are. */
