@@ -1,13 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { unoR3 } from '../boards/profiles'
-import type { NodeFields, Script, ScriptNode, Target } from '../script/types'
+import type { NodeFields, Script, ScriptNode } from '../script/types'
 import { analyse } from './analyse'
-import { dataWire, node, script, wire } from './testing'
+import { branch, cocoon, dataWire, node, script, wire } from './testing'
 
 const analysisOf = (s: Script) => analyse(s, unoR3)
-
-const cocoon = (cocoonId: string): Target => ({ kind: 'cocoon', cocoonId })
-const branch = (branchId: string): Target => ({ kind: 'branch', branchId })
 
 const start = node('start', 'start', {})
 const wait = (id: string, duration = 1) => node(id, 'wait', { duration })
@@ -63,7 +60,6 @@ describe('what a Wave exports', () => {
     expect(boardBudget).toMatchObject({ nodes: 4, paths: { most: 1 } })
   })
 })
-
 
 describe('what a Wave costs', () => {
   it('adds one rise for each place, and the last fall, to the Loop Length', () => {
@@ -165,7 +161,7 @@ describe('Paths into a Wave', () => {
   })
 
   it('may meet at a Wait for All before it, or be the options of a Random Choice', () => {
-    const joined = script({
+    const together = script({
       nodes: [start, wait('a'), wait('b'), node('all', 'waitForAll', {}), wave('ripple')],
       wires: [wire('start', 'a'), wire('start', 'b'), wire('a', 'all'), wire('b', 'all'), wire('all', 'ripple')],
     })
@@ -174,7 +170,7 @@ describe('Paths into a Wave', () => {
       wires: [wire('start', 'choice'), wire('choice', 'a', 'o1'), wire('a', 'ripple'), wire('choice', 'ripple', 'o2')],
     })
 
-    expect(analysisOf(joined).problems).toEqual([])
+    expect(analysisOf(together).problems).toEqual([])
     expect(analysisOf(chosen).problems).toEqual([])
   })
 })

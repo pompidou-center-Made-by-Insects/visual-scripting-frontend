@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { builtMobile, node, script } from '../analyser/testing'
+import { branch, builtMobile, cocoon, node, script } from '../analyser/testing'
 import { setField } from './operations'
 import { movePlace, newPlace, removePlace, withoutCovered } from './places'
 import type { MobileSetup, Target } from './types'
 
-const cocoon = (cocoonId: string): Target => ({ kind: 'cocoon', cocoonId })
-const branch = (branchId: string): Target => ({ kind: 'branch', branchId })
 const mobile: Target = { kind: 'mobile' }
 
 describe('editing a list of places', () => {

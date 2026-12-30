@@ -2,12 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { unoR3 } from '../boards/profiles'
 import type { NodeFields, Script, ScriptNode, Target } from '../script/types'
 import { analyse } from './analyse'
-import { dataWire, node, script, wire } from './testing'
+import { branch, cocoon, dataWire, node, script, wire } from './testing'
 
 const analysisOf = (s: Script) => analyse(s, unoR3)
 
-const cocoon = (cocoonId: string): Target => ({ kind: 'cocoon', cocoonId })
-const branch = (branchId: string): Target => ({ kind: 'branch', branchId })
 const mobile: Target = { kind: 'mobile' }
 
 const start = node('start', 'start', {})

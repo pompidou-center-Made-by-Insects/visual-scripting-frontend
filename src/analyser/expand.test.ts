@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { unoR3 } from '../boards/profiles'
 import { BODY, catalog, DONE } from '../script/catalog'
 import { expandEffect } from '../script/expand'
-import type { EffectType, NodeFields, Script, ScriptNode, Target, Wire } from '../script/types'
+import type { EffectType, NodeFields, Script, ScriptNode, Wire } from '../script/types'
 import { analyse } from './analyse'
-import { dataWire, node, script, wire } from './testing'
+import { branch, cocoon, dataWire, node, script, wire } from './testing'
 
 /**
  * An Effect plays the same collapsed and expanded (ADR 6). A new Effect joins
@@ -17,9 +17,6 @@ interface Case<T extends EffectType> {
   /** The fields with a Random Number of their own wired in. */
   random?: { [Field in keyof NodeFields[T]]?: NodeFields['randomNumber'] }
 }
-
-const cocoon = (cocoonId: string): Target => ({ kind: 'cocoon', cocoonId })
-const branch = (branchId: string): Target => ({ kind: 'branch', branchId })
 
 /** For each Effect, sets of fields and wires that together use all it can stand for. Each must be free of errors. */
 const cases: { [T in EffectType]: Record<string, Case<T>> } = {

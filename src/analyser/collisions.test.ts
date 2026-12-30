@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { unoR3 } from '../boards/profiles'
 import { BODY, DONE } from '../script/catalog'
 import { analyse } from './analyse'
-import { node, builtMobile, script, wire } from './testing'
+import { branch, builtMobile, cocoon, node, script, wire } from './testing'
 import type { Direction, ScriptNode, Target } from '../script/types'
 
 const analysisOf = (s: Parameters<typeof analyse>[0]) => analyse(s, unoR3)
@@ -12,8 +12,6 @@ const collisionsOf = (s: Parameters<typeof analyse>[0]) =>
     .problems.filter((problem) => problem.kind === 'collision')
     .map((problem) => [problem.nodeId, ...(problem.relatedNodeIds ?? [])])
 
-const cocoon = (cocoonId: string): Target => ({ kind: 'cocoon', cocoonId })
-const branch = (branchId: string): Target => ({ kind: 'branch', branchId })
 const mobile: Target = { kind: 'mobile' }
 
 const start = node('start', 'start', {})

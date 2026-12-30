@@ -3,14 +3,11 @@ import { unoR3 } from '../boards/profiles'
 import { BODY, catalog } from '../script/catalog'
 import { isEffect, nodesStoodFor } from '../script/effects'
 import { placeCocoon } from '../script/mobile'
-import type { NodeFields, Script, ScriptNode, Target } from '../script/types'
+import type { NodeFields, Script, ScriptNode } from '../script/types'
 import { analyse } from './analyse'
-import { dataWire, node, script, wire } from './testing'
+import { branch, cocoon, dataWire, node, script, wire } from './testing'
 
 const analysisOf = (s: Script) => analyse(s, unoR3)
-
-const cocoon = (cocoonId: string): Target => ({ kind: 'cocoon', cocoonId })
-const branch = (branchId: string): Target => ({ kind: 'branch', branchId })
 
 const start = node('start', 'start', {})
 const flicker = (id: string, fields: Partial<NodeFields['flicker']> = {}) =>

@@ -1,12 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { dataWire, node, script, wire } from '../analyser/testing'
+import { cocoon, dataWire, node, script, wire } from '../analyser/testing'
 import { BODY, DONE } from './catalog'
 import { isEffect, nodesStoodFor } from './effects'
 import { arrangeLeftToRight, expandEffect } from './expand'
 import { recordEdit, startHistory, undoEdit } from './history'
 import type { NodeFields, OrdinaryNode, Script, ScriptNode, Target } from './types'
-
-const cocoon = (cocoonId: string): Target => ({ kind: 'cocoon', cocoonId })
 
 const at = (x: number, y: number, made: ScriptNode): ScriptNode => ({ ...made, position: { x, y } })
 const pulse = (id: string, fields: Partial<NodeFields['pulse']> = {}) =>

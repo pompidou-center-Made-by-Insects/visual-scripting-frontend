@@ -101,10 +101,10 @@ describe('a level the editor can work out', () => {
     expect(warnedInLine(set('light', 0), motor, faster)).toEqual(['n'])
   })
 
-  it('holds past a parallel Path that leaves the property alone, joined or not', () => {
-    const nodes = [set('set', 200), wait('w'), wait('v'), all('join'), up('n', 100)]
-    expect(warnedIn(nodes, [...chain('start', 'set', 'join', 'n'), ...chain('start', 'w', 'join')])).toEqual(['n'])
-    expect(warnedIn(nodes.filter(({ id }) => id !== 'join'), [...chain('start', 'set', 'n'), ...chain('start', 'w', 'v')])).toEqual(['n'])
+  it('holds past a parallel Path that leaves the property alone, with a Wait for All after both or not', () => {
+    const nodes = [set('set', 200), wait('w'), wait('v'), all('both'), up('n', 100)]
+    expect(warnedIn(nodes, [...chain('start', 'set', 'both', 'n'), ...chain('start', 'w', 'both')])).toEqual(['n'])
+    expect(warnedIn(nodes.filter(({ id }) => id !== 'both'), [...chain('start', 'set', 'n'), ...chain('start', 'w', 'v')])).toEqual(['n'])
   })
 })
 
@@ -125,8 +125,8 @@ describe('a level nobody can know', () => {
   })
 
   it('gives no warning beside a parallel Node on the same property, nor after it until another Set', () => {
-    const nodes = [set('set', 200), up('n', 100), set('beside', 10), all('join'), up('after', 250), set('again', 200), up('known', 100)]
-    const wires = [...chain('start', 'set', 'n', 'join', 'after', 'again', 'known'), ...chain('set', 'beside', 'join')]
+    const nodes = [set('set', 200), up('n', 100), set('beside', 10), all('both'), up('after', 250), set('again', 200), up('known', 100)]
+    const wires = [...chain('start', 'set', 'n', 'both', 'after', 'again', 'known'), ...chain('set', 'beside', 'both')]
     expect(warnedIn(nodes, wires)).toEqual(['known'])
   })
 
