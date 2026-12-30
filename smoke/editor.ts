@@ -1,0 +1,344 @@
+import { readFile } from 'node:fs/promises'
+import { expect, test as base, type Locator, type Page, type TestInfo } from '@playwright/test'
+import type { ScriptFile } from '../src/script'
+
+export { expect }
+
+/**
+ * What every flow starts from: `editor`, the built editor open on a new
+ * Script, driven the way an artist would. A flow fails if the page logs an
+ * error or throws, whatever else it asserts.
+ */
+export const test = base.extend<{ editor: Editor }>({
+  page: async ({ page }, use) => {
+    const errors: string[] = []
+    page.on('console', (message) => {
+      if (message.type() === 'error') errors.push(`logged: ${message.text()} (${message.location().url})`)
+    })
+    page.on('pageerror', (error) => errors.push(`thrown: ${error.stack ?? error.message}`))
+    await use(page)
+    expect(errors, 'the page logged errors or threw').toEqual([])
+  },
+  editor: async ({ page }, use, testInfo) => {
+    await page.goto('/')
+    const editor = new Editor(page, testInfo)
+    await expect(editor.nodes, 'the editor opens on a new Script').toHaveCount(1)
+    await use(editor)
+  },
+})
+
+/** The editor as the artist sees it: what is on the page, and what can be done to it. */
+export class Editor {
+  private screenshots = 0
+  private added = 0
+
+  constructor(
+    private readonly page: Page,
+    private readonly testInfo: TestInfo,
+  ) {}
+
+  /** The Nodes on the canvas. */
+  get nodes(): Locator {
+    return this.page.getByTestId('node')
+  }
+
+  /** The wires on the canvas. */
+  get wires(): Locator {
+    return this.page.getByTestId('connection')
+  }
+
+  /** The problems list, whatever it says: assert on its text, so that a missing list fails. */
+  get problemsList(): Locator {
+    return this.page.locator('.problems')
+  }
+
+  get exportButton(): Locator {
+    return this.page.getByRole('button', { name: 'Export Animation' })
+  }
+
+  /** The message shown when a file cannot be opened. */
+  get openFileError(): Locator {
+    return this.page.getByRole('alert')
+  }
+
+  get minimap(): Locator {
+    return this.page.getByTestId('minimap')
+  }
+
+  /** The Nodes as the minimap draws them. */
+  get minimapNodes(): Locator {
+    return this.minimap.getByTestId('minimap-node')
+  }
+
+  /**
+   * The Node with this title. Where there are several, use what `addNode`
+   * returned: a Node moves to the end of the page when it is picked, so
+   * `.nth()` does not stay on the same one.
+   */
+  node(title: string): Locator {
+    return this.nodes.filter({ has: this.page.getByTestId('title').and(this.page.getByText(title, { exact: true })) })
+  }
+
+  /** The box or list of a Node's field, or of an option's weight, by the label the artist reads. */
+  field(node: Locator, label: string): Locator {
+    return node
+      .locator('.field-label, .option-name')
+      .and(this.page.getByText(label, { exact: true }))
+      .locator('xpath=..')
+      .locator('input, select')
+  }
+
+  /** A figure of the Loop Length or the board budget, by the label the artist reads. */
+  figure(label: string): Locator {
+    return this.page
+      .locator('.sidebar dt')
+      .and(this.page.getByText(label, { exact: true }))
+      .locator('xpath=following-sibling::dd[1]')
+  }
+
+  /**
+   * Adds a Node from the catalog. It lands near the middle of the canvas, over
+   * the last one added, so say where to move it (see `moveNode`) if there will
+   * be others. Returns that Node, whatever its title and however many share it.
+   */
+  async addNode(label: string, to?: Point): Promise<Locator> {
+    const before = await this.nodes.count()
+    await this.page.locator('.catalog').getByRole('button', { name: label, exact: true }).click()
+    await expect(this.nodes).toHaveCount(before + 1)
+    // The newest Node is the last on the page. Its place there changes, so it is tagged to be found again.
+    this.added += 1
+    const tag = `added-${this.added}`
+    await this.nodes.last().evaluate((element, value) => element.parentElement!.setAttribute('data-smoke', value), tag)
+    const node = this.page.locator(`[data-smoke="${tag}"]`).getByTestId('node')
+    await expect(node.getByTestId('title')).toHaveText(label)
+    if (to) await this.moveNode(node, to)
+    return node
+  }
+
+  /** Drags a Node by its title until the title's middle is at this point of the canvas, in pixels from its top left. */
+  async moveNode(node: Locator, to: Point): Promise<void> {
+    const canvas = await boxOf(this.page.locator('.canvas'))
+    await this.drag(node.getByTestId('title'), { x: canvas.x + to.x, y: canvas.y + to.y })
+  }
+
+  /** Where the top left of a Node is on the canvas, in whole pixels. */
+  async placeOf(node: Locator): Promise<Point> {
+    const canvas = await boxOf(this.page.locator('.canvas'))
+    const box = await boxOf(node)
+    return { x: Math.round(box.x - canvas.x), y: Math.round(box.y - canvas.y) }
+  }
+
+  /** Selects Nodes together, as Ctrl+click does. */
+  async select(...nodes: Locator[]): Promise<void> {
+    for (const node of nodes) await node.getByTestId('title').click({ modifiers: ['Control'] })
+  }
+
+  /** Presses keys wherever the focus is, such as `Control+z`. */
+  async press(keys: string): Promise<void> {
+    await this.page.keyboard.press(keys)
+  }
+
+  /** Drags a wire from one Node to another, and checks that it is drawn there. */
+  async connect(from: Locator, to: Locator, ends: WireEnds = {}): Promise<void> {
+    await this.drag(this.outputSocket(from, ends), centreOf(await boxOf(this.inputSocket(to, ends))))
+    await this.expectWire(from, to, ends)
+  }
+
+  /**
+   * Drags a wire as `connect` does, checks that it reached the other socket,
+   * and drops it there, where the editor must refuse it. A wire could still
+   * appear a moment later, so count the wires again after the next step.
+   */
+  async expectRefused(from: Locator, to: Locator, ends: WireEnds = {}): Promise<void> {
+    const before = await this.wires.count()
+    await this.dragTo(this.outputSocket(from, ends), centreOf(await boxOf(this.inputSocket(to, ends))))
+    await expect(this.wires, 'a wire follows the pointer').toHaveCount(before + 1)
+    await this.expectWire(from, to, ends)
+    await this.page.mouse.up()
+    await expect(this.wires, 'the wire is refused').toHaveCount(before)
+  }
+
+  /** Passes once some wire on the canvas is drawn between these two sockets. */
+  async expectWire(from: Locator, to: Locator, ends: WireEnds = {}): Promise<void> {
+    await expect(async () => {
+      const start = centreOf(await boxOf(this.outputSocket(from, ends)))
+      const end = centreOf(await boxOf(this.inputSocket(to, ends)))
+      const wires = await this.wires.locator('path').evaluateAll((paths) =>
+        paths.map((element) => {
+          const path = element as SVGPathElement
+          const onScreen = (length: number) => {
+            const { x, y } = path.getPointAtLength(length).matrixTransform(path.getScreenCTM()!)
+            return { x, y }
+          }
+          return { start: onScreen(0), end: onScreen(path.getTotalLength()) }
+        }),
+      )
+      expect(
+        wires.some((wire) => isNear(wire.start, start) && isNear(wire.end, end)),
+        `a wire is drawn from ${JSON.stringify(start)} to ${JSON.stringify(end)}; there are ${JSON.stringify(wires)}`,
+      ).toBe(true)
+    }).toPass({ timeout: 5000 })
+  }
+
+  /** Replaces what a number field holds by typing, one key at a time. */
+  async typeNumber(node: Locator, label: string, text: string): Promise<void> {
+    const field = this.field(node, label)
+    await field.selectText()
+    await field.pressSequentially(text)
+    await expect(field).toHaveValue(text)
+  }
+
+  /** Empties a number field with the Delete key. */
+  async emptyField(node: Locator, label: string): Promise<void> {
+    const field = this.field(node, label)
+    await field.selectText()
+    await field.press('Delete')
+    await expect(field).toHaveValue('')
+  }
+
+  /** Adds an option to a Random Choice, which gives it one more output. */
+  async addOption(node: Locator): Promise<void> {
+    await node.getByRole('button', { name: '+ Option' }).click()
+  }
+
+  /** Passes once a Node is outlined on the canvas as having an error or a warning, or neither. */
+  async expectMark(node: Locator, mark: 'error' | 'warning' | 'none'): Promise<void> {
+    // An error is a solid outline and a warning a dashed one, so they differ by more than colour.
+    await expect(node).toHaveCSS('outline-style', { error: 'solid', warning: 'dashed', none: 'none' }[mark])
+  }
+
+  /** The box in the Mobile Setup that holds the name of a Cocoon, by its number. */
+  cocoonName(number: number): Locator {
+    return this.page.getByRole('textbox', { name: `Name of Cocoon ${number}`, exact: true })
+  }
+
+  /** The box in the Mobile Setup ticked while a Branch, by its number, holds the Cocoon with this name. */
+  branchHolds(branch: number, cocoon: string): Locator {
+    return this.page
+      .locator('.mobile-setup-branch')
+      .filter({ has: this.page.getByRole('textbox', { name: `Name of Branch ${branch}`, exact: true }) })
+      .getByRole('checkbox', { name: cocoon, exact: true })
+  }
+
+  /** Replaces the name of a Cocoon, by its number, by typing. */
+  async renameCocoon(number: number, name: string): Promise<void> {
+    const box = this.cocoonName(number)
+    await box.selectText()
+    await box.pressSequentially(name)
+    await expect(box).toHaveValue(name)
+  }
+
+  async removeLastCocoon(): Promise<void> {
+    await this.page.getByRole('button', { name: 'Remove the last Cocoon' }).click()
+  }
+
+  /** Does something that makes the editor ask the artist, answers OK or Cancel, and returns what it asked. */
+  async answering(answer: 'OK' | 'Cancel', action: () => Promise<void>): Promise<string> {
+    // The page stands still until the question is answered, so it is answered while the action waits.
+    const asked = this.page.waitForEvent('dialog').then(async (dialog) => {
+      if (answer === 'OK') await dialog.accept()
+      else await dialog.dismiss()
+      return dialog.message()
+    })
+    await action()
+    return asked
+  }
+
+  async newScript(): Promise<void> {
+    await this.page.getByRole('button', { name: 'New', exact: true }).click()
+  }
+
+  /** Presses Save Script and reads the Script file the browser downloads. */
+  async saveScript(): Promise<ScriptFile> {
+    const file = await this.download(this.page.getByRole('button', { name: 'Save Script' }), 'mobile.script.json')
+    return file as ScriptFile
+  }
+
+  /** Presses Open and picks a JSON file with this name and content. */
+  async openFile(name: string, content: unknown): Promise<void> {
+    const choosing = this.page.waitForEvent('filechooser')
+    await this.page.getByRole('button', { name: 'Open…' }).click()
+    const chooser = await choosing
+    await chooser.setFiles({ name, mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(content)) })
+  }
+
+  /** Reloads the page, as when the artist closes the editor and comes back to it. */
+  async reload(): Promise<void> {
+    await this.page.reload()
+  }
+
+  /** Presses Export and reads the Animation JSON the browser downloads. */
+  async exportAnimation(): Promise<unknown> {
+    return this.download(this.exportButton, 'animation.json')
+  }
+
+  /** Saves a picture of the whole editor, for looking at: it is never compared with anything. */
+  async screenshot(name: string): Promise<void> {
+    this.screenshots += 1
+    await this.page.screenshot({ path: this.testInfo.outputPath(`${this.screenshots}-${name}.png`) })
+  }
+
+  private async download(button: Locator, filename: string): Promise<unknown> {
+    const downloading = this.page.waitForEvent('download')
+    await button.click()
+    const download = await downloading
+    expect(download.suggestedFilename()).toBe(filename)
+    return JSON.parse(await readFile(await download.path(), 'utf8'))
+  }
+
+  private async drag(from: Locator, to: Point): Promise<void> {
+    await this.dragTo(from, to)
+    await this.page.mouse.up()
+  }
+
+  /** Drags without letting go. */
+  private async dragTo(from: Locator, to: Point): Promise<void> {
+    await from.hover()
+    await this.page.mouse.down()
+    await this.page.mouse.move(to.x, to.y, { steps: 10 })
+  }
+
+  private outputSocket(node: Locator, { output }: WireEnds): Locator {
+    const sockets = node.getByTestId('output-socket')
+    if (output === undefined) return sockets
+    return node
+      .getByTestId(/^output-/)
+      .filter({ has: this.page.getByTestId('output-title').and(this.page.getByText(output, { exact: true })) })
+      .getByTestId('output-socket')
+  }
+
+  private inputSocket(node: Locator, { field }: WireEnds): Locator {
+    if (field === undefined) return node.getByTestId('input-in').getByTestId('input-socket')
+    return node
+      .getByTestId(/^input-/)
+      .filter({ has: this.page.locator('.field-label').and(this.page.getByText(field, { exact: true })) })
+      .getByTestId('input-socket')
+  }
+}
+
+interface Point {
+  x: number
+  y: number
+}
+
+/** Which sockets a wire joins, by the labels the artist reads. */
+interface WireEnds {
+  /** The output it leaves by. Needed only on a Node with several. */
+  output?: string
+  /** The field a data wire goes into. Left out, the wire goes to where a Path arrives. */
+  field?: string
+}
+
+async function boxOf(locator: Locator) {
+  const box = await locator.boundingBox()
+  if (!box) throw new Error(`${locator} is not on the page`)
+  return box
+}
+
+const centreOf = (box: { x: number; y: number; width: number; height: number }): Point => ({
+  x: box.x + box.width / 2,
+  y: box.y + box.height / 2,
+})
+
+/** A wire is drawn to a little beside the middle of its socket, never as far as another socket. */
+const isNear = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y) < 20

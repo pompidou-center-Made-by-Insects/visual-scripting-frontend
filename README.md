@@ -1,2 +1,115 @@
 # visual-scripting-frontend
-this project hold the frontend page that we will use to generate the light effect for the pompidou piece
+
+The editor artists use to choreograph the light and motion of the Mobile, the artwork for the Pompidou. An artist builds a Script on a canvas and exports an Animation: a JSON file the firmware repo converts and the Mobile plays on a loop.
+
+Vocabulary is defined in [`GLOSSARY.md`](GLOSSARY.md); decisions are recorded in [`docs/adr/`](docs/adr/).
+
+## The editor
+
+**<https://pompidou-center-made-by-insects.github.io/visual-scripting-frontend/>**
+
+Open the link in a desktop browser. There is nothing to install and no account.
+
+Every push to `main` runs the checks, builds the site and publishes it to GitHub Pages (`.github/workflows/deploy.yml`). If any check fails, the last published version stays up; [`docs/testing.md`](docs/testing.md) lists them. The site is built with relative asset paths, so it works from the Pages sub-path.
+
+## Running it
+
+Needs Node.js 22.13 or later, on an even-numbered release: 22, 24, or 26 and up.
+
+```sh
+npm install
+npm run dev        # the editor, served locally
+npm test           # the automated tests, no browser needed, with a short run of the fuzz
+npm run fuzz       # a long hunt with the fuzz, about a minute
+npm run typecheck
+npm run build      # typecheck, then a static site in dist/
+npm run rules      # the rule checks: the project's mechanical rules
+npm run smoke      # the smoke run: the built editor, driven in a real browser
+```
+
+## How the code is organised
+
+| Folder          | What it holds |
+| --------------- | ------------- |
+| `src/script/`   | The **Script model**: a Script as plain data (Nodes, wires, Mobile Setup), the Node catalog, the operations that edit a Script, and its undo and redo history. |
+| `src/analyser/` | The **Analyser**: `analyse(script, board)`, one pure function from a Script and a board profile to everything the editor knows about it (the Animation JSON, the problems list, the Loop Length and the board budget). Every rule of the language lives here. |
+| `src/boards/`   | **Board profiles**: the known boards and their limits, which the board budget is measured against. Moving to another board is a new profile here. |
+| `src/editor/`   | The React app. `store.ts` holds the Script being edited, with its history, for React. `canvas/` is a thin Rete v2 layer that shows the Script and turns what the artist does into Script model operations. `MobileSetupPanel.tsx` edits the Mobile Setup through the operations in `src/script/mobile.ts`. |
+| `smoke/`        | The **smoke run**: the built editor, driven in a real browser. |
+
+[`docs/testing.md`](docs/testing.md) says what has tests and what has a smoke run, how to run each, and which of them a change belongs in. It also covers the rule checks (`eslint.config.js` and `checks/`).
+
+A test states its input as plain data and asserts on what the function returns; `src/analyser/testing.ts` has helpers for stating a Script. See `src/analyser/export.test.ts` and `src/script/operations.test.ts` for the pattern.
+
+### Adding a Node type
+
+1. Add its fields to `NodeFields` in `src/script/types.ts`.
+2. Describe it in the catalog, `src/script/catalog.ts`: label, category, ports, fields. The canvas renders it from this. A Node's outputs are read with `outputsOf(node)`, not from its definition, because a Random Choice has one output per option. A field shown only under a condition on the Node's other fields and data wires says so with `shownWhen` in its definition, as a Set's Easing does while the duration is 0; the canvas reads a Node's fields with `fieldsOf(script, node)` and the hidden field keeps its value.
+3. Add its encoder to `src/analyser/encoders.ts` and its Animation form to `src/analyser/animation.ts`, test-first. An encoder reads a number field through its context (`ctx.number`), never from the Node.
+4. Add its Loop Length rule to `src/analyser/loopLength.ts`, test-first: how long it is from the moment a Path begins the Node until every Path that continues from it has ended.
+5. Say which property of a Cocoon it acts on, if any, in `propertyOf` in `src/analyser/collisions.ts`, so the collision warning knows it.
+6. Describe its Animation form in [`docs/animation-format.md`](docs/animation-format.md).
+7. Give the fuzz its run-time behaviour in `src/analyser/fuzz/simulator.ts` and a place in the Scripts of `generator.ts` there.
+
+The compiler points at steps 2, 3, 4 and 5 once step 1 is done. A new kind of field (beyond those in `FieldDefinition`) also needs a case in `src/editor/canvas/fields.tsx`.
+
+### What a field accepts, and the problems list
+
+`src/analyser/limits.ts` is the one definition of what each kind of field accepts: which numbers when typed (`acceptedBy`) and when a Random Number is wired in (`acceptedWhenRandom`: a random duration moves in steps of 0.5 seconds), which easings exist. The encoders, the Loop Length and the problems list (`src/analyser/problems.ts`) all read a field through it (`numberOf` in `values.ts`), so a value the export refuses is always one the problems list reports. A new limit goes there, not into an encoder.
+
+`analyse` returns no Animation only when the problems list holds an error. As a guarantee, a Node whose encoder gives up with no error to account for it gets a `cannotExport` error (`unexplainedRefusals`); seeing one means a rule is missing from `problems.ts`.
+
+### The store: undo, redo, copy and paste
+
+The Script is the single source of truth, held in the store (`src/editor/store.ts`). Every edit is `store.update(operation, mergeKey?)` with an operation from the Script model, and the store keeps the Scripts it has held, as a history that is plain data (`src/script/history.ts`): `undo()`, `redo()`, `canUndo()` and `canRedo()` (`useHistory` for React). Each edit is one undo step. Edits passed the same `mergeKey` within a second of each other are one step; fields use it for continuous edits only (typing a number), never for a click.
+
+Copy and paste are Script model operations (`copyNodes` and `pasteNodes` in `src/script/clipboard.ts`); the canvas only supplies the selection and the shortcuts. Undo and redo are Ctrl+Z and Ctrl+Shift+Z or Ctrl+Y, copy and paste Ctrl+C and Ctrl+V, and Delete removes the selected Nodes or the selected wire. The canvas also shows a minimap (`rete-minimap-plugin`) for finding the way around a large Script.
+
+Because undo, redo, paste and opening a file all just replace the Script, the canvas needs no code for them: it changes Rete's Nodes and connections to match whatever Script the store holds.
+
+### Selecting and moving wires
+
+Clicking a wire selects it, one at a time and never together with Nodes; Escape or a click on empty canvas selects nothing. Dragging from an input takes off the selected wire if it ends there, and otherwise the first wire into that input. The drag is one edit, made on the drop (`moveWire` or `disconnect`): until then the wire stays in the Script and is only hidden (`src/editor/canvas/moveWireFlow.ts`). The selection belongs to the canvas and is never saved.
+
+### Value Nodes and data wires
+
+A Value Node (Random Number) is a catalog entry with `supplies` set and no control-flow ports. A data wire is an ordinary `Wire` from a Value Node's `value` output to a field of another Node, with the field's name as `to.input`; it is told apart from a control-flow wire by starting at a Value Node. Number and seconds fields accept one (`wiredValueKind`), and `canConnect` is the one place that decides what may be wired to what. A wired field keeps its typed value, which the wire overrides. The Analyser inlines the Value Node into each field it feeds and never exports it as a Node.
+
+### Paths: forks, joins and the Wait for All check
+
+`src/analyser/flow.ts` is the control flow of a Script: the Nodes wired on from Start and the wires that carry Paths between them (`flowOf`), with each Node's exits and the wires into it. `analyse` builds it once, from the single Start (`singleStart`), and hands it to every rule. Its header says how each Node type fires its exits. Any rule about Paths (where they split, where they join, what runs at once) starts from it.
+
+`src/analyser/waitForAll.ts` is the never-completes check. For each Wait for All it follows the flow from Start and works out every way the wires into it can turn out: how many Paths each brings, given every Random Choice. The Wait for All is accepted only if they always bring exactly one Path each or none at all, in the whole Animation or in every pass of one Repeat Body that encloses it. The check is strict on purpose: it may refuse a Script that would have worked, never accept one that hangs.
+
+`src/analyser/parallel.ts` says which Nodes can run at the same time (`parallelIn(flow).together(a, b)`), from the flow alone and with no durations compared. It builds up the pairs of places two Paths can be at once: wires begun together start such a pair, a Path stays alongside whatever another Path moves on to, and a Wait for All only lets a Path be alongside what follows it if that Path can be alongside every Path waiting at it. Exits are taken one at a time, so the options of a Random Choice, and a Repeat's Body and Done, are never alongside each other. It errs towards "together".
+
+`src/analyser/collisions.ts` is the collision warning, built on it: one warning for every two Nodes that may run at the same time and act on the same property of a Cocoon their Targets share, by the Mobile Setup. It is a warning because the Mobile's rule is predictable (the later command wins). A Node that parallel Paths both lead to is warned about on its own, since it may run twice at once. A new Node type says which property it acts on, if any, in `propertyOf` there; the compiler asks for it.
+
+### Loop Length
+
+The Loop Length is calculated from the graph, with no simulation (ADR 3), in `src/analyser/loopLength.ts`. It is in seconds, like the Animation's durations. Each Node type has one rule in `loopLengthRules`, which answers for that Node and everything after it by asking the calculation for `ctx.after(output)` (parallel Paths already taken as the longest) and combining lengths with `inSequence`, `longestOf` and `oneOf` (a Random Choice's options). A rule reads a field that a Random Number may feed through the context, never from the Node: `ctx.duration(field)` for seconds, `ctx.number(field)` for a whole number such as a Repeat count. Shortest, longest and typical are worked out side by side, so a rule states each of the three. The Loop Length is `null` while it cannot be known: there is not exactly one Start, a duration, count or weight on the way from Start is empty or invalid, or a Wait for All might never complete. Each of those is an error in the problems list, which is where the panel sends the artist. A Wait for All needs no arithmetic of its own: each Path into it already counts what follows it, and parallel Paths take the longest, which is the latest arrival plus what follows.
+
+### Board budget
+
+The board budget (`src/analyser/boardBudget.ts`) says whether the Script fits on the board: two figures, each beside its limit from the board profile (`src/boards/profiles.ts`). Going over either is an error, so it blocks export. Only Nodes wired on from Start count. There is no budget while there is not exactly one Start.
+
+- **Estimated flash use** is the number of exported Nodes times the profile's `flashBytesPerNode`, against `animationFlashBytes`. It is an estimate because the real byte layout belongs to the firmware repo (ADR 2).
+- **The most Paths at once** is worked out from the flow in `src/analyser/pathCount.ts`, against `maxPaths`. Wires begun together add up, a Random Choice counts its busiest option, a Repeat counts the busier of Body and Done, and what follows a Wait for All is counted beside only the Paths that were never on their way to it. It takes no account of how long anything lasts, so it may say more than can really happen, never fewer. A Node type that begins its exits in a new way needs a case there.
+
+The Uno R3's three limits are conservative choices explained in the profile, not measurements; the firmware developer should confirm them.
+
+### The fuzz
+
+`src/analyser/fuzz/` checks the Analyser's promises against a simulator of the Mobile. `generator.ts` makes random Scripts from a seed, `simulator.ts` plays the Animation of each accepted one many times, following [`docs/animation-format.md`](docs/animation-format.md), and `comparison.ts` fails if anything it sees contradicts the Analyser: a Path left waiting, more Paths at once than counted, a collision without a warning, a loop outside the Loop Length. It is all test code: nothing in the editor may import it (ADR 3), and the simulator imports no rule of the Analyser, so that the two cannot share a mistake.
+
+`npm test` plays the same Scripts every time. `npm run fuzz` plays many more from a new seed; the environment variables `FUZZ_SEED`, `FUZZ_SCRIPTS` and `FUZZ_PLAYS` choose others. A failure prints its seed and the smallest failing Script as code: paste it into an ordinary Analyser test, and fix the Analyser with it.
+
+## Script files and autosave
+
+A Script is kept in two ways, both in the Script file format (`src/script/file.ts`): autosaved in the browser's local storage as it is edited, and saved by the artist as `mobile.script.json`. A Script file holds the whole Script model, canvas positions included, wrapped as `{ "format": "mobile-script", "version": 2, "script": … }`. It is not the Animation JSON: the Animation is for the Mobile and cannot be opened for editing.
+
+The Script file has its own version. A Node type or field added to the Script model needs no new version (a file lacking a field gets the catalog default). A change older files do not satisfy raises `SCRIPT_FILE_VERSION` and either adds a step to `migrations` in the same file or, as for version 2 (ADR 4), leaves the step out so that such files are refused as an old format.
+
+## The Animation JSON
+
+[`docs/animation-format.md`](docs/animation-format.md) is the reference for the exported file, written for the firmware developer. Any change to what the editor exports updates that document in the same PR.
