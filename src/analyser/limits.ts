@@ -1,5 +1,5 @@
-import { easingLabels, levelLimits, weightLimits, type FieldDefinition } from '../script/catalog'
-import type { Easing, NumberRange } from '../script/types'
+import { directionLabels, easingLabels, levelLimits, weightLimits, type FieldDefinition } from '../script/catalog'
+import type { Direction, Easing, NumberRange } from '../script/types'
 
 /**
  * What each kind of field accepts. This is the one definition of it: the
@@ -75,4 +75,8 @@ export function acceptedWhenRandom(field: FieldDefinition): Accepts | null {
 
 export function isEasing(value: unknown): value is Easing {
   return typeof value === 'string' && Object.hasOwn(easingLabels, value)
+}
+
+export function isDirection(value: unknown): value is Direction {
+  return typeof value === 'string' && Object.hasOwn(directionLabels, value)
 }

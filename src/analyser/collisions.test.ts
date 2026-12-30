@@ -3,7 +3,7 @@ import { unoR3 } from '../boards/profiles'
 import { BODY, DONE } from '../script/catalog'
 import { analyse } from './analyse'
 import { node, builtMobile, script, wire } from './testing'
-import type { Target } from '../script/types'
+import type { Direction, ScriptNode, Target } from '../script/types'
 
 const analysisOf = (s: Parameters<typeof analyse>[0]) => analyse(s, unoR3)
 /** The collision warnings of a Script, as the pairs of Nodes they name. */
@@ -22,6 +22,9 @@ const setBrightness = (id: string, target: Target) => node(id, 'setBrightness', 
 /** A Set Brightness over 5 seconds: still in progress while a parallel Path acts on the same Cocoon. */
 const gradualBrightness = (id: string, target: Target) =>
   node(id, 'setBrightness', { target, value: 200, duration: 5, easing: 'linear' })
+
+const changeBrightness = (id: string, target: Target, direction: Direction = 'up') =>
+  node(id, 'changeBrightness', { target, direction, amount: 50, duration: 5, easing: 'linear' })
 
 const repeat = (id: string, count: number) => node(id, 'repeat', { count })
 const waitForAll = (id: string) => node(id, 'waitForAll', {})
@@ -73,6 +76,69 @@ describe('the collision warning', () => {
     expect(problems).toEqual([
       { severity: 'warning', kind: 'collision', message: expect.stringContaining('twice'), nodeId: 'dim' },
     ])
+  })
+
+  describe('with a Change', () => {
+    /** The problems of a Script of two Nodes begun together. */
+    const together = (one: ScriptNode, other: ScriptNode) =>
+      analysisOf(script({ nodes: [start, one, other], wires: [wire('start', one.id), wire('start', other.id)] })).problems
+    const notAdded = 'Whichever runs later wins: the earlier one stops part-way, and the amounts do not add up.'
+
+    it('says of two Changes that the earlier stops part-way and the amounts do not add up', () => {
+      expect(together(changeBrightness('up', mobile), changeBrightness('down', cocoon('c1'), 'down'))).toEqual([
+        {
+          severity: 'warning',
+          kind: 'collision',
+          message: `Two Change Brightness Nodes may run at the same time, on parallel Paths, and both act on the Brightness of Cocoon 1. ${notAdded}`,
+          nodeId: 'up',
+          relatedNodeIds: ['down'],
+        },
+      ])
+    })
+
+    it('says so of a Change and a Set, whichever comes first', () => {
+      const messageOf = (one: ScriptNode, other: ScriptNode) => together(one, other).map((problem) => problem.message)
+
+      expect(messageOf(changeBrightness('up', mobile), setBrightness('flash', cocoon('c1')))).toEqual([
+        `Change Brightness and Set Brightness may run at the same time, on parallel Paths, and both act on the Brightness of Cocoon 1. ${notAdded}`,
+      ])
+      expect(messageOf(setBrightness('flash', cocoon('c1')), changeBrightness('up', mobile))).toEqual([
+        `Set Brightness and Change Brightness may run at the same time, on parallel Paths, and both act on the Brightness of Cocoon 1. ${notAdded}`,
+      ])
+    })
+
+    it('says so of a Change that parallel Paths both lead to', () => {
+      const { problems } = analysisOf(
+        script({
+          nodes: [start, wait('a'), wait('b', 2), changeBrightness('up', cocoon('c1'))],
+          wires: [wire('start', 'a'), wire('start', 'b'), wire('a', 'up'), wire('b', 'up')],
+        }),
+      )
+
+      expect(problems).toEqual([
+        {
+          severity: 'warning',
+          kind: 'collision',
+          message: `Change Brightness may run twice at the same time, on parallel Paths that both lead to it, and acts on the Brightness of Cocoon 1 each time. ${notAdded}`,
+          nodeId: 'up',
+        },
+      ])
+    })
+
+    it('does not warn for the other property, other Cocoons, or one after the other', () => {
+      const motor = node('spin', 'changeMotorSpeed', { target: mobile, direction: 'up', amount: 5, duration: 1, easing: 'linear' })
+
+      expect(together(changeBrightness('up', mobile), motor)).toEqual([])
+      expect(together(changeBrightness('up', branch('b1')), changeBrightness('down', branch('b2'), 'down'))).toEqual([])
+      expect(
+        collisionsOf(
+          script({
+            nodes: [start, changeBrightness('up', mobile), changeBrightness('down', mobile, 'down')],
+            wires: [wire('start', 'up'), wire('up', 'down')],
+          }),
+        ),
+      ).toEqual([])
+    })
   })
 
   describe('Targets that share a Cocoon', () => {
