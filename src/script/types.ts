@@ -90,6 +90,15 @@ export interface EffectFields {
     seconds: number | null
     pulses: number | null
   }
+  /** Its places rise to `high` and fall to `low` one after another, in the order listed. */
+  wave: {
+    places: Target[]
+    property: CocoonProperty
+    low: number | null
+    high: number | null
+    /** How long each rise and each fall takes, in seconds. A Value Node wired into the field takes its place. */
+    seconds: number | null
+  }
 }
 
 /**
