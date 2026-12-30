@@ -7,7 +7,7 @@ import { idOnCanvas, replaceEffects } from '../effects'
 import type { ProblemKind } from '../problems'
 import { asTestCode, randomScript } from './generator'
 import { seededRandom, type Random } from './random'
-import { play, togetherKey, type Played, type Reference } from './simulator'
+import { cocoonsOf, play, propertyOf, togetherKey, type Played, type Reference } from './simulator'
 
 /**
  * The fuzz: random Scripts, each analysed and, when the Analyser accepts it,
@@ -163,6 +163,8 @@ function listsOf(node: AnimationNode): { at: string; indexes: number[] }[] {
     case 'waitForAll':
     case 'setMotor':
     case 'setBrightness':
+    case 'changeMotor':
+    case 'changeBrightness':
       return [{ at: 'next', indexes: node.next }]
   }
 }
@@ -215,14 +217,9 @@ function matchToScript(script: Script, animation: Animation): { ids: string[]; l
   return { ids, lost }
 }
 
-/** Whether two Nodes are Sets of the same property and share a Cocoon, by the layout in the file. */
+/** Whether two Nodes set or change the same property and share a Cocoon, by the layout in the file. */
 function actOnTheSame(animation: Animation, one: AnimationNode, other: AnimationNode): boolean {
-  if (!('target' in one) || !('target' in other) || one.type !== other.type) return false
-  const cocoonsOf = ({ target }: typeof one): number[] => {
-    if ('cocoon' in target) return [target.cocoon]
-    if ('branch' in target) return animation.mobile.branches[target.branch]!
-    return Array.from({ length: animation.mobile.cocoons }, (_, cocoon) => cocoon)
-  }
-  const covered = cocoonsOf(other)
-  return cocoonsOf(one).some((cocoon) => covered.includes(cocoon))
+  if (!('target' in one) || !('target' in other) || propertyOf(one) !== propertyOf(other)) return false
+  const covered = cocoonsOf(other.target, animation)
+  return cocoonsOf(one.target, animation).some((cocoon) => covered.includes(cocoon))
 }

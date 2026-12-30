@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { ClassicPreset } from 'rete'
 import {
   definitionOf,
+  directionLabels,
   easingLabels,
   isEffect,
   movePlace,
@@ -16,8 +17,6 @@ import {
   targetOptions,
   weightLimits,
   type ChoiceOption,
-  type CocoonProperty,
-  type Easing,
   type FieldDefinition,
   type FieldValue,
   type MobileSetup,
@@ -147,9 +146,11 @@ function renderField(
         <NumberField value={typeof value === 'number' ? value : null} onChange={change.continuous} min={0} step={0.1} />
       )
     case 'easing':
-      return <ChoiceField value={value} labels={easingLabels} onChange={change.once} />
+      return <NamedField labels={easingLabels} value={value} onChange={change.once} />
+    case 'direction':
+      return <NamedField labels={directionLabels} value={value} onChange={change.once} />
     case 'property':
-      return <ChoiceField value={value} labels={propertyLabels} onChange={change.once} />
+      return <NamedField labels={propertyLabels} value={value} onChange={change.once} />
     case 'places':
       return <PlacesField value={Array.isArray(value) ? (value as Target[]) : []} onChange={change.once} mobile={mobile} />
     case 'toggle':
@@ -329,17 +330,21 @@ function PlacesField(props: { value: Target[]; onChange: (value: Target[]) => vo
   )
 }
 
-/** A list to pick one of a few named values from. */
-function ChoiceField<Value extends Easing | CocoonProperty>(props: {
+/** A field that is one of a few names, such as an Easing: a list of them as the artist reads them. */
+function NamedField<Name extends string>(props: {
+  labels: Record<Name, string>
   value: FieldValue
-  labels: Record<Value, string>
-  onChange: (value: Value) => void
+  onChange: (value: Name) => void
 }) {
+  const names = Object.keys(props.labels) as Name[]
   return (
-    <select value={String(props.value)} onChange={(event) => props.onChange(event.target.value as Value)}>
-      {(Object.keys(props.labels) as Value[]).map((value) => (
-        <option key={value} value={value}>
-          {props.labels[value]}
+    <select
+      value={typeof props.value === 'string' ? props.value : names[0]}
+      onChange={(event) => props.onChange(event.target.value as Name)}
+    >
+      {names.map((name) => (
+        <option key={name} value={name}>
+          {props.labels[name]}
         </option>
       ))}
     </select>

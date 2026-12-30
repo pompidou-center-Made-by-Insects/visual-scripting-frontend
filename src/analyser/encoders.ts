@@ -1,7 +1,7 @@
 import { BODY, DONE, NEXT } from '../script/catalog'
-import type { NodeOf, OrdinaryNodeType, SetFields, Target } from '../script/types'
-import type { AnimationNode, AnimationNumber, AnimationOption, AnimationTarget } from './animation'
-import { isEasing, weights } from './limits'
+import type { ChangeFields, NodeOf, OrdinaryNodeType, SetFields, Target } from '../script/types'
+import type { AnimationChange, AnimationNode, AnimationNumber, AnimationOption, AnimationTarget } from './animation'
+import { isDirection, isEasing, weights } from './limits'
 
 /** What an encoder can ask of the export while turning one Node into its Animation form. */
 export interface EncodeContext {
@@ -57,7 +57,9 @@ export const encoders: { [T in OrdinaryNodeType]: Encoder<T> } = {
   waitForAll: (_node, ctx) => ({ type: 'waitForAll', arrivals: ctx.arrivals(), next: ctx.next(NEXT) }),
 
   setMotorSpeed: set('setMotor'),
+  changeMotorSpeed: change('changeMotor'),
   setBrightness: set('setBrightness'),
+  changeBrightness: change('changeBrightness'),
 
   randomNumber: notExported,
 }
@@ -83,11 +85,24 @@ function set(type: SetNode['type']) {
   }
 }
 
+/** The encoder of a Change: that of a Set, with a direction and an amount in the place of the value. */
+function change(type: AnimationChange['type']) {
+  return (node: { fields: ChangeFields }, ctx: EncodeContext): AnimationChange | null => {
+    const { target, direction, easing } = node.fields
+    if (target === null) return null
+    const animationTarget = ctx.target(target)
+    const amount = ctx.number('amount')
+    const duration = exportedSeconds(ctx.number('duration'))
+    if (!animationTarget || !isDirection(direction) || amount === null || duration === null || !isEasing(easing)) return null
+    return { type, target: animationTarget, direction, amount, duration, easing, next: ctx.next(NEXT) }
+  }
+}
+
 /**
  * A duration as the Animation holds it: seconds, as the artist types them,
  * rounded to three decimals so that a thousandfold of it is a whole number,
  * which is what the firmware counts in. What a Random Number wired in gives is
- * left as it is: the ends of its range are always on a half second (`limits.ts`).
+ * left as it is: the ends of its range are always on a step of 0.05 seconds (`limits.ts`).
  */
 export function exportedSeconds<RangeOrSlot extends object>(duration: number | RangeOrSlot | null): number | RangeOrSlot | null {
   return typeof duration === 'number' ? Math.round(duration * 1000) / 1000 : duration

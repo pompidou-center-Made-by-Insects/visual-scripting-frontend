@@ -10,6 +10,8 @@ test('Nodes are cut, copied, pasted and deleted from the menu, and added where i
   await editor.openSubmenu('Flow')
   await expect(editor.menuItems('Flow')).toHaveText(['Wait', 'Random Choice', 'Repeat', 'Wait for All'])
   await editor.screenshot('canvas-menu')
+  await editor.openSubmenu('Motor')
+  await expect(editor.menuItems('Motor')).toHaveText(['Set Motor Speed', 'Change Motor Speed'])
   await editor.choose('Flow', 'Wait')
   const wait = editor.node('Wait')
   await expect(wait).toHaveCount(1)

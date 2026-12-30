@@ -57,6 +57,15 @@ describe.each(['setBrightness', 'setMotorSpeed'] as const)('the fields a %s show
   })
 })
 
+describe.each(['changeBrightness', 'changeMotorSpeed'] as const)('the fields a %s shows', (type) => {
+  it('are those of a Set, with a direction and an amount in the place of the level', () => {
+    const lasting = (duration: number) => script({ nodes: [node('n', type, { ...catalog[type].defaults, duration })] })
+
+    expect(shown(lasting(0), 'n')).toEqual(['target', 'direction', 'amount', 'duration'])
+    expect(shown(lasting(2), 'n')).toEqual(['target', 'direction', 'amount', 'duration', 'easing'])
+  })
+})
+
 describe('the fields of Nodes without conditions', () => {
   it('are all shown', () => {
     const s = script({

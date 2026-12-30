@@ -52,8 +52,20 @@ const everything: Script = {
     { id: 'n8', type: 'randomNumber', position: { x: 11, y: 12 }, fields: { min: 0.5, max: 2.5, varyPerUse: true } },
     {
       id: 'n9',
-      type: 'pulse',
+      type: 'changeMotorSpeed',
       position: { x: 13, y: 14 },
+      fields: { target: { kind: 'branch', branchId: 'b1' }, direction: 'down', amount: 30, duration: 4, easing: 'easeOut' },
+    },
+    {
+      id: 'n10',
+      type: 'changeBrightness',
+      position: { x: 15, y: 16 },
+      fields: { target: null, direction: 'up', amount: null, duration: null, easing: 'linear' },
+    },
+    {
+      id: 'n11',
+      type: 'pulse',
+      position: { x: 17, y: 18 },
       fields: {
         places: [{ kind: 'branch', branchId: 'b1' }, { kind: 'cocoon', cocoonId: 'gone' }, { kind: 'mobile' }],
         property: 'motorSpeed',
