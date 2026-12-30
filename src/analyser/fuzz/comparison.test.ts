@@ -50,6 +50,21 @@ describe('comparing what the Analyser says with what the simulator sees', () => 
     expect(found).toEqual(['branch and cocoon ran at once on the same property of a shared Cocoon, with no collision warning'])
   })
 
+  it('finds a Change colliding with a Set with no warning', () => {
+    const changed = script({
+      nodes: [
+        start,
+        dim('set', { kind: 'mobile' }),
+        node('change', 'changeBrightness', { target: { kind: 'cocoon', cocoonId: 'c1' }, direction: 'down', amount: 9, duration: 1, easing: 'linear' }),
+      ],
+      wires: [wire('start', 'set'), wire('start', 'change')],
+    })
+    expect(foundIn(changed)).toEqual([])
+    expect(foundIn(changed, () => ({ problems: [] }))).toEqual([
+      'change and set ran at once on the same property of a shared Cocoon, with no collision warning',
+    ])
+  })
+
   it('finds a Node colliding with itself with no warning', () => {
     const twice = script({
       nodes: [start, wait('a', 1), wait('b', 1), dim('dim', { kind: 'mobile' })],
