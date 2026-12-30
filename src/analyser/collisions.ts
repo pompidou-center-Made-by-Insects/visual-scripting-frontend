@@ -16,14 +16,16 @@ const propertyOf: Record<NodeType, Property | null> = {
   repeat: null,
   waitForAll: null,
   setMotorSpeed: 'Motor Speed',
+  changeMotorSpeed: 'Motor Speed',
   setBrightness: 'Brightness',
+  changeBrightness: 'Brightness',
   randomNumber: null,
 }
 
 /**
  * The collision warning: one for every two Nodes that may run at the same
  * time, on parallel Paths, and act on the same property of a Cocoon they
- * share. On the Mobile the latest Set wins and cancels any Set still in
+ * share. On the Mobile the latest Set or Change wins and cancels any still in
  * progress on that property, which the artist may not have meant.
  *
  * Whether two Nodes may run at the same time is read from the flow alone
@@ -63,12 +65,16 @@ interface Act {
 function collision(one: Act, other: Act, where: string): Problem {
   const label = definitionOf(one.node.type).label
   const otherLabel = definitionOf(other.node.type).label
+  // A Change cut short has moved by less than its amount, which "wins" alone does not say (ADR 7).
+  const outcome = [one, other].some(({ node }) => 'amount' in node.fields)
+    ? 'Whichever runs later wins: the earlier one stops part-way, and the amounts do not add up.'
+    : 'Whichever runs later wins.'
   const what = `the ${one.property} of ${where}`
   if (one.node === other.node) {
     return {
       severity: 'warning',
       kind: 'collision',
-      message: `${label} may run twice at the same time, on parallel Paths that both lead to it, and acts on ${what} each time. Whichever runs later wins.`,
+      message: `${label} may run twice at the same time, on parallel Paths that both lead to it, and acts on ${what} each time. ${outcome}`,
       nodeId: one.node.id,
     }
   }
@@ -76,7 +82,7 @@ function collision(one: Act, other: Act, where: string): Problem {
   return {
     severity: 'warning',
     kind: 'collision',
-    message: `${both} may run at the same time, on parallel Paths, and both act on ${what}. Whichever runs later wins.`,
+    message: `${both} may run at the same time, on parallel Paths, and both act on ${what}. ${outcome}`,
     nodeId: one.node.id,
     relatedNodeIds: [other.node.id],
   }

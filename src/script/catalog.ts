@@ -1,4 +1,4 @@
-import type { Easing, FieldValue, NodeFields, NodeType, NumberRange, Script, ScriptNode, Target } from './types'
+import type { Direction, Easing, FieldValue, NodeFields, NodeType, NumberRange, Script, ScriptNode, Target } from './types'
 
 /**
  * The Node catalog: what each Node type is called, where it is found, which
@@ -54,8 +54,9 @@ type FieldShape<Name extends string> =
   | ({ kind: 'number'; name: Name; label: string } & NumberRange)
   | { kind: 'seconds'; name: Name; label: string }
   | { kind: 'easing'; name: Name; label: string }
-  /** One of a few named options, held as its `value`. Left out of a Node, it is the catalog default. */
-  | { kind: 'choice'; name: Name; label: string; options: readonly { value: string; label: string }[] }
+  /** One of a few names, listed in `labels` with how the artist reads each. Left out of a Node, it is the catalog default. */
+  | { kind: 'choice'; name: Name; label: string; labels: Readonly<Record<string, string>> }
+  | { kind: 'direction'; name: Name; label: string }
   /** An on/off option. */
   | { kind: 'toggle'; name: Name; label: string }
   /** A bound of a Random Number: any number, since what it may be depends on the fields it is wired into. */
@@ -126,7 +127,7 @@ export const weightLimits: NumberRange = { min: 1, max: 255 }
 /** What Motor Speed and Brightness may be: a whole number in this range. */
 export const levelLimits: NumberRange = { min: 0, max: 255 }
 
-/** The four easings a Set can have, as the artist reads them. */
+/** The four easings a Set or a Change can have, as the artist reads them. */
 export const easingLabels: Record<Easing, string> = {
   linear: 'Linear',
   easeIn: 'Ease in',
@@ -134,14 +135,23 @@ export const easingLabels: Record<Easing, string> = {
   easeInOut: 'Ease in-out',
 }
 
-// The fields every Set is built from, and the Wait's duration.
+/** The two ways a Change can go, as the artist reads them. */
+export const directionLabels: Record<Direction, string> = {
+  up: 'Up',
+  down: 'Down',
+}
+
+// The fields every Set and Change is built from, and the Wait's duration.
 const targetField = { kind: 'target', name: 'target', label: 'Target' } as const
 const levelField = (label: string) => ({ kind: 'number', name: 'value', label, ...levelLimits }) as const
+const directionField = { kind: 'direction', name: 'direction', label: 'Direction' } as const
+/** How far a Change moves a level: the direction says which way, so it is never negative. */
+const amountField = { kind: 'number', name: 'amount', label: 'Amount', ...levelLimits } as const
 const secondsField = (label: string) => ({ kind: 'seconds', name: 'duration', label }) as const
 const durationField = secondsField('Seconds')
-/** A Set's duration reads as "over this many seconds"; 0 is instant. */
+/** A Set's or a Change's duration reads as "over this many seconds"; 0 is instant. */
 const overField = secondsField('Over seconds')
-/** Easing makes a difference only to a Set that takes time, so it is shown only while the duration is not 0 or is wired. */
+/** Easing makes a difference only to a Set or a Change that takes time, so it is shown only while the duration is not 0 or is wired. */
 const easingField = {
   kind: 'easing',
   name: 'easing',
@@ -202,10 +212,7 @@ export const catalog: { [T in NodeType]: NodeDefinition<T> } = {
         kind: 'choice',
         name: 'runsFor',
         label: 'Runs for',
-        options: [
-          { value: 'times', label: 'A number of times' },
-          { value: 'seconds', label: 'Some seconds' },
-        ],
+        labels: { times: 'A number of times', seconds: 'Some seconds' },
       },
       {
         kind: 'number',
@@ -240,6 +247,16 @@ export const catalog: { [T in NodeType]: NodeDefinition<T> } = {
     defaults: { target: wholeMobile, value: 255, duration: 0, easing: 'linear' },
     userManaged: true,
   },
+  changeMotorSpeed: {
+    type: 'changeMotorSpeed',
+    label: 'Change Motor Speed',
+    category: 'motor',
+    inputs: [{ name: IN }],
+    outputs: [{ name: NEXT }],
+    fields: [targetField, directionField, amountField, overField, easingField],
+    defaults: { target: wholeMobile, direction: 'up', amount: 50, duration: 0, easing: 'linear' },
+    userManaged: true,
+  },
   setBrightness: {
     type: 'setBrightness',
     label: 'Set Brightness',
@@ -248,6 +265,16 @@ export const catalog: { [T in NodeType]: NodeDefinition<T> } = {
     outputs: [{ name: NEXT }],
     fields: [targetField, levelField('Brightness'), overField, easingField],
     defaults: { target: wholeMobile, value: 255, duration: 0, easing: 'linear' },
+    userManaged: true,
+  },
+  changeBrightness: {
+    type: 'changeBrightness',
+    label: 'Change Brightness',
+    category: 'light',
+    inputs: [{ name: IN }],
+    outputs: [{ name: NEXT }],
+    fields: [targetField, directionField, amountField, overField, easingField],
+    defaults: { target: wholeMobile, direction: 'up', amount: 50, duration: 0, easing: 'linear' },
     userManaged: true,
   },
   randomNumber: {

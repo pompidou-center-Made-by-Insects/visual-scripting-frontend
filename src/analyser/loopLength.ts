@@ -103,7 +103,7 @@ export function oneOf(choices: { weight: number; length: LoopLength }[]): LoopLe
 /** A Node that takes no time itself: only what follows it counts. */
 const instant = (_node: ScriptNode, ctx: LoopLengthContext) => ctx.after(NEXT)
 
-/** A Wait or Set occupies its Path for its duration, then what follows begins. A duration of 0 adds no time. */
+/** A Wait, Set or Change occupies its Path for its duration, then what follows begins. A duration of 0 adds no time. */
 const timed = (_node: ScriptNode, ctx: LoopLengthContext) => inSequence(ctx.duration('duration'), ctx.after(NEXT))
 
 /** A Repeat runs Body once per pass, each pass beginning when the last has ended, then what follows Done. */
@@ -168,7 +168,9 @@ export const loopLengthRules: { [T in NodeType]: LoopLengthRule<T> } = {
   waitForAll: instant,
 
   setMotorSpeed: timed,
+  changeMotorSpeed: timed,
   setBrightness: timed,
+  changeBrightness: timed,
 
   randomNumber: neverRun,
 }
