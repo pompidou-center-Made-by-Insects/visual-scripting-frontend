@@ -60,7 +60,6 @@ type FieldShape<Name extends string> =
   | { kind: 'easing'; name: Name; label: string }
   /** One of a few names, listed in `labels` with how the artist reads each. Left out of a Node, it is the catalog default. */
   | { kind: 'choice'; name: Name; label: string; labels: Readonly<Record<string, string>> }
-  | { kind: 'direction'; name: Name; label: string }
   /** An on/off option. */
   | { kind: 'toggle'; name: Name; label: string }
   /** A bound of a Random Number: any number, since what it may be depends on the fields it is wired into. */
@@ -159,7 +158,7 @@ export const directionLabels: Record<Direction, string> = {
 // The fields every Set and Change is built from, and the Wait's duration.
 const targetField = { kind: 'target', name: 'target', label: 'Target' } as const
 const levelField = (label: string) => ({ kind: 'number', name: 'value', label, ...levelLimits }) as const
-const directionField = { kind: 'direction', name: 'direction', label: 'Direction' } as const
+const directionField = { kind: 'choice', name: 'direction', label: 'Direction', labels: directionLabels } as const
 /** How far a Change moves a level: the direction says which way, so it is never negative. */
 const amountField = { kind: 'number', name: 'amount', label: 'Amount', ...levelLimits } as const
 const secondsField = (label: string) => ({ kind: 'seconds', name: 'duration', label }) as const

@@ -1,5 +1,5 @@
-import { directionLabels, easingLabels, fieldsInUse, isValueNode, optionLabel, type FieldDefinition } from '../script/catalog'
-import { acceptedBy, acceptedWhenRandom, isDirection, isEasing, weights } from '../script/limits'
+import { easingLabels, fieldsInUse, isValueNode, optionLabel, type FieldDefinition } from '../script/catalog'
+import { acceptedBy, acceptedWhenRandom, isEasing, weights } from '../script/limits'
 import { targetExists } from '../script/mobile'
 import type { MobileSetup, Script, Target } from '../script/types'
 import { rangeOf, valueNodeConnectedToField, connectedValueNodes } from '../script/values'
@@ -289,9 +289,6 @@ function unacceptedValues(node: AnalysedNode, script: AnalysedScript): Problem[]
     }
     if (field.kind === 'choice' && !empty && !(typeof typed === 'string' && Object.hasOwn(field.labels, typed))) {
       problems.push(unaccepted(field, `be one of ${Object.values(field.labels).join(', ')}`))
-    }
-    if (field.kind === 'direction' && !empty && !isDirection(typed)) {
-      problems.push(unaccepted(field, `be one of ${Object.values(directionLabels).join(', ')}`))
     }
     const limits = acceptedBy(field)
     const randomLimits = acceptedWhenRandom(field)

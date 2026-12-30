@@ -2,7 +2,6 @@ import type { ReactNode } from 'react'
 import { ClassicPreset } from 'rete'
 import {
   definitionOf,
-  directionLabels,
   easingLabels,
   isEffect,
   movePlace,
@@ -146,8 +145,6 @@ function renderField(
       )
     case 'easing':
       return <NamedField labels={easingLabels} value={value} onChange={change.once} />
-    case 'direction':
-      return <NamedField labels={directionLabels} value={value} onChange={change.once} />
     case 'places':
       return <PlacesField label={field.label} value={Array.isArray(value) ? (value as Target[]) : []} onChange={change.once} mobile={mobile} />
     case 'choice':
