@@ -191,9 +191,14 @@ export function loopLengthOf(script: Script, flow: Flow): LoopLength | null {
 export function repeatsThatCouldStick(script: Script, flow: Flow): ScriptNode[] {
   return flow.nodes.filter((node) => {
     if (node.type !== 'repeat' || node.fields.runsFor !== 'seconds') return false
-    const pass = lengthWith(script, flow, (from) => longestOf(flow.wiresFrom(node, BODY).map((wire) => from(wire.to))))
+    const pass = passLengthOf(script, flow, node)
     return pass !== null && couldTakeNoTime(pass)
   })
+}
+
+/** How long one pass of a Repeat takes, or `null` while that cannot be known. */
+export function passLengthOf(script: Script, flow: Flow, repeat: ScriptNode): LoopLength | null {
+  return lengthWith(script, flow, (from) => longestOf(flow.wiresFrom(repeat, BODY).map((wire) => from(wire.to))))
 }
 
 /** What `ask` works out from the length of Nodes, each with everything after it, or `null` if any it asks for is unknown. */

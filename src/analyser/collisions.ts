@@ -33,11 +33,7 @@ const propertyOf: Record<NodeType, Property | null> = {
  * are warned about even when the Waits before them keep them apart.
  */
 export function collisionProblems(flow: Flow, mobile: MobileSetup): Problem[] {
-  const acts = flow.nodes.flatMap((node): Act[] => {
-    const property = propertyOf[node.type]
-    const target = 'target' in node.fields ? node.fields.target : null
-    return property && target ? [{ node, property, target, cocoons: cocoonsOf(mobile, target) }] : []
-  })
+  const acts = actsOf(flow, mobile)
   if (acts.length === 0) return []
   const parallel = parallelIn(flow)
 
@@ -54,12 +50,21 @@ export function collisionProblems(flow: Flow, mobile: MobileSetup): Problem[] {
 }
 
 /** A Node that acts on a property of the Cocoons of its Target. */
-interface Act {
+export interface Act {
   node: ScriptNode
   property: Property
   target: Target
   /** The ids of the Cocoons the Target covers, by the Mobile Setup. */
   cocoons: Set<string>
+}
+
+/** Every Node of the flow that acts on a property of some Cocoons, a Set or a Change, in the order of the flow. */
+export function actsOf(flow: Flow, mobile: MobileSetup): Act[] {
+  return flow.nodes.flatMap((node): Act[] => {
+    const property = propertyOf[node.type]
+    const target = 'target' in node.fields ? node.fields.target : null
+    return property && target ? [{ node, property, target, cocoons: cocoonsOf(mobile, target) }] : []
+  })
 }
 
 function collision(one: Act, other: Act, where: string): Problem {
@@ -110,7 +115,7 @@ function cocoonsOf(mobile: MobileSetup, target: Target): Set<string> {
  * What two Targets share, by the name the artist knows it by: the narrower
  * Target when it lies wholly inside the other, or else the Cocoons by name.
  */
-function describeShared(mobile: MobileSetup, one: Act, other: Act, shared: string[]): string {
+export function describeShared(mobile: MobileSetup, one: Act, other: Act, shared: string[]): string {
   const labels = new Map(targetOptions(mobile).map((option) => [targetKey(option.target), option.label]))
   const narrowness = { cocoon: 0, branch: 1, mobile: 2 }
   const whole = [one, other]
