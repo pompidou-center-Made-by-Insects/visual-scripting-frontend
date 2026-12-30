@@ -32,6 +32,25 @@ _Avoid_: Program, visual script, project
 One step or value in a **Script**, such as changing a motor speed or picking a random number.
 _Avoid_: Block
 
+**Effect**:
+A **Node** that stands for a ready-made arrangement of other **Nodes**, such as a flicker. Expanding it replaces it with those **Nodes**, for good; until then it plays exactly as they would.
+_Avoid_: Premade animation, preset, macro, template
+
+**Drain**:
+An **Effect** in which some places go down by an amount while others go up by the same amount, counted per **Cocoon**.
+
+**Flicker**:
+An **Effect** in which each **Cocoon** jumps between random **Brightness** levels at irregular moments, and stays at the last one.
+_Avoid_: Sparkle, strobe
+
+**Pulse**:
+An **Effect** in which all its places rise and fall together, a number of times.
+_Avoid_: Breathe
+
+**Wave**:
+An **Effect** in which its places rise and fall one after another, in the order the artist lists them.
+_Avoid_: Chase
+
 **Animation**:
 The exported file the **Mobile**'s hardware plays, produced from a **Script**; it repeats as a loop.
 _Avoid_: Animation guide, loop (as a noun for the file)
@@ -51,6 +70,10 @@ _Avoid_: Track, thread, lane
 A change of one property of a **Target** to a given value over a duration; a duration of 0 makes it instant.
 _Avoid_: Ramp, fade, increase, decrease
 
+**Change**:
+A move of one property of a **Target** up or down by an amount, from wherever each **Cocoon** is, over a duration. It stops at the property's limits.
+_Avoid_: Increase, decrease, relative Set
+
 **Loop Length**:
 How long one pass of the **Animation** takes from start until every **Path** has finished; a range, because of randomness.
 _Avoid_: Estimate, duration (of the whole Animation)
@@ -60,7 +83,7 @@ A **Node** that continues down exactly one of its outgoing **Paths**, picked by 
 _Avoid_: Branch (reserved for the artwork), switch
 
 **Repeat**:
-A **Node** that runs its Body a number of times, then continues from Done; one pass ends when every **Path** started from Body has ended.
+A **Node** that runs its Body a number of times, or again and again until a given time is up, then continues from Done; a pass under way is always finished. One pass ends when every **Path** started from Body has ended.
 _Avoid_: Loop (reserved for the **Animation** restarting)
 
 **Wait for All**:
