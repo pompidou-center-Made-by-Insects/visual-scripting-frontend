@@ -9,7 +9,7 @@ import globals from 'globals'
  */
 
 const pure = 'The Script model must not depend on Rete, React or the browser.'
-const testOnly = 'The fuzz is test code: nothing outside it may import it (ADR 3).'
+const testOnly = 'The fuzz is test code: only the tests of the Analyser may import it (ADR 3).'
 const independent = 'The simulator must share nothing with the Analyser but the shape of an Animation.'
 
 const code = '*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}'
@@ -54,7 +54,7 @@ export default defineConfig([
   },
   {
     files: [`src/**/${code}`],
-    ignores: ['src/script/**', 'src/analyser/fuzz/**'],
+    ignores: ['src/script/**', 'src/analyser/fuzz/**', 'src/analyser/**/*.test.ts'],
     rules: {
       'no-restricted-imports': ['error', { patterns: [theFuzz] }],
       'no-restricted-syntax': ['error', { selector: 'ImportExpression[source.value=/fuzz/]', message: testOnly }],

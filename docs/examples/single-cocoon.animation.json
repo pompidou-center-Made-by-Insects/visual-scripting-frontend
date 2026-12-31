@@ -1,0 +1,1366 @@
+{
+  "version": 1,
+  "mobile": {
+    "cocoons": 1,
+    "branches": [
+      [
+        0
+      ]
+    ]
+  },
+  "start": 0,
+  "nodes": [
+    {
+      "type": "start",
+      "next": [
+        125
+      ]
+    },
+    {
+      "type": "setBrightness",
+      "target": {
+        "mobile": true
+      },
+      "value": 0,
+      "duration": 1,
+      "easing": "easeInOut",
+      "next": [
+        3
+      ]
+    },
+    {
+      "type": "setMotor",
+      "target": {
+        "mobile": true
+      },
+      "value": 0,
+      "duration": 1,
+      "easing": "easeInOut",
+      "next": [
+        3
+      ]
+    },
+    {
+      "type": "waitForAll",
+      "arrivals": 2,
+      "next": [
+        4
+      ]
+    },
+    {
+      "type": "wait",
+      "duration": 0.5,
+      "next": [
+        5
+      ]
+    },
+    {
+      "type": "setBrightness",
+      "target": {
+        "cocoon": 0
+      },
+      "value": 255,
+      "duration": 1,
+      "easing": "linear",
+      "next": [
+        6
+      ]
+    },
+    {
+      "type": "setBrightness",
+      "target": {
+        "cocoon": 0
+      },
+      "value": 0,
+      "duration": 0,
+      "easing": "linear",
+      "next": [
+        7
+      ]
+    },
+    {
+      "type": "wait",
+      "duration": 0.25,
+      "next": [
+        8
+      ]
+    },
+    {
+      "type": "setBrightness",
+      "target": {
+        "cocoon": 0
+      },
+      "value": 255,
+      "duration": 1,
+      "easing": "easeIn",
+      "next": [
+        9
+      ]
+    },
+    {
+      "type": "setBrightness",
+      "target": {
+        "cocoon": 0
+      },
+      "value": 0,
+      "duration": 0,
+      "easing": "linear",
+      "next": [
+        10
+      ]
+    },
+    {
+      "type": "wait",
+      "duration": 0.25,
+      "next": [
+        11
+      ]
+    },
+    {
+      "type": "setBrightness",
+      "target": {
+        "cocoon": 0
+      },
+      "value": 255,
+      "duration": 1,
+      "easing": "easeOut",
+      "next": [
+        12
+      ]
+    },
+    {
+      "type": "setBrightness",
+      "target": {
+        "cocoon": 0
+      },
+      "value": 0,
+      "duration": 0,
+      "easing": "linear",
+      "next": [
+        13
+      ]
+    },
+    {
+      "type": "wait",
+      "duration": 0.25,
+      "next": [
+        14
+      ]
+    },
+    {
+      "type": "setBrightness",
+      "target": {
+        "cocoon": 0
+      },
+      "value": 255,
+      "duration": 1,
+      "easing": "easeInOut",
+      "next": [
+        15
+      ]
+    },
+    {
+      "type": "setBrightness",
+      "target": {
+        "cocoon": 0
+      },
+      "value": 0,
+      "duration": 0,
+      "easing": "linear",
+      "next": [
+        16
+      ]
+    },
+    {
+      "type": "wait",
+      "duration": 0.25,
+      "next": [
+        17
+      ]
+    },
+    {
+      "type": "wait",
+      "duration": 0.75,
+      "next": [
+        18,
+        19
+      ]
+    },
+    {
+      "type": "setBrightness",
+      "target": {
+        "branch": 0
+      },
+      "value": 160,
+      "duration": 1,
+      "easing": "linear",
+      "next": [
+        20
+      ]
+    },
+    {
+      "type": "setMotor",
+      "target": {
+        "branch": 0
+      },
+      "value": 200,
+      "duration": 1.5,
+      "easing": "easeIn",
+      "next": [
+        21
+      ]
+    },
+    {
+      "type": "waitForAll",
+      "arrivals": 2,
+      "next": [
+        22
+      ]
+    },
+    {
+      "type": "changeMotor",
+      "target": {
+        "mobile": true
+      },
+      "direction": "down",
+      "amount": 100,
+      "duration": 1,
+      "easing": "linear",
+      "next": [
+        23
+      ]
+    },
+    {
+      "type": "wait",
+      "duration": 0.5,
+      "next": [
+        24
+      ]
+    },
+    {
+      "type": "changeMotor",
+      "target": {
+        "mobile": true
+      },
+      "direction": "up",
+      "amount": 50,
+      "duration": 0,
+      "easing": "linear",
+      "next": [
+        20
+      ]
+    },
+    {
+      "type": "setMotor",
+      "target": {
+        "mobile": true
+      },
+      "value": 0,
+      "duration": 0.5,
+      "easing": "linear",
+      "next": [
+        25
+      ]
+    },
+    {
+      "type": "setBrightness",
+      "target": {
+        "mobile": true
+      },
+      "value": 0,
+      "duration": 0.5,
+      "easing": "linear",
+      "next": [
+        26
+      ]
+    },
+    {
+      "type": "wait",
+      "duration": 1,
+      "next": [
+        27
+      ]
+    },
+    {
+      "type": "repeat",
+      "count": {
+        "min": 2,
+        "max": 3
+      },
+      "body": [
+        28,
+        29
+      ],
+      "done": [
+        30
+      ]
+    },
+    {
+      "type": "setBrightness",
+      "target": {
+        "mobile": true
+      },
+      "value": {
+        "min": 60,
+        "max": 255
+      },
+      "duration": {
+        "min": 0.1,
+        "max": 0.4
+      },
+      "easing": "linear",
+      "next": [
+        31
+      ]
+    },
+    {
+      "type": "setMotor",
+      "target": {
+        "mobile": true
+      },
+      "value": {
+        "min": 110,
+        "max": 255
+      },
+      "duration": {
+        "min": 0.1,
+        "max": 0.4
+      },
+      "easing": "linear",
+      "next": [
+        32
+      ]
+    },
+    {
+      "type": "setMotor",
+      "target": {
+        "mobile": true
+      },
+      "value": 0,
+      "duration": 0.5,
+      "easing": "linear",
+      "next": [
+        33
+      ]
+    },
+    {
+      "type": "changeBrightness",
+      "target": {
+        "mobile": true
+      },
+      "direction": "down",
+      "amount": {
+        "min": 10,
+        "max": 50
+      },
+      "duration": {
+        "min": 0.1,
+        "max": 0.4
+      },
+      "easing": "linear",
+      "next": [
+        34
+      ]
+    },
+    {
+      "type": "changeMotor",
+      "target": {
+        "mobile": true
+      },
+      "direction": "down",
+      "amount": {
+        "min": 10,
+        "max": 50
+      },
+      "duration": {
+        "min": 0.1,
+        "max": 0.4
+      },
+      "easing": "linear",
+      "next": [
+        34
+      ]
+    },
+    {
+      "type": "setBrightness",
+      "target": {
+        "mobile": true
+      },
+      "value": 0,
+      "duration": 0.5,
+      "easing": "linear",
+      "next": [
+        35
+      ]
+    },
+    {
+      "type": "waitForAll",
+      "arrivals": 2,
+      "next": [
+        36
+      ]
+    },
+    {
+      "type": "wait",
+      "duration": 1,
+      "next": [
+        37
+      ]
+    },
+    {
+      "type": "wait",
+      "duration": {
+        "min": 0.1,
+        "max": 0.4
+      },
+      "next": []
+    },
+    {
+      "type": "repeat",
+      "count": 2,
+      "body": [
+        127
+      ],
+      "done": [
+        40
+      ]
+    },
+    {
+      "type": "setBrightness",
+      "target": {
+        "mobile": true
+      },
+      "value": {
+        "shared": 0
+      },
+      "duration": {
+        "shared": 1
+      },
+      "easing": "linear",
+      "next": [
+        41
+      ]
+    },
+    {
+      "type": "setMotor",
+      "target": {
+        "mobile": true
+      },
+      "value": {
+        "shared": 0
+      },
+      "duration": {
+        "shared": 1
+      },
+      "easing": "linear",
+      "next": [
+        41
+      ]
+    },
+    {
+      "type": "setMotor",
+      "target": {
+        "mobile": true
+      },
+      "value": 0,
+      "duration": 0.5,
+      "easing": "linear",
+      "next": [
+        42
+      ]
+    },
+    {
+      "type": "waitForAll",
+      "arrivals": 2,
+      "next": [
+        43,
+        44
+      ]
+    },
+    {
+      "type": "setBrightness",
+      "target": {
+        "mobile": true
+      },
+      "value": 0,
+      "duration": 0.5,
+      "easing": "linear",
+      "next": [
+        45
+      ]
+    },
+    {
+      "type": "changeBrightness",
+      "target": {
+        "mobile": true
+      },
+      "direction": "up",
+      "amount": {
+        "shared": 2
+      },
+      "duration": {
+        "shared": 1
+      },
+      "easing": "linear",
+      "next": [
+        46
+      ]
+    },
+    {
+      "type": "changeMotor",
+      "target": {
+        "mobile": true
+      },
+      "direction": "up",
+      "amount": {
+        "shared": 2
+      },
+      "duration": {
+        "shared": 1
+      },
+      "easing": "linear",
+      "next": [
+        46
+      ]
+    },
+    {
+      "type": "wait",
+      "duration": 1,
+      "next": [
+        47
+      ]
+    },
+    {
+      "type": "waitForAll",
+      "arrivals": 2,
+      "next": [
+        48
+      ]
+    },
+    {
+      "type": "repeat",
+      "count": {
+        "shared": 3
+      },
+      "body": [
+        49
+      ],
+      "done": [
+        50
+      ]
+    },
+    {
+      "type": "changeBrightness",
+      "target": {
+        "mobile": true
+      },
+      "direction": "down",
+      "amount": {
+        "shared": 2
+      },
+      "duration": 0.4,
+      "easing": "linear",
+      "next": [
+        51
+      ]
+    },
+    {
+      "type": "setBrightness",
+      "target": {
+        "cocoon": 0
+      },
+      "value": 255,
+      "duration": 0,
+      "easing": "linear",
+      "next": [
+        52
+      ]
+    },
+    {
+      "type": "wait",
+      "duration": 0.4,
+      "next": [
+        53
+      ]
+    },
+    {
+      "type": "wait",
+      "duration": {
+        "shared": 1
+      },
+      "next": []
+    },
+    {
+      "type": "wait",
+      "duration": 0.1,
+      "next": [
+        54
+      ]
+    },
+    {
+      "type": "repeat",
+      "count": {
+        "shared": 3
+      },
+      "body": [
+        55
+      ],
+      "done": [
+        56
+      ]
+    },
+    {
+      "type": "setBrightness",
+      "target": {
+        "cocoon": 0
+      },
+      "value": 0,
+      "duration": 0,
+      "easing": "linear",
+      "next": [
+        57
+      ]
+    },
+    {
+      "type": "setBrightness",
+      "target": {
+        "cocoon": 0
+      },
+      "value": 255,
+      "duration": 0,
+      "easing": "linear",
+      "next": [
+        58
+      ]
+    },
+    {
+      "type": "wait",
+      "duration": 0.4,
+      "next": [
+        59
+      ]
+    },
+    {
+      "type": "wait",
+      "duration": 0.1,
+      "next": []
+    },
+    {
+      "type": "wait",
+      "duration": 0.3,
+      "next": [
+        60
+      ]
+    },
+    {
+      "type": "repeat",
+      "seconds": {
+        "shared": 4
+      },
+      "body": [
+        61
+      ],
+      "done": [
+        62
+      ]
+    },
+    {
+      "type": "setBrightness",
+      "target": {
+        "cocoon": 0
+      },
+      "value": 0,
+      "duration": 0,
+      "easing": "linear",
+      "next": [
+        63
+      ]
+    },
+    {
+      "type": "setBrightness",
+      "target": {
+        "cocoon": 0
+      },
+      "value": 255,
+      "duration": 0,
+      "easing": "linear",
+      "next": [
+        64
+      ]
+    },
+    {
+      "type": "wait",
+      "duration": {
+        "shared": 4
+      },
+      "next": [
+        65
+      ]
+    },
+    {
+      "type": "wait",
+      "duration": 0.3,
+      "next": []
+    },
+    {
+      "type": "wait",
+      "duration": 0.1,
+      "next": [
+        66
+      ]
+    },
+    {
+      "type": "setBrightness",
+      "target": {
+        "mobile": true
+      },
+      "value": 0,
+      "duration": 0.5,
+      "easing": "linear",
+      "next": [
+        67
+      ]
+    },
+    {
+      "type": "setBrightness",
+      "target": {
+        "cocoon": 0
+      },
+      "value": 0,
+      "duration": 0,
+      "easing": "linear",
+      "next": [
+        68
+      ]
+    },
+    {
+      "type": "wait",
+      "duration": 1,
+      "next": [
+        69
+      ]
+    },
+    {
+      "type": "wait",
+      "duration": 0.15,
+      "next": []
+    },
+    {
+      "type": "repeat",
+      "count": 2,
+      "body": [
+        70
+      ],
+      "done": [
+        71
+      ]
+    },
+    {
+      "type": "repeat",
+      "count": 2,
+      "body": [
+        72
+      ],
+      "done": [
+        73
+      ]
+    },
+    {
+      "type": "repeat",
+      "seconds": {
+        "min": 2,
+        "max": 3
+      },
+      "body": [
+        74,
+        75
+      ],
+      "done": [
+        76
+      ]
+    },
+    {
+      "type": "setBrightness",
+      "target": {
+        "cocoon": 0
+      },
+      "value": 255,
+      "duration": 0,
+      "easing": "linear",
+      "next": [
+        77
+      ]
+    },
+    {
+      "type": "wait",
+      "duration": 0.4,
+      "next": []
+    },
+    {
+      "type": "randomChoice",
+      "options": [
+        {
+          "weight": 3,
+          "next": [
+            78
+          ]
+        },
+        {
+          "weight": 2,
+          "next": [
+            79,
+            80
+          ]
+        },
+        {
+          "weight": 1,
+          "next": []
+        }
+      ]
+    },
+    {
+      "type": "wait",
+      "duration": 0.6,
+      "next": []
+    },
+    {
+      "type": "setBrightness",
+      "target": {
+        "mobile": true
+      },
+      "value": 0,
+      "duration": 0.5,
+      "easing": "linear",
+      "next": [
+        81
+      ]
+    },
+    {
+      "type": "wait",
+      "duration": 0.1,
+      "next": [
+        82
+      ]
+    },
+    {
+      "type": "setBrightness",
+      "target": {
+        "cocoon": 0
+      },
+      "value": 255,
+      "duration": 0,
+      "easing": "linear",
+      "next": [
+        83
+      ]
+    },
+    {
+      "type": "setBrightness",
+      "target": {
+        "cocoon": 0
+      },
+      "value": 120,
+      "duration": 0,
+      "easing": "linear",
+      "next": [
+        84
+      ]
+    },
+    {
+      "type": "setMotor",
+      "target": {
+        "cocoon": 0
+      },
+      "value": 200,
+      "duration": 0,
+      "easing": "linear",
+      "next": [
+        85
+      ]
+    },
+    {
+      "type": "wait",
+      "duration": 1,
+      "next": [
+        86,
+        87
+      ]
+    },
+    {
+      "type": "setBrightness",
+      "target": {
+        "cocoon": 0
+      },
+      "value": 0,
+      "duration": 0,
+      "easing": "linear",
+      "next": [
+        88
+      ]
+    },
+    {
+      "type": "setBrightness",
+      "target": {
+        "cocoon": 0
+      },
+      "value": 0,
+      "duration": 0.4,
+      "easing": "linear",
+      "next": []
+    },
+    {
+      "type": "setBrightness",
+      "target": {
+        "cocoon": 0
+      },
+      "value": 0,
+      "duration": 0.4,
+      "easing": "linear",
+      "next": []
+    },
+    {
+      "type": "setMotor",
+      "target": {
+        "cocoon": 0
+      },
+      "value": 0,
+      "duration": 0.4,
+      "easing": "linear",
+      "next": []
+    },
+    {
+      "type": "setBrightness",
+      "target": {
+        "cocoon": 0
+      },
+      "value": 255,
+      "duration": 6,
+      "easing": "linear",
+      "next": [
+        89
+      ]
+    },
+    {
+      "type": "wait",
+      "duration": 2,
+      "next": [
+        90
+      ]
+    },
+    {
+      "type": "wait",
+      "duration": 0.1,
+      "next": []
+    },
+    {
+      "type": "waitForAll",
+      "arrivals": 2,
+      "next": [
+        91
+      ]
+    },
+    {
+      "type": "setBrightness",
+      "target": {
+        "cocoon": 0
+      },
+      "value": 0,
+      "duration": 1,
+      "easing": "linear",
+      "next": [
+        89
+      ]
+    },
+    {
+      "type": "wait",
+      "duration": 1,
+      "next": [
+        92
+      ]
+    },
+    {
+      "type": "setBrightness",
+      "target": {
+        "mobile": true
+      },
+      "value": 200,
+      "duration": 0,
+      "easing": "linear",
+      "next": [
+        93
+      ]
+    },
+    {
+      "type": "wait",
+      "duration": 0.5,
+      "next": [
+        94
+      ]
+    },
+    {
+      "type": "changeBrightness",
+      "target": {
+        "mobile": true
+      },
+      "direction": "up",
+      "amount": 100,
+      "duration": 1,
+      "easing": "linear",
+      "next": [
+        95
+      ]
+    },
+    {
+      "type": "wait",
+      "duration": 0.5,
+      "next": [
+        96
+      ]
+    },
+    {
+      "type": "changeBrightness",
+      "target": {
+        "mobile": true
+      },
+      "direction": "down",
+      "amount": 200,
+      "duration": 1,
+      "easing": "linear",
+      "next": [
+        97
+      ]
+    },
+    {
+      "type": "wait",
+      "duration": 1,
+      "next": [
+        98
+      ]
+    },
+    {
+      "type": "setBrightness",
+      "target": {
+        "mobile": true
+      },
+      "value": 55,
+      "duration": 0,
+      "easing": "linear",
+      "next": [
+        99
+      ]
+    },
+    {
+      "type": "wait",
+      "duration": 1,
+      "next": [
+        100
+      ]
+    },
+    {
+      "type": "setBrightness",
+      "target": {
+        "mobile": true
+      },
+      "value": 0,
+      "duration": 0.5,
+      "easing": "linear",
+      "next": [
+        101
+      ]
+    },
+    {
+      "type": "wait",
+      "duration": 1,
+      "next": [
+        102
+      ]
+    },
+    {
+      "type": "setBrightness",
+      "target": {
+        "mobile": true
+      },
+      "value": 60,
+      "duration": 0,
+      "easing": "linear",
+      "next": [
+        103
+      ]
+    },
+    {
+      "type": "wait",
+      "duration": 0.5,
+      "next": [
+        104
+      ]
+    },
+    {
+      "type": "changeBrightness",
+      "target": {
+        "mobile": true
+      },
+      "direction": "down",
+      "amount": 100,
+      "duration": 0.5,
+      "easing": "linear",
+      "next": [
+        105
+      ]
+    },
+    {
+      "type": "wait",
+      "duration": 0.5,
+      "next": [
+        106
+      ]
+    },
+    {
+      "type": "changeBrightness",
+      "target": {
+        "mobile": true
+      },
+      "direction": "up",
+      "amount": 80,
+      "duration": 0.5,
+      "easing": "linear",
+      "next": [
+        107
+      ]
+    },
+    {
+      "type": "wait",
+      "duration": 1,
+      "next": [
+        108
+      ]
+    },
+    {
+      "type": "setBrightness",
+      "target": {
+        "mobile": true
+      },
+      "value": 80,
+      "duration": 0,
+      "easing": "linear",
+      "next": [
+        109
+      ]
+    },
+    {
+      "type": "wait",
+      "duration": 1,
+      "next": [
+        110
+      ]
+    },
+    {
+      "type": "setBrightness",
+      "target": {
+        "mobile": true
+      },
+      "value": 0,
+      "duration": 0.5,
+      "easing": "linear",
+      "next": [
+        111
+      ]
+    },
+    {
+      "type": "wait",
+      "duration": 1,
+      "next": [
+        112
+      ]
+    },
+    {
+      "type": "repeat",
+      "seconds": 2.4,
+      "body": [
+        114
+      ],
+      "done": [
+        113
+      ]
+    },
+    {
+      "type": "setBrightness",
+      "target": {
+        "mobile": true
+      },
+      "value": 0,
+      "duration": 0.5,
+      "easing": "linear",
+      "next": [
+        115
+      ]
+    },
+    {
+      "type": "randomChoice",
+      "options": [
+        {
+          "weight": 1,
+          "next": [
+            116
+          ]
+        },
+        {
+          "weight": 1,
+          "next": [
+            117
+          ]
+        }
+      ]
+    },
+    {
+      "type": "wait",
+      "duration": 1,
+      "next": [
+        118
+      ]
+    },
+    {
+      "type": "setBrightness",
+      "target": {
+        "cocoon": 0
+      },
+      "value": {
+        "min": 20,
+        "max": 255
+      },
+      "duration": 0,
+      "easing": "linear",
+      "next": [
+        117
+      ]
+    },
+    {
+      "type": "wait",
+      "duration": 0.1,
+      "next": []
+    },
+    {
+      "type": "repeat",
+      "count": 2,
+      "body": [
+        120
+      ],
+      "done": [
+        119
+      ]
+    },
+    {
+      "type": "setBrightness",
+      "target": {
+        "mobile": true
+      },
+      "value": 0,
+      "duration": 0.5,
+      "easing": "linear",
+      "next": [
+        121
+      ]
+    },
+    {
+      "type": "setBrightness",
+      "target": {
+        "cocoon": 0
+      },
+      "value": 220,
+      "duration": 0.75,
+      "easing": "easeInOut",
+      "next": [
+        122
+      ]
+    },
+    {
+      "type": "wait",
+      "duration": 1,
+      "next": [
+        123,
+        124
+      ]
+    },
+    {
+      "type": "setBrightness",
+      "target": {
+        "cocoon": 0
+      },
+      "value": 0,
+      "duration": 0.75,
+      "easing": "easeInOut",
+      "next": []
+    },
+    {
+      "type": "setBrightness",
+      "target": {
+        "mobile": true
+      },
+      "value": 40,
+      "duration": 2,
+      "easing": "easeInOut",
+      "next": []
+    },
+    {
+      "type": "setMotor",
+      "target": {
+        "mobile": true
+      },
+      "value": 120,
+      "duration": 2,
+      "easing": "easeInOut",
+      "next": []
+    },
+    {
+      "type": "draw",
+      "slot": 3,
+      "min": 2,
+      "max": 4,
+      "step": 1,
+      "next": [
+        126
+      ]
+    },
+    {
+      "type": "draw",
+      "slot": 4,
+      "min": 1,
+      "max": 2,
+      "step": 0.05,
+      "next": [
+        1,
+        2
+      ]
+    },
+    {
+      "type": "draw",
+      "slot": 0,
+      "min": 80,
+      "max": 200,
+      "step": 1,
+      "next": [
+        128
+      ]
+    },
+    {
+      "type": "draw",
+      "slot": 1,
+      "min": 0.3,
+      "max": 0.6,
+      "step": 0.05,
+      "next": [
+        129
+      ]
+    },
+    {
+      "type": "draw",
+      "slot": 2,
+      "min": 20,
+      "max": 50,
+      "step": 1,
+      "next": [
+        38,
+        39
+      ]
+    }
+  ]
+}
