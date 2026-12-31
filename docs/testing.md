@@ -15,7 +15,7 @@ Pure modules have tests; the editor has a smoke run. The pure modules are plain 
 
 After changing a rule about Paths, Wait for All, collisions, the limit warning, the Loop Length or the board budget, also run `npm run fuzz`, about a minute: `npm test` only has a short, fixed run of it. `README.md` describes [the fuzz](../README.md#the-fuzz).
 
-**After a change to what the editor exports**, `src/analyser/examples.test.ts` fails if a file in `docs/examples/` is no longer what its Script exports. If the change is meant, open the `.script.json` in the editor, export it, and put the download in the place of the `.animation.json` beside it. The test also asks for every new Node type, easing and form of number to be shown there, and plays both Animations in the fuzz's simulator to check that the levels end where they are meant to.
+**After a change to what the editor exports**, `src/analyser/examples.test.ts` fails if a file in `docs/examples/` is no longer what its Script exports. If the change is meant, open the `.script.json` in the editor, export it, and put the download in the place of the `.animation.json` beside it. The test also asks for every new Node type and easing to be shown there, and plays both Animations in the fuzz's simulator, to check the Sections that show that the latest command wins and that a Change stops at its limits.
 
 **What only a browser can show belongs in the smoke run**: that a wire can be dragged between two sockets, that typing in a field changes the Script, that a problem appears in the problems list, that Export downloads a file. One case of each is enough.
 

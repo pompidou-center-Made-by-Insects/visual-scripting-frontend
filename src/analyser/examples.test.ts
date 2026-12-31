@@ -73,16 +73,17 @@ describe.each(examples)('the $name example', ({ script, file, layout, leftOut, s
     expect(missing.sort()).toEqual(leftOut)
   })
 
-  it('uses every type, easing, kind of Target and form of number of the format', () => {
+  it('uses every type, easing and kind of Target, and every number as a typed one, a range and a slot', () => {
     const { nodes } = animation
-    expect(new Set(nodes.map(({ type }) => type))).toEqual(new Set(Object.keys(everyType)))
+    expect(new Set(nodes.map(({ type }) => type))).toEqual(new Set(Object.keys(numbersOf)))
     const timed = nodes.flatMap((node) => ('easing' in node && node.duration !== 0 ? [node.easing] : []))
     expect(new Set(timed)).toEqual(new Set(Object.keys(everyEasing)))
     expect(new Set(nodes.flatMap((node) => ('target' in node ? Object.keys(node.target) : [])))).toEqual(
       new Set(['cocoon', 'branch', 'mobile']),
     )
-    const numbers = ['value', 'amount', 'duration', 'count', 'seconds']
-    const forms = numbers.flatMap((field) => ['typed', 'range', 'shared'].map((form) => `${field} ${form}`))
+    const forms = Object.entries(numbersOf).flatMap(([type, fields]) =>
+      fields.flatMap((field) => ['typed', 'min max', 'shared'].map((form) => `${type} ${field}: ${form}`)),
+    )
     expect(new Set(nodes.flatMap(formsIn))).toEqual(new Set(forms))
     expect(new Set(nodes.flatMap((node) => (node.type === 'draw' ? [node.step] : [])))).toEqual(new Set([1, 0.05]))
   })
@@ -122,31 +123,44 @@ describe.each(examples)('the $name example', ({ script, file, layout, leftOut, s
     }
   })
 
-  it('shows that a Change stops at 0 and 255, and that the next one counts from there', () => {
-    const firstChange = only(animation, (node) => node.type === 'changeBrightness' && node.direction === 'up' && node.amount === 100)
+  // After each, a Set to the level the Cocoon should have: the light jumps only if the interpreter is wrong.
+  it('shows that a Change stops at 255, and that the next one counts from there', () => {
+    const upwards = only(animation, (node) => node.type === 'changeBrightness' && node.direction === 'up' && node.amount === 100)
     for (const { moves } of plays) {
-      const [up, down, past, back, after] = brightnessFrom(moves, firstChange, 0)
+      const [up, down, check] = brightnessFrom(moves, upwards, 0)
       expect(up).toMatchObject({ from: 200, unheld: 300, to: 255 })
       expect(down).toMatchObject({ from: 255, unheld: 55, to: 55 })
-      expect(past).toMatchObject({ from: 55, unheld: -45, to: 0 })
-      expect(back).toMatchObject({ from: 0, unheld: 80, to: 80 })
-      expect(after!.from).toBe(80)
+      expect(check).toMatchObject({ from: 55, to: 55 })
+    }
+  })
+
+  it('shows that a Change stops at 0, and that the next one counts from there', () => {
+    const downwards = only(animation, (node) => node.type === 'changeBrightness' && node.direction === 'down' && node.amount === 100)
+    for (const { moves } of plays) {
+      const [down, up, check] = brightnessFrom(moves, downwards, 0)
+      expect(down).toMatchObject({ from: 60, unheld: -40, to: 0 })
+      expect(up).toMatchObject({ from: 0, unheld: 80, to: 80 })
+      expect(check).toMatchObject({ from: 80, to: 80 })
     }
   })
 })
 
-// The compiler asks for a new type or easing here, and the test then asks for it in the examples.
-const everyType: Record<AnimationNode['type'], true> = {
-  start: true,
-  wait: true,
-  randomChoice: true,
-  repeat: true,
-  waitForAll: true,
-  draw: true,
-  setMotor: true,
-  setBrightness: true,
-  changeMotor: true,
-  changeBrightness: true,
+/**
+ * Every type, with its fields that can be random. The compiler asks for a new
+ * type here, and the test then asks for it in the examples; a new field that
+ * can be random has to be added by hand.
+ */
+const numbersOf: Record<AnimationNode['type'], string[]> = {
+  start: [],
+  wait: ['duration'],
+  randomChoice: [],
+  repeat: ['count', 'seconds'],
+  waitForAll: [],
+  draw: [],
+  setMotor: ['value', 'duration'],
+  setBrightness: ['value', 'duration'],
+  changeMotor: ['amount', 'duration'],
+  changeBrightness: ['amount', 'duration'],
 }
 const everyEasing: Record<AnimationEasing, true> = { linear: true, easeIn: true, easeOut: true, easeInOut: true }
 
@@ -156,13 +170,14 @@ function opened(text: string): Script {
   return parsed.script
 }
 
-/** Which forms the numbers of a Node take, as `duration range`. */
+/** Which form each number of a Node has, by its keys, as `wait duration: min max`. */
 function formsIn(node: AnimationNode): string[] {
-  const { value, amount, duration, count, seconds } = node as unknown as Partial<Record<string, AnimationNumber>>
-  return Object.entries({ value, amount, duration, count, seconds }).flatMap(([field, number]) => {
+  const fields = node as unknown as Record<string, AnimationNumber | undefined>
+  return numbersOf[node.type].flatMap((field) => {
+    const number = fields[field]
+    // A Repeat holds only one of its two.
     if (number === undefined) return []
-    if (typeof number === 'number') return [`${field} typed`]
-    return [`${field} ${'shared' in number ? 'shared' : 'range'}`]
+    return [`${node.type} ${field}: ${typeof number === 'number' ? 'typed' : Object.keys(number).sort().reverse().join(' ')}`]
   })
 }
 

@@ -94,7 +94,7 @@
             "cocoonId": "cocoon-1"
           },
           "value": 255,
-          "duration": 1.25,
+          "duration": 1,
           "easing": "linear"
         }
       },
@@ -139,7 +139,7 @@
             "cocoonId": "cocoon-1"
           },
           "value": 255,
-          "duration": 1.25,
+          "duration": 1,
           "easing": "easeIn"
         }
       },
@@ -184,7 +184,7 @@
             "cocoonId": "cocoon-1"
           },
           "value": 255,
-          "duration": 1.25,
+          "duration": 1,
           "easing": "easeOut"
         }
       },
@@ -229,7 +229,7 @@
             "cocoonId": "cocoon-1"
           },
           "value": 255,
-          "duration": 1.25,
+          "duration": 1,
           "easing": "easeInOut"
         }
       },
@@ -263,6 +263,17 @@
       },
       {
         "id": "n18",
+        "type": "wait",
+        "position": {
+          "x": 3120,
+          "y": 876
+        },
+        "fields": {
+          "duration": 0.75
+        }
+      },
+      {
+        "id": "n19",
         "type": "setBrightness",
         "position": {
           "x": 0,
@@ -279,7 +290,7 @@
         }
       },
       {
-        "id": "n19",
+        "id": "n20",
         "type": "setMotorSpeed",
         "position": {
           "x": 0,
@@ -296,7 +307,7 @@
         }
       },
       {
-        "id": "n20",
+        "id": "n21",
         "type": "changeMotorSpeed",
         "position": {
           "x": 260,
@@ -313,7 +324,7 @@
         }
       },
       {
-        "id": "n21",
+        "id": "n22",
         "type": "changeMotorSpeed",
         "position": {
           "x": 520,
@@ -330,7 +341,7 @@
         }
       },
       {
-        "id": "n22",
+        "id": "n23",
         "type": "waitForAll",
         "position": {
           "x": 780,
@@ -339,7 +350,7 @@
         "fields": {}
       },
       {
-        "id": "n23",
+        "id": "n24",
         "type": "wait",
         "position": {
           "x": 1040,
@@ -350,26 +361,10 @@
         }
       },
       {
-        "id": "n24",
+        "id": "n25",
         "type": "setMotorSpeed",
         "position": {
           "x": 1300,
-          "y": 1364
-        },
-        "fields": {
-          "target": {
-            "kind": "mobile"
-          },
-          "value": 0,
-          "duration": 0.5,
-          "easing": "linear"
-        }
-      },
-      {
-        "id": "n25",
-        "type": "setBrightness",
-        "position": {
-          "x": 1560,
           "y": 1364
         },
         "fields": {
@@ -383,17 +378,33 @@
       },
       {
         "id": "n26",
+        "type": "setBrightness",
+        "position": {
+          "x": 1560,
+          "y": 1364
+        },
+        "fields": {
+          "target": {
+            "kind": "mobile"
+          },
+          "value": 0,
+          "duration": 0.5,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n27",
         "type": "wait",
         "position": {
           "x": 1820,
           "y": 1364
         },
         "fields": {
-          "duration": 0.5
+          "duration": 1
         }
       },
       {
-        "id": "n27",
+        "id": "n28",
         "type": "repeat",
         "position": {
           "x": 260,
@@ -406,7 +417,7 @@
         }
       },
       {
-        "id": "n28",
+        "id": "n29",
         "type": "randomNumber",
         "position": {
           "x": 0,
@@ -414,12 +425,12 @@
         },
         "fields": {
           "min": 2,
-          "max": 4,
+          "max": 3,
           "varyPerUse": true
         }
       },
       {
-        "id": "n29",
+        "id": "n30",
         "type": "setBrightness",
         "position": {
           "x": 520,
@@ -435,7 +446,7 @@
         }
       },
       {
-        "id": "n30",
+        "id": "n31",
         "type": "randomNumber",
         "position": {
           "x": 260,
@@ -448,7 +459,7 @@
         }
       },
       {
-        "id": "n31",
+        "id": "n32",
         "type": "randomNumber",
         "position": {
           "x": 260,
@@ -461,7 +472,7 @@
         }
       },
       {
-        "id": "n32",
+        "id": "n33",
         "type": "changeBrightness",
         "position": {
           "x": 780,
@@ -473,16 +484,16 @@
           },
           "direction": "down",
           "amount": 50,
-          "duration": 0.2,
+          "duration": 0,
           "easing": "linear"
         }
       },
       {
-        "id": "n33",
+        "id": "n34",
         "type": "randomNumber",
         "position": {
           "x": 520,
-          "y": 3070
+          "y": 3458
         },
         "fields": {
           "min": 10,
@@ -491,22 +502,11 @@
         }
       },
       {
-        "id": "n34",
-        "type": "wait",
-        "position": {
-          "x": 1040,
-          "y": 2294
-        },
-        "fields": {
-          "duration": 1
-        }
-      },
-      {
         "id": "n35",
         "type": "randomNumber",
         "position": {
-          "x": 780,
-          "y": 2962
+          "x": 520,
+          "y": 3756
         },
         "fields": {
           "min": 0.1,
@@ -516,10 +516,128 @@
       },
       {
         "id": "n36",
-        "type": "setBrightness",
+        "type": "setMotorSpeed",
         "position": {
           "x": 520,
           "y": 2682
+        },
+        "fields": {
+          "target": {
+            "kind": "mobile"
+          },
+          "value": 255,
+          "duration": 0,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n37",
+        "type": "randomNumber",
+        "position": {
+          "x": 260,
+          "y": 3206
+        },
+        "fields": {
+          "min": 110,
+          "max": 255,
+          "varyPerUse": true
+        }
+      },
+      {
+        "id": "n38",
+        "type": "randomNumber",
+        "position": {
+          "x": 260,
+          "y": 3504
+        },
+        "fields": {
+          "min": 0.1,
+          "max": 0.4,
+          "varyPerUse": true
+        }
+      },
+      {
+        "id": "n39",
+        "type": "changeMotorSpeed",
+        "position": {
+          "x": 780,
+          "y": 2736
+        },
+        "fields": {
+          "target": {
+            "kind": "mobile"
+          },
+          "direction": "down",
+          "amount": 50,
+          "duration": 0,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n40",
+        "type": "randomNumber",
+        "position": {
+          "x": 520,
+          "y": 4054
+        },
+        "fields": {
+          "min": 10,
+          "max": 50,
+          "varyPerUse": true
+        }
+      },
+      {
+        "id": "n41",
+        "type": "randomNumber",
+        "position": {
+          "x": 520,
+          "y": 4352
+        },
+        "fields": {
+          "min": 0.1,
+          "max": 0.4,
+          "varyPerUse": true
+        }
+      },
+      {
+        "id": "n42",
+        "type": "waitForAll",
+        "position": {
+          "x": 1040,
+          "y": 2294
+        },
+        "fields": {}
+      },
+      {
+        "id": "n43",
+        "type": "wait",
+        "position": {
+          "x": 1300,
+          "y": 2294
+        },
+        "fields": {
+          "duration": 1
+        }
+      },
+      {
+        "id": "n44",
+        "type": "randomNumber",
+        "position": {
+          "x": 1040,
+          "y": 2692
+        },
+        "fields": {
+          "min": 0.1,
+          "max": 0.4,
+          "varyPerUse": true
+        }
+      },
+      {
+        "id": "n45",
+        "type": "setMotorSpeed",
+        "position": {
+          "x": 520,
+          "y": 3070
         },
         "fields": {
           "target": {
@@ -531,22 +649,38 @@
         }
       },
       {
-        "id": "n37",
-        "type": "wait",
+        "id": "n46",
+        "type": "setBrightness",
         "position": {
           "x": 780,
-          "y": 2736
+          "y": 3178
         },
         "fields": {
-          "duration": 0.5
+          "target": {
+            "kind": "mobile"
+          },
+          "value": 0,
+          "duration": 0.5,
+          "easing": "linear"
         }
       },
       {
-        "id": "n38",
+        "id": "n47",
+        "type": "wait",
+        "position": {
+          "x": 1040,
+          "y": 2466
+        },
+        "fields": {
+          "duration": 1
+        }
+      },
+      {
+        "id": "n48",
         "type": "repeat",
         "position": {
           "x": 0,
-          "y": 3468
+          "y": 4750
         },
         "fields": {
           "runsFor": "times",
@@ -555,11 +689,11 @@
         }
       },
       {
-        "id": "n39",
+        "id": "n49",
         "type": "setBrightness",
         "position": {
           "x": 260,
-          "y": 3468
+          "y": 4750
         },
         "fields": {
           "target": {
@@ -571,11 +705,11 @@
         }
       },
       {
-        "id": "n40",
+        "id": "n50",
         "type": "randomNumber",
         "position": {
           "x": 0,
-          "y": 3784
+          "y": 5066
         },
         "fields": {
           "min": 80,
@@ -584,24 +718,24 @@
         }
       },
       {
-        "id": "n41",
+        "id": "n51",
         "type": "randomNumber",
         "position": {
           "x": 0,
-          "y": 4082
+          "y": 5364
         },
         "fields": {
           "min": 0.3,
-          "max": 0.8,
+          "max": 0.6,
           "varyPerUse": false
         }
       },
       {
-        "id": "n42",
+        "id": "n52",
         "type": "setMotorSpeed",
         "position": {
           "x": 260,
-          "y": 3856
+          "y": 5138
         },
         "fields": {
           "target": {
@@ -613,20 +747,20 @@
         }
       },
       {
-        "id": "n43",
+        "id": "n53",
         "type": "waitForAll",
         "position": {
           "x": 520,
-          "y": 3468
+          "y": 4750
         },
         "fields": {}
       },
       {
-        "id": "n44",
+        "id": "n54",
         "type": "changeBrightness",
         "position": {
           "x": 780,
-          "y": 3468
+          "y": 4750
         },
         "fields": {
           "target": {
@@ -634,16 +768,16 @@
           },
           "direction": "up",
           "amount": 50,
-          "duration": 0.4,
+          "duration": 0,
           "easing": "linear"
         }
       },
       {
-        "id": "n45",
+        "id": "n55",
         "type": "randomNumber",
         "position": {
           "x": 520,
-          "y": 4028
+          "y": 5310
         },
         "fields": {
           "min": 20,
@@ -652,11 +786,37 @@
         }
       },
       {
-        "id": "n46",
-        "type": "changeBrightness",
+        "id": "n56",
+        "type": "changeMotorSpeed",
+        "position": {
+          "x": 780,
+          "y": 5192
+        },
+        "fields": {
+          "target": {
+            "kind": "mobile"
+          },
+          "direction": "up",
+          "amount": 50,
+          "duration": 0,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n57",
+        "type": "waitForAll",
         "position": {
           "x": 1040,
-          "y": 3468
+          "y": 4750
+        },
+        "fields": {}
+      },
+      {
+        "id": "n58",
+        "type": "changeBrightness",
+        "position": {
+          "x": 1300,
+          "y": 4750
         },
         "fields": {
           "target": {
@@ -669,22 +829,22 @@
         }
       },
       {
-        "id": "n47",
+        "id": "n59",
         "type": "wait",
         "position": {
-          "x": 1300,
-          "y": 3468
+          "x": 1560,
+          "y": 4750
         },
         "fields": {
           "duration": 1
         }
       },
       {
-        "id": "n48",
+        "id": "n60",
         "type": "setMotorSpeed",
         "position": {
           "x": 260,
-          "y": 4244
+          "y": 5526
         },
         "fields": {
           "target": {
@@ -696,11 +856,11 @@
         }
       },
       {
-        "id": "n49",
+        "id": "n61",
         "type": "setBrightness",
         "position": {
           "x": 520,
-          "y": 3640
+          "y": 4922
         },
         "fields": {
           "target": {
@@ -712,22 +872,22 @@
         }
       },
       {
-        "id": "n50",
+        "id": "n62",
         "type": "wait",
         "position": {
           "x": 780,
-          "y": 3910
+          "y": 5634
         },
         "fields": {
-          "duration": 0.5
+          "duration": 1
         }
       },
       {
-        "id": "n51",
+        "id": "n63",
         "type": "repeat",
         "position": {
           "x": 260,
-          "y": 4732
+          "y": 6014
         },
         "fields": {
           "runsFor": "times",
@@ -736,11 +896,11 @@
         }
       },
       {
-        "id": "n52",
+        "id": "n64",
         "type": "randomNumber",
         "position": {
           "x": 0,
-          "y": 4732
+          "y": 6014
         },
         "fields": {
           "min": 2,
@@ -749,212 +909,39 @@
         }
       },
       {
-        "id": "n53",
-        "type": "setBrightness",
-        "position": {
-          "x": 520,
-          "y": 4732
-        },
-        "fields": {
-          "target": {
-            "kind": "cocoon",
-            "cocoonId": "cocoon-1"
-          },
-          "value": 255,
-          "duration": 0,
-          "easing": "linear"
-        }
-      },
-      {
-        "id": "n54",
-        "type": "wait",
-        "position": {
-          "x": 780,
-          "y": 4732
-        },
-        "fields": {
-          "duration": 0.1
-        }
-      },
-      {
-        "id": "n55",
-        "type": "setBrightness",
-        "position": {
-          "x": 1040,
-          "y": 4732
-        },
-        "fields": {
-          "target": {
-            "kind": "cocoon",
-            "cocoonId": "cocoon-1"
-          },
-          "value": 0,
-          "duration": 0,
-          "easing": "linear"
-        }
-      },
-      {
-        "id": "n56",
-        "type": "wait",
-        "position": {
-          "x": 1300,
-          "y": 4732
-        },
-        "fields": {
-          "duration": 0.1
-        }
-      },
-      {
-        "id": "n57",
-        "type": "wait",
-        "position": {
-          "x": 520,
-          "y": 5120
-        },
-        "fields": {
-          "duration": 0.4
-        }
-      },
-      {
-        "id": "n58",
-        "type": "repeat",
-        "position": {
-          "x": 780,
-          "y": 4958
-        },
-        "fields": {
-          "runsFor": "times",
-          "count": 2,
-          "seconds": 5
-        }
-      },
-      {
-        "id": "n59",
-        "type": "setBrightness",
-        "position": {
-          "x": 1040,
-          "y": 5120
-        },
-        "fields": {
-          "target": {
-            "kind": "cocoon",
-            "cocoonId": "cocoon-1"
-          },
-          "value": 255,
-          "duration": 0,
-          "easing": "linear"
-        }
-      },
-      {
-        "id": "n60",
-        "type": "wait",
-        "position": {
-          "x": 1300,
-          "y": 4958
-        },
-        "fields": {
-          "duration": 0.3
-        }
-      },
-      {
-        "id": "n61",
-        "type": "setBrightness",
-        "position": {
-          "x": 1560,
-          "y": 4732
-        },
-        "fields": {
-          "target": {
-            "kind": "cocoon",
-            "cocoonId": "cocoon-1"
-          },
-          "value": 0,
-          "duration": 0,
-          "easing": "linear"
-        }
-      },
-      {
-        "id": "n62",
-        "type": "wait",
-        "position": {
-          "x": 1820,
-          "y": 4732
-        },
-        "fields": {
-          "duration": 0.3
-        }
-      },
-      {
-        "id": "n63",
-        "type": "wait",
-        "position": {
-          "x": 1040,
-          "y": 5508
-        },
-        "fields": {
-          "duration": 0.4
-        }
-      },
-      {
-        "id": "n64",
-        "type": "repeat",
-        "position": {
-          "x": 1300,
-          "y": 5184
-        },
-        "fields": {
-          "runsFor": "seconds",
-          "count": 2,
-          "seconds": 5
-        }
-      },
-      {
         "id": "n65",
-        "type": "randomNumber",
+        "type": "setBrightness",
         "position": {
-          "x": 1040,
-          "y": 5734
+          "x": 520,
+          "y": 6014
         },
         "fields": {
-          "min": 1,
-          "max": 2,
-          "varyPerUse": false
+          "target": {
+            "kind": "cocoon",
+            "cocoonId": "cocoon-1"
+          },
+          "value": 255,
+          "duration": 0,
+          "easing": "linear"
         }
       },
       {
         "id": "n66",
-        "type": "setBrightness",
-        "position": {
-          "x": 1560,
-          "y": 5120
-        },
-        "fields": {
-          "target": {
-            "kind": "cocoon",
-            "cocoonId": "cocoon-1"
-          },
-          "value": 255,
-          "duration": 0,
-          "easing": "linear"
-        }
-      },
-      {
-        "id": "n67",
         "type": "wait",
         "position": {
-          "x": 1820,
-          "y": 4958
+          "x": 780,
+          "y": 6014
         },
         "fields": {
           "duration": 0.1
         }
       },
       {
-        "id": "n68",
+        "id": "n67",
         "type": "setBrightness",
         "position": {
-          "x": 2080,
-          "y": 4732
+          "x": 1040,
+          "y": 6014
         },
         "fields": {
           "target": {
@@ -964,62 +951,49 @@
           "value": 0,
           "duration": 0,
           "easing": "linear"
+        }
+      },
+      {
+        "id": "n68",
+        "type": "wait",
+        "position": {
+          "x": 1300,
+          "y": 6014
+        },
+        "fields": {
+          "duration": 0.1
         }
       },
       {
         "id": "n69",
         "type": "wait",
         "position": {
-          "x": 2340,
-          "y": 4732
+          "x": 520,
+          "y": 6402
         },
         "fields": {
-          "duration": 0.15
+          "duration": 0.4
         }
       },
       {
         "id": "n70",
-        "type": "wait",
+        "type": "repeat",
         "position": {
-          "x": 1560,
-          "y": 5508
+          "x": 780,
+          "y": 6240
         },
         "fields": {
-          "duration": 1
+          "runsFor": "times",
+          "count": 2,
+          "seconds": 5
         }
       },
       {
         "id": "n71",
-        "type": "repeat",
-        "position": {
-          "x": 0,
-          "y": 6132
-        },
-        "fields": {
-          "runsFor": "times",
-          "count": 2,
-          "seconds": 5
-        }
-      },
-      {
-        "id": "n72",
-        "type": "repeat",
-        "position": {
-          "x": 260,
-          "y": 6132
-        },
-        "fields": {
-          "runsFor": "times",
-          "count": 2,
-          "seconds": 5
-        }
-      },
-      {
-        "id": "n73",
         "type": "setBrightness",
         "position": {
-          "x": 520,
-          "y": 6132
+          "x": 1040,
+          "y": 6402
         },
         "fields": {
           "target": {
@@ -1027,6 +1001,34 @@
             "cocoonId": "cocoon-1"
           },
           "value": 255,
+          "duration": 0,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n72",
+        "type": "wait",
+        "position": {
+          "x": 1300,
+          "y": 6240
+        },
+        "fields": {
+          "duration": 0.3
+        }
+      },
+      {
+        "id": "n73",
+        "type": "setBrightness",
+        "position": {
+          "x": 1560,
+          "y": 6014
+        },
+        "fields": {
+          "target": {
+            "kind": "cocoon",
+            "cocoonId": "cocoon-1"
+          },
+          "value": 0,
           "duration": 0,
           "easing": "linear"
         }
@@ -1035,19 +1037,84 @@
         "id": "n74",
         "type": "wait",
         "position": {
-          "x": 780,
-          "y": 6132
+          "x": 1820,
+          "y": 6014
+        },
+        "fields": {
+          "duration": 0.3
+        }
+      },
+      {
+        "id": "n75",
+        "type": "wait",
+        "position": {
+          "x": 1040,
+          "y": 6790
+        },
+        "fields": {
+          "duration": 0.4
+        }
+      },
+      {
+        "id": "n76",
+        "type": "repeat",
+        "position": {
+          "x": 1300,
+          "y": 6466
+        },
+        "fields": {
+          "runsFor": "seconds",
+          "count": 2,
+          "seconds": 5
+        }
+      },
+      {
+        "id": "n77",
+        "type": "randomNumber",
+        "position": {
+          "x": 1040,
+          "y": 7016
+        },
+        "fields": {
+          "min": 1,
+          "max": 2,
+          "varyPerUse": false
+        }
+      },
+      {
+        "id": "n78",
+        "type": "setBrightness",
+        "position": {
+          "x": 1560,
+          "y": 6402
+        },
+        "fields": {
+          "target": {
+            "kind": "cocoon",
+            "cocoonId": "cocoon-1"
+          },
+          "value": 255,
+          "duration": 0,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n79",
+        "type": "wait",
+        "position": {
+          "x": 1820,
+          "y": 6240
         },
         "fields": {
           "duration": 0.1
         }
       },
       {
-        "id": "n75",
+        "id": "n80",
         "type": "setBrightness",
         "position": {
-          "x": 1040,
-          "y": 6132
+          "x": 2080,
+          "y": 6014
         },
         "fields": {
           "target": {
@@ -1060,33 +1127,153 @@
         }
       },
       {
-        "id": "n76",
+        "id": "n81",
         "type": "wait",
         "position": {
-          "x": 1300,
-          "y": 6132
+          "x": 2340,
+          "y": 6014
+        },
+        "fields": {
+          "duration": 0.15
+        }
+      },
+      {
+        "id": "n82",
+        "type": "wait",
+        "position": {
+          "x": 1560,
+          "y": 6790
+        },
+        "fields": {
+          "duration": 1
+        }
+      },
+      {
+        "id": "n83",
+        "type": "setBrightness",
+        "position": {
+          "x": 1820,
+          "y": 6466
+        },
+        "fields": {
+          "target": {
+            "kind": "mobile"
+          },
+          "value": 0,
+          "duration": 0.5,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n84",
+        "type": "wait",
+        "position": {
+          "x": 2080,
+          "y": 6402
+        },
+        "fields": {
+          "duration": 1
+        }
+      },
+      {
+        "id": "n85",
+        "type": "repeat",
+        "position": {
+          "x": 0,
+          "y": 7414
+        },
+        "fields": {
+          "runsFor": "times",
+          "count": 2,
+          "seconds": 5
+        }
+      },
+      {
+        "id": "n86",
+        "type": "repeat",
+        "position": {
+          "x": 260,
+          "y": 7414
+        },
+        "fields": {
+          "runsFor": "times",
+          "count": 2,
+          "seconds": 5
+        }
+      },
+      {
+        "id": "n87",
+        "type": "setBrightness",
+        "position": {
+          "x": 520,
+          "y": 7414
+        },
+        "fields": {
+          "target": {
+            "kind": "cocoon",
+            "cocoonId": "cocoon-1"
+          },
+          "value": 255,
+          "duration": 0,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n88",
+        "type": "wait",
+        "position": {
+          "x": 780,
+          "y": 7414
         },
         "fields": {
           "duration": 0.1
         }
       },
       {
-        "id": "n77",
+        "id": "n89",
+        "type": "setBrightness",
+        "position": {
+          "x": 1040,
+          "y": 7414
+        },
+        "fields": {
+          "target": {
+            "kind": "cocoon",
+            "cocoonId": "cocoon-1"
+          },
+          "value": 0,
+          "duration": 0,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n90",
+        "type": "wait",
+        "position": {
+          "x": 1300,
+          "y": 7414
+        },
+        "fields": {
+          "duration": 0.1
+        }
+      },
+      {
+        "id": "n91",
         "type": "wait",
         "position": {
           "x": 520,
-          "y": 6520
+          "y": 7802
         },
         "fields": {
           "duration": 0.4
         }
       },
       {
-        "id": "n78",
+        "id": "n92",
         "type": "repeat",
         "position": {
           "x": 260,
-          "y": 6448
+          "y": 7730
         },
         "fields": {
           "runsFor": "seconds",
@@ -1095,24 +1282,24 @@
         }
       },
       {
-        "id": "n79",
+        "id": "n93",
         "type": "randomNumber",
         "position": {
           "x": 0,
-          "y": 6448
+          "y": 7730
         },
         "fields": {
-          "min": 3,
-          "max": 4,
+          "min": 2,
+          "max": 3,
           "varyPerUse": true
         }
       },
       {
-        "id": "n80",
+        "id": "n94",
         "type": "randomChoice",
         "position": {
           "x": 520,
-          "y": 6746
+          "y": 8028
         },
         "fields": {
           "options": [
@@ -1132,11 +1319,11 @@
         }
       },
       {
-        "id": "n81",
+        "id": "n95",
         "type": "setBrightness",
         "position": {
           "x": 780,
-          "y": 6358
+          "y": 7640
         },
         "fields": {
           "target": {
@@ -1149,11 +1336,11 @@
         }
       },
       {
-        "id": "n82",
+        "id": "n96",
         "type": "setBrightness",
         "position": {
           "x": 1040,
-          "y": 6520
+          "y": 7802
         },
         "fields": {
           "target": {
@@ -1166,11 +1353,11 @@
         }
       },
       {
-        "id": "n83",
+        "id": "n97",
         "type": "setBrightness",
         "position": {
           "x": 780,
-          "y": 6746
+          "y": 8028
         },
         "fields": {
           "target": {
@@ -1183,11 +1370,11 @@
         }
       },
       {
-        "id": "n84",
+        "id": "n98",
         "type": "setBrightness",
         "position": {
           "x": 1040,
-          "y": 6908
+          "y": 8190
         },
         "fields": {
           "target": {
@@ -1200,11 +1387,11 @@
         }
       },
       {
-        "id": "n85",
+        "id": "n99",
         "type": "setMotorSpeed",
         "position": {
           "x": 780,
-          "y": 7134
+          "y": 8416
         },
         "fields": {
           "target": {
@@ -1217,11 +1404,11 @@
         }
       },
       {
-        "id": "n86",
+        "id": "n100",
         "type": "setMotorSpeed",
         "position": {
           "x": 1040,
-          "y": 7296
+          "y": 8578
         },
         "fields": {
           "target": {
@@ -1234,22 +1421,22 @@
         }
       },
       {
-        "id": "n87",
+        "id": "n101",
         "type": "wait",
         "position": {
           "x": 520,
-          "y": 7152
+          "y": 8434
         },
         "fields": {
           "duration": 0.6
         }
       },
       {
-        "id": "n88",
+        "id": "n102",
         "type": "setBrightness",
         "position": {
           "x": 520,
-          "y": 7378
+          "y": 8660
         },
         "fields": {
           "target": {
@@ -1261,22 +1448,22 @@
         }
       },
       {
-        "id": "n89",
+        "id": "n103",
         "type": "wait",
         "position": {
           "x": 780,
-          "y": 7522
+          "y": 8804
         },
         "fields": {
-          "duration": 0.5
+          "duration": 1
         }
       },
       {
-        "id": "n90",
+        "id": "n104",
         "type": "setBrightness",
         "position": {
           "x": 0,
-          "y": 7866
+          "y": 9148
         },
         "fields": {
           "target": {
@@ -1289,22 +1476,22 @@
         }
       },
       {
-        "id": "n91",
+        "id": "n105",
         "type": "wait",
         "position": {
           "x": 0,
-          "y": 8254
+          "y": 9536
         },
         "fields": {
           "duration": 2
         }
       },
       {
-        "id": "n92",
+        "id": "n106",
         "type": "setBrightness",
         "position": {
           "x": 260,
-          "y": 8254
+          "y": 9536
         },
         "fields": {
           "target": {
@@ -1317,31 +1504,31 @@
         }
       },
       {
-        "id": "n93",
+        "id": "n107",
         "type": "waitForAll",
         "position": {
           "x": 520,
-          "y": 7866
+          "y": 9148
         },
         "fields": {}
       },
       {
-        "id": "n94",
+        "id": "n108",
         "type": "wait",
         "position": {
           "x": 780,
-          "y": 7866
+          "y": 9148
         },
         "fields": {
           "duration": 1
         }
       },
       {
-        "id": "n95",
+        "id": "n109",
         "type": "setBrightness",
         "position": {
           "x": 0,
-          "y": 8742
+          "y": 10024
         },
         "fields": {
           "target": {
@@ -1353,22 +1540,22 @@
         }
       },
       {
-        "id": "n96",
+        "id": "n110",
         "type": "wait",
         "position": {
           "x": 260,
-          "y": 8742
+          "y": 10024
         },
         "fields": {
           "duration": 0.5
         }
       },
       {
-        "id": "n97",
+        "id": "n111",
         "type": "changeBrightness",
         "position": {
           "x": 520,
-          "y": 8742
+          "y": 10024
         },
         "fields": {
           "target": {
@@ -1381,22 +1568,22 @@
         }
       },
       {
-        "id": "n98",
+        "id": "n112",
         "type": "wait",
         "position": {
           "x": 780,
-          "y": 8742
+          "y": 10024
         },
         "fields": {
           "duration": 0.5
         }
       },
       {
-        "id": "n99",
+        "id": "n113",
         "type": "changeBrightness",
         "position": {
           "x": 1040,
-          "y": 8742
+          "y": 10024
         },
         "fields": {
           "target": {
@@ -1409,22 +1596,103 @@
         }
       },
       {
-        "id": "n100",
+        "id": "n114",
         "type": "wait",
         "position": {
           "x": 1300,
-          "y": 8742
+          "y": 10024
+        },
+        "fields": {
+          "duration": 1
+        }
+      },
+      {
+        "id": "n115",
+        "type": "setBrightness",
+        "position": {
+          "x": 1560,
+          "y": 10024
+        },
+        "fields": {
+          "target": {
+            "kind": "mobile"
+          },
+          "value": 55,
+          "duration": 0,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n116",
+        "type": "wait",
+        "position": {
+          "x": 1820,
+          "y": 10024
+        },
+        "fields": {
+          "duration": 1
+        }
+      },
+      {
+        "id": "n117",
+        "type": "setBrightness",
+        "position": {
+          "x": 2080,
+          "y": 10024
+        },
+        "fields": {
+          "target": {
+            "kind": "mobile"
+          },
+          "value": 0,
+          "duration": 0.5,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n118",
+        "type": "wait",
+        "position": {
+          "x": 2340,
+          "y": 10024
+        },
+        "fields": {
+          "duration": 1
+        }
+      },
+      {
+        "id": "n119",
+        "type": "setBrightness",
+        "position": {
+          "x": 0,
+          "y": 10566
+        },
+        "fields": {
+          "target": {
+            "kind": "mobile"
+          },
+          "value": 60,
+          "duration": 0,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n120",
+        "type": "wait",
+        "position": {
+          "x": 260,
+          "y": 10566
         },
         "fields": {
           "duration": 0.5
         }
       },
       {
-        "id": "n101",
+        "id": "n121",
         "type": "changeBrightness",
         "position": {
-          "x": 1560,
-          "y": 8742
+          "x": 520,
+          "y": 10566
         },
         "fields": {
           "target": {
@@ -1437,22 +1705,22 @@
         }
       },
       {
-        "id": "n102",
+        "id": "n122",
         "type": "wait",
         "position": {
-          "x": 1820,
-          "y": 8742
+          "x": 780,
+          "y": 10566
         },
         "fields": {
           "duration": 0.5
         }
       },
       {
-        "id": "n103",
+        "id": "n123",
         "type": "changeBrightness",
         "position": {
-          "x": 2080,
-          "y": 8742
+          "x": 1040,
+          "y": 10566
         },
         "fields": {
           "target": {
@@ -1465,22 +1733,49 @@
         }
       },
       {
-        "id": "n104",
+        "id": "n124",
         "type": "wait",
         "position": {
-          "x": 2340,
-          "y": 8742
+          "x": 1300,
+          "y": 10566
         },
         "fields": {
           "duration": 1
         }
       },
       {
-        "id": "n105",
+        "id": "n125",
         "type": "setBrightness",
         "position": {
-          "x": 2600,
-          "y": 8742
+          "x": 1560,
+          "y": 10566
+        },
+        "fields": {
+          "target": {
+            "kind": "mobile"
+          },
+          "value": 80,
+          "duration": 0,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n126",
+        "type": "wait",
+        "position": {
+          "x": 1820,
+          "y": 10566
+        },
+        "fields": {
+          "duration": 1
+        }
+      },
+      {
+        "id": "n127",
+        "type": "setBrightness",
+        "position": {
+          "x": 2080,
+          "y": 10566
         },
         "fields": {
           "target": {
@@ -1492,22 +1787,22 @@
         }
       },
       {
-        "id": "n106",
+        "id": "n128",
         "type": "wait",
         "position": {
-          "x": 2860,
-          "y": 8742
+          "x": 2340,
+          "y": 10566
         },
         "fields": {
-          "duration": 0.5
+          "duration": 1
         }
       },
       {
-        "id": "n107",
+        "id": "n129",
         "type": "flicker",
         "position": {
           "x": 0,
-          "y": 9284
+          "y": 11108
         },
         "fields": {
           "places": [
@@ -1518,16 +1813,16 @@
           ],
           "lowest": 20,
           "highest": 255,
-          "seconds": 3,
+          "seconds": 2.5,
           "beat": 0.1
         }
       },
       {
-        "id": "n108",
+        "id": "n130",
         "type": "setBrightness",
         "position": {
           "x": 260,
-          "y": 9284
+          "y": 11108
         },
         "fields": {
           "target": {
@@ -1539,22 +1834,22 @@
         }
       },
       {
-        "id": "n109",
+        "id": "n131",
         "type": "wait",
         "position": {
           "x": 520,
-          "y": 9284
+          "y": 11108
         },
         "fields": {
-          "duration": 0.5
+          "duration": 1
         }
       },
       {
-        "id": "n110",
+        "id": "n132",
         "type": "pulse",
         "position": {
           "x": 0,
-          "y": 9826
+          "y": 11650
         },
         "fields": {
           "places": [
@@ -1571,11 +1866,11 @@
         }
       },
       {
-        "id": "n111",
+        "id": "n133",
         "type": "setBrightness",
         "position": {
           "x": 260,
-          "y": 9826
+          "y": 11650
         },
         "fields": {
           "target": {
@@ -1587,22 +1882,22 @@
         }
       },
       {
-        "id": "n112",
+        "id": "n134",
         "type": "wait",
         "position": {
           "x": 520,
-          "y": 9826
+          "y": 11650
         },
         "fields": {
-          "duration": 0.5
+          "duration": 1
         }
       },
       {
-        "id": "n113",
+        "id": "n135",
         "type": "setBrightness",
         "position": {
           "x": 0,
-          "y": 10422
+          "y": 12246
         },
         "fields": {
           "target": {
@@ -1614,11 +1909,11 @@
         }
       },
       {
-        "id": "n114",
+        "id": "n136",
         "type": "setMotorSpeed",
         "position": {
           "x": 0,
-          "y": 10810
+          "y": 12634
         },
         "fields": {
           "target": {
@@ -1813,31 +2108,11 @@
       },
       {
         "from": {
-          "nodeId": "n17",
+          "nodeId": "n18",
           "output": "next"
         },
         "to": {
           "nodeId": "n19",
-          "input": "in"
-        }
-      },
-      {
-        "from": {
-          "nodeId": "n19",
-          "output": "next"
-        },
-        "to": {
-          "nodeId": "n20",
-          "input": "in"
-        }
-      },
-      {
-        "from": {
-          "nodeId": "n20",
-          "output": "next"
-        },
-        "to": {
-          "nodeId": "n21",
           "input": "in"
         }
       },
@@ -1847,7 +2122,17 @@
           "output": "next"
         },
         "to": {
-          "nodeId": "n22",
+          "nodeId": "n20",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n20",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n21",
           "input": "in"
         }
       },
@@ -1863,6 +2148,16 @@
       },
       {
         "from": {
+          "nodeId": "n19",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n23",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
           "nodeId": "n22",
           "output": "next"
         },
@@ -1913,32 +2208,32 @@
       },
       {
         "from": {
+          "nodeId": "n27",
+          "output": "next"
+        },
+        "to": {
           "nodeId": "n28",
-          "output": "value"
-        },
-        "to": {
-          "nodeId": "n27",
-          "input": "count"
-        }
-      },
-      {
-        "from": {
-          "nodeId": "n27",
-          "output": "body"
-        },
-        "to": {
-          "nodeId": "n29",
           "input": "in"
         }
       },
       {
         "from": {
-          "nodeId": "n30",
+          "nodeId": "n29",
           "output": "value"
         },
         "to": {
-          "nodeId": "n29",
-          "input": "value"
+          "nodeId": "n28",
+          "input": "count"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n28",
+          "output": "body"
+        },
+        "to": {
+          "nodeId": "n30",
+          "input": "in"
         }
       },
       {
@@ -1947,38 +2242,38 @@
           "output": "value"
         },
         "to": {
-          "nodeId": "n29",
+          "nodeId": "n30",
+          "input": "value"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n32",
+          "output": "value"
+        },
+        "to": {
+          "nodeId": "n30",
           "input": "duration"
         }
       },
       {
         "from": {
-          "nodeId": "n29",
+          "nodeId": "n30",
           "output": "next"
         },
         "to": {
-          "nodeId": "n32",
+          "nodeId": "n33",
           "input": "in"
         }
       },
       {
         "from": {
-          "nodeId": "n33",
+          "nodeId": "n34",
           "output": "value"
         },
         "to": {
-          "nodeId": "n32",
+          "nodeId": "n33",
           "input": "amount"
-        }
-      },
-      {
-        "from": {
-          "nodeId": "n32",
-          "output": "next"
-        },
-        "to": {
-          "nodeId": "n34",
-          "input": "in"
         }
       },
       {
@@ -1987,158 +2282,128 @@
           "output": "value"
         },
         "to": {
-          "nodeId": "n34",
+          "nodeId": "n33",
           "input": "duration"
         }
       },
       {
         "from": {
-          "nodeId": "n27",
+          "nodeId": "n28",
+          "output": "body"
+        },
+        "to": {
+          "nodeId": "n36",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n37",
+          "output": "value"
+        },
+        "to": {
+          "nodeId": "n36",
+          "input": "value"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n38",
+          "output": "value"
+        },
+        "to": {
+          "nodeId": "n36",
+          "input": "duration"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n36",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n39",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n40",
+          "output": "value"
+        },
+        "to": {
+          "nodeId": "n39",
+          "input": "amount"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n41",
+          "output": "value"
+        },
+        "to": {
+          "nodeId": "n39",
+          "input": "duration"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n33",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n42",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n39",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n42",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n42",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n43",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n44",
+          "output": "value"
+        },
+        "to": {
+          "nodeId": "n43",
+          "input": "duration"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n28",
           "output": "done"
         },
         "to": {
-          "nodeId": "n36",
-          "input": "in"
-        }
-      },
-      {
-        "from": {
-          "nodeId": "n36",
-          "output": "next"
-        },
-        "to": {
-          "nodeId": "n37",
-          "input": "in"
-        }
-      },
-      {
-        "from": {
-          "nodeId": "n37",
-          "output": "next"
-        },
-        "to": {
-          "nodeId": "n38",
-          "input": "in"
-        }
-      },
-      {
-        "from": {
-          "nodeId": "n38",
-          "output": "body"
-        },
-        "to": {
-          "nodeId": "n39",
-          "input": "in"
-        }
-      },
-      {
-        "from": {
-          "nodeId": "n40",
-          "output": "value"
-        },
-        "to": {
-          "nodeId": "n39",
-          "input": "value"
-        }
-      },
-      {
-        "from": {
-          "nodeId": "n41",
-          "output": "value"
-        },
-        "to": {
-          "nodeId": "n39",
-          "input": "duration"
-        }
-      },
-      {
-        "from": {
-          "nodeId": "n38",
-          "output": "body"
-        },
-        "to": {
-          "nodeId": "n42",
-          "input": "in"
-        }
-      },
-      {
-        "from": {
-          "nodeId": "n40",
-          "output": "value"
-        },
-        "to": {
-          "nodeId": "n42",
-          "input": "value"
-        }
-      },
-      {
-        "from": {
-          "nodeId": "n41",
-          "output": "value"
-        },
-        "to": {
-          "nodeId": "n42",
-          "input": "duration"
-        }
-      },
-      {
-        "from": {
-          "nodeId": "n39",
-          "output": "next"
-        },
-        "to": {
-          "nodeId": "n43",
-          "input": "in"
-        }
-      },
-      {
-        "from": {
-          "nodeId": "n42",
-          "output": "next"
-        },
-        "to": {
-          "nodeId": "n43",
-          "input": "in"
-        }
-      },
-      {
-        "from": {
-          "nodeId": "n43",
-          "output": "next"
-        },
-        "to": {
-          "nodeId": "n44",
+          "nodeId": "n45",
           "input": "in"
         }
       },
       {
         "from": {
           "nodeId": "n45",
-          "output": "value"
-        },
-        "to": {
-          "nodeId": "n44",
-          "input": "amount"
-        }
-      },
-      {
-        "from": {
-          "nodeId": "n44",
           "output": "next"
         },
         "to": {
           "nodeId": "n46",
           "input": "in"
-        }
-      },
-      {
-        "from": {
-          "nodeId": "n45",
-          "output": "value"
-        },
-        "to": {
-          "nodeId": "n46",
-          "input": "amount"
         }
       },
       {
@@ -2153,97 +2418,127 @@
       },
       {
         "from": {
-          "nodeId": "n41",
+          "nodeId": "n47",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n48",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n48",
+          "output": "body"
+        },
+        "to": {
+          "nodeId": "n49",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n50",
           "output": "value"
         },
         "to": {
-          "nodeId": "n47",
-          "input": "duration"
-        }
-      },
-      {
-        "from": {
-          "nodeId": "n38",
-          "output": "done"
-        },
-        "to": {
-          "nodeId": "n48",
-          "input": "in"
-        }
-      },
-      {
-        "from": {
-          "nodeId": "n48",
-          "output": "next"
-        },
-        "to": {
           "nodeId": "n49",
-          "input": "in"
+          "input": "value"
         }
       },
       {
         "from": {
-          "nodeId": "n49",
-          "output": "next"
-        },
-        "to": {
-          "nodeId": "n50",
-          "input": "in"
-        }
-      },
-      {
-        "from": {
-          "nodeId": "n50",
-          "output": "next"
-        },
-        "to": {
           "nodeId": "n51",
+          "output": "value"
+        },
+        "to": {
+          "nodeId": "n49",
+          "input": "duration"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n48",
+          "output": "body"
+        },
+        "to": {
+          "nodeId": "n52",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n50",
+          "output": "value"
+        },
+        "to": {
+          "nodeId": "n52",
+          "input": "value"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n51",
+          "output": "value"
+        },
+        "to": {
+          "nodeId": "n52",
+          "input": "duration"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n49",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n53",
           "input": "in"
         }
       },
       {
         "from": {
           "nodeId": "n52",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n53",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n53",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n54",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n55",
           "output": "value"
         },
         "to": {
-          "nodeId": "n51",
-          "input": "count"
+          "nodeId": "n54",
+          "input": "amount"
         }
       },
       {
         "from": {
           "nodeId": "n51",
-          "output": "body"
-        },
-        "to": {
-          "nodeId": "n53",
-          "input": "in"
-        }
-      },
-      {
-        "from": {
-          "nodeId": "n53",
-          "output": "next"
+          "output": "value"
         },
         "to": {
           "nodeId": "n54",
-          "input": "in"
+          "input": "duration"
         }
       },
       {
         "from": {
-          "nodeId": "n54",
-          "output": "next"
-        },
-        "to": {
-          "nodeId": "n55",
-          "input": "in"
-        }
-      },
-      {
-        "from": {
-          "nodeId": "n55",
+          "nodeId": "n53",
           "output": "next"
         },
         "to": {
@@ -2253,8 +2548,38 @@
       },
       {
         "from": {
+          "nodeId": "n55",
+          "output": "value"
+        },
+        "to": {
+          "nodeId": "n56",
+          "input": "amount"
+        }
+      },
+      {
+        "from": {
           "nodeId": "n51",
-          "output": "done"
+          "output": "value"
+        },
+        "to": {
+          "nodeId": "n56",
+          "input": "duration"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n54",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n57",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n56",
+          "output": "next"
         },
         "to": {
           "nodeId": "n57",
@@ -2273,18 +2598,18 @@
       },
       {
         "from": {
-          "nodeId": "n52",
+          "nodeId": "n55",
           "output": "value"
         },
         "to": {
           "nodeId": "n58",
-          "input": "count"
+          "input": "amount"
         }
       },
       {
         "from": {
           "nodeId": "n58",
-          "output": "body"
+          "output": "next"
         },
         "to": {
           "nodeId": "n59",
@@ -2293,8 +2618,18 @@
       },
       {
         "from": {
+          "nodeId": "n51",
+          "output": "value"
+        },
+        "to": {
           "nodeId": "n59",
-          "output": "next"
+          "input": "duration"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n48",
+          "output": "done"
         },
         "to": {
           "nodeId": "n60",
@@ -2323,8 +2658,8 @@
       },
       {
         "from": {
-          "nodeId": "n58",
-          "output": "done"
+          "nodeId": "n62",
+          "output": "next"
         },
         "to": {
           "nodeId": "n63",
@@ -2333,28 +2668,28 @@
       },
       {
         "from": {
-          "nodeId": "n63",
-          "output": "next"
+          "nodeId": "n64",
+          "output": "value"
         },
         "to": {
-          "nodeId": "n64",
+          "nodeId": "n63",
+          "input": "count"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n63",
+          "output": "body"
+        },
+        "to": {
+          "nodeId": "n65",
           "input": "in"
         }
       },
       {
         "from": {
           "nodeId": "n65",
-          "output": "value"
-        },
-        "to": {
-          "nodeId": "n64",
-          "input": "seconds"
-        }
-      },
-      {
-        "from": {
-          "nodeId": "n64",
-          "output": "body"
+          "output": "next"
         },
         "to": {
           "nodeId": "n66",
@@ -2383,8 +2718,8 @@
       },
       {
         "from": {
-          "nodeId": "n68",
-          "output": "next"
+          "nodeId": "n63",
+          "output": "done"
         },
         "to": {
           "nodeId": "n69",
@@ -2393,8 +2728,8 @@
       },
       {
         "from": {
-          "nodeId": "n64",
-          "output": "done"
+          "nodeId": "n69",
+          "output": "next"
         },
         "to": {
           "nodeId": "n70",
@@ -2403,30 +2738,30 @@
       },
       {
         "from": {
-          "nodeId": "n65",
+          "nodeId": "n64",
           "output": "value"
         },
         "to": {
           "nodeId": "n70",
-          "input": "duration"
+          "input": "count"
         }
       },
       {
         "from": {
           "nodeId": "n70",
+          "output": "body"
+        },
+        "to": {
+          "nodeId": "n71",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n71",
           "output": "next"
         },
         "to": {
-          "nodeId": "n71",
-          "input": "in"
-        }
-      },
-      {
-        "from": {
-          "nodeId": "n71",
-          "output": "body"
-        },
-        "to": {
           "nodeId": "n72",
           "input": "in"
         }
@@ -2434,7 +2769,7 @@
       {
         "from": {
           "nodeId": "n72",
-          "output": "body"
+          "output": "next"
         },
         "to": {
           "nodeId": "n73",
@@ -2453,8 +2788,8 @@
       },
       {
         "from": {
-          "nodeId": "n74",
-          "output": "next"
+          "nodeId": "n70",
+          "output": "done"
         },
         "to": {
           "nodeId": "n75",
@@ -2473,58 +2808,58 @@
       },
       {
         "from": {
-          "nodeId": "n72",
-          "output": "done"
+          "nodeId": "n77",
+          "output": "value"
         },
         "to": {
-          "nodeId": "n77",
+          "nodeId": "n76",
+          "input": "seconds"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n76",
+          "output": "body"
+        },
+        "to": {
+          "nodeId": "n78",
           "input": "in"
         }
       },
       {
         "from": {
-          "nodeId": "n71",
-          "output": "done"
+          "nodeId": "n78",
+          "output": "next"
         },
         "to": {
-          "nodeId": "n78",
+          "nodeId": "n79",
           "input": "in"
         }
       },
       {
         "from": {
           "nodeId": "n79",
-          "output": "value"
-        },
-        "to": {
-          "nodeId": "n78",
-          "input": "seconds"
-        }
-      },
-      {
-        "from": {
-          "nodeId": "n78",
-          "output": "body"
-        },
-        "to": {
-          "nodeId": "n80",
-          "input": "in"
-        }
-      },
-      {
-        "from": {
-          "nodeId": "n80",
-          "output": "o1"
-        },
-        "to": {
-          "nodeId": "n81",
-          "input": "in"
-        }
-      },
-      {
-        "from": {
-          "nodeId": "n81",
           "output": "next"
+        },
+        "to": {
+          "nodeId": "n80",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n80",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n81",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n76",
+          "output": "done"
         },
         "to": {
           "nodeId": "n82",
@@ -2533,8 +2868,18 @@
       },
       {
         "from": {
-          "nodeId": "n80",
-          "output": "o2"
+          "nodeId": "n77",
+          "output": "value"
+        },
+        "to": {
+          "nodeId": "n82",
+          "input": "duration"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n82",
+          "output": "next"
         },
         "to": {
           "nodeId": "n83",
@@ -2553,8 +2898,8 @@
       },
       {
         "from": {
-          "nodeId": "n80",
-          "output": "o2"
+          "nodeId": "n84",
+          "output": "next"
         },
         "to": {
           "nodeId": "n85",
@@ -2564,7 +2909,7 @@
       {
         "from": {
           "nodeId": "n85",
-          "output": "next"
+          "output": "body"
         },
         "to": {
           "nodeId": "n86",
@@ -2573,7 +2918,7 @@
       },
       {
         "from": {
-          "nodeId": "n78",
+          "nodeId": "n86",
           "output": "body"
         },
         "to": {
@@ -2583,48 +2928,48 @@
       },
       {
         "from": {
-          "nodeId": "n78",
+          "nodeId": "n87",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n88",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n88",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n89",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n89",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n90",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n86",
           "output": "done"
         },
         "to": {
-          "nodeId": "n88",
-          "input": "in"
-        }
-      },
-      {
-        "from": {
-          "nodeId": "n88",
-          "output": "next"
-        },
-        "to": {
-          "nodeId": "n89",
-          "input": "in"
-        }
-      },
-      {
-        "from": {
-          "nodeId": "n89",
-          "output": "next"
-        },
-        "to": {
-          "nodeId": "n90",
-          "input": "in"
-        }
-      },
-      {
-        "from": {
-          "nodeId": "n89",
-          "output": "next"
-        },
-        "to": {
           "nodeId": "n91",
           "input": "in"
         }
       },
       {
         "from": {
-          "nodeId": "n91",
-          "output": "next"
+          "nodeId": "n85",
+          "output": "done"
         },
         "to": {
           "nodeId": "n92",
@@ -2633,28 +2978,18 @@
       },
       {
         "from": {
-          "nodeId": "n90",
-          "output": "next"
+          "nodeId": "n93",
+          "output": "value"
         },
         "to": {
-          "nodeId": "n93",
-          "input": "in"
+          "nodeId": "n92",
+          "input": "seconds"
         }
       },
       {
         "from": {
           "nodeId": "n92",
-          "output": "next"
-        },
-        "to": {
-          "nodeId": "n93",
-          "input": "in"
-        }
-      },
-      {
-        "from": {
-          "nodeId": "n93",
-          "output": "next"
+          "output": "body"
         },
         "to": {
           "nodeId": "n94",
@@ -2664,7 +2999,7 @@
       {
         "from": {
           "nodeId": "n94",
-          "output": "next"
+          "output": "o1"
         },
         "to": {
           "nodeId": "n95",
@@ -2683,8 +3018,8 @@
       },
       {
         "from": {
-          "nodeId": "n96",
-          "output": "next"
+          "nodeId": "n94",
+          "output": "o2"
         },
         "to": {
           "nodeId": "n97",
@@ -2703,8 +3038,8 @@
       },
       {
         "from": {
-          "nodeId": "n98",
-          "output": "next"
+          "nodeId": "n94",
+          "output": "o2"
         },
         "to": {
           "nodeId": "n99",
@@ -2723,8 +3058,8 @@
       },
       {
         "from": {
-          "nodeId": "n100",
-          "output": "next"
+          "nodeId": "n92",
+          "output": "body"
         },
         "to": {
           "nodeId": "n101",
@@ -2733,8 +3068,8 @@
       },
       {
         "from": {
-          "nodeId": "n101",
-          "output": "next"
+          "nodeId": "n92",
+          "output": "done"
         },
         "to": {
           "nodeId": "n102",
@@ -2763,7 +3098,7 @@
       },
       {
         "from": {
-          "nodeId": "n104",
+          "nodeId": "n103",
           "output": "next"
         },
         "to": {
@@ -2778,6 +3113,16 @@
         },
         "to": {
           "nodeId": "n106",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n104",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n107",
           "input": "in"
         }
       },
@@ -2853,11 +3198,231 @@
       },
       {
         "from": {
-          "nodeId": "n112",
+          "nodeId": "n113",
           "output": "next"
         },
         "to": {
           "nodeId": "n114",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n114",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n115",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n115",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n116",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n116",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n117",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n117",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n118",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n118",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n119",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n119",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n120",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n120",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n121",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n121",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n122",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n122",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n123",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n123",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n124",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n124",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n125",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n125",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n126",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n126",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n127",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n127",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n128",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n128",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n129",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n129",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n130",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n130",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n131",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n131",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n132",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n132",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n133",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n133",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n134",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n134",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n135",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n134",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n136",
           "input": "in"
         }
       }
@@ -2885,7 +3450,7 @@
           "y": 820
         },
         "size": {
-          "width": 3088,
+          "width": 3348,
           "height": 428
         }
       },
@@ -2911,8 +3476,8 @@
           "y": 2238
         },
         "size": {
-          "width": 1268,
-          "height": 1114
+          "width": 1528,
+          "height": 2396
         }
       },
       {
@@ -2921,10 +3486,10 @@
         "color": "pink",
         "position": {
           "x": -24,
-          "y": 3412
+          "y": 4694
         },
         "size": {
-          "width": 1528,
+          "width": 1788,
           "height": 1204
         }
       },
@@ -2934,7 +3499,7 @@
         "color": "purple",
         "position": {
           "x": -24,
-          "y": 4676
+          "y": 5958
         },
         "size": {
           "width": 2568,
@@ -2947,7 +3512,7 @@
         "color": "blue",
         "position": {
           "x": -24,
-          "y": 6076
+          "y": 7358
         },
         "size": {
           "width": 1528,
@@ -2960,7 +3525,7 @@
         "color": "green",
         "position": {
           "x": -24,
-          "y": 7810
+          "y": 9092
         },
         "size": {
           "width": 1008,
@@ -2969,24 +3534,37 @@
       },
       {
         "id": "s9",
-        "name": "9. A Change stops at 255 and at 0",
+        "name": "9. A Change stops at 255: the light must not jump at the last Set",
         "color": "yellow",
         "position": {
           "x": -24,
-          "y": 8686
+          "y": 9968
         },
         "size": {
-          "width": 3088,
+          "width": 2568,
           "height": 482
         }
       },
       {
         "id": "s10",
-        "name": "10. Effect: Flicker",
+        "name": "10. A Change stops at 0: the light must not jump at the last Set",
         "color": "orange",
         "position": {
           "x": -24,
-          "y": 9228
+          "y": 10510
+        },
+        "size": {
+          "width": 2568,
+          "height": 482
+        }
+      },
+      {
+        "id": "s11",
+        "name": "11. Effect: Flicker",
+        "color": "pink",
+        "position": {
+          "x": -24,
+          "y": 11052
         },
         "size": {
           "width": 748,
@@ -2994,12 +3572,12 @@
         }
       },
       {
-        "id": "s11",
-        "name": "11. Effect: Pulse",
-        "color": "pink",
+        "id": "s12",
+        "name": "12. Effect: Pulse",
+        "color": "purple",
         "position": {
           "x": -24,
-          "y": 9770
+          "y": 11594
         },
         "size": {
           "width": 748,
@@ -3007,12 +3585,12 @@
         }
       },
       {
-        "id": "s12",
-        "name": "12. The end: a low glow that the next loop carries on from",
-        "color": "purple",
+        "id": "s13",
+        "name": "13. The end: a low glow that the next loop carries on from",
+        "color": "blue",
         "position": {
           "x": -24,
-          "y": 10366
+          "y": 12190
         },
         "size": {
           "width": 228,
