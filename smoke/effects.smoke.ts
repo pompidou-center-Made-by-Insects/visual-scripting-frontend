@@ -59,7 +59,7 @@ test('A Pulse is expanded into the Nodes it says it stands for, and one undo bri
   const collapsed = await editor.exportAnimation()
 
   await editor.rightClick(wait)
-  await expect(editor.menuItems()).toHaveText([/^Cut/, /^Copy/, /^Delete/])
+  await expect(editor.menuItems()).toHaveText([/^Cut/, /^Copy/, /^Delete/, /^Put in a Section/])
   await editor.press('Escape')
   await editor.rightClick(pulse)
   await editor.screenshot('expand-menu')

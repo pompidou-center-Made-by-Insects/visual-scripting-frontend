@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { dataWire, node, script, wire } from '../analyser/testing'
-import { clearOffset, copyNodes, pasteNodes, pasteNodesAt } from './clipboard'
+import { clearOffset, copyNodes, offsetTo, pasteNodes, type ScriptFragment } from './clipboard'
 import { removeNode, setField } from './operations'
 import { layoutOf, overlaps, withContents } from './sections'
 import { foldSection } from './sectionLayout'
@@ -26,6 +26,9 @@ const s = script({
   nodes: [start, light, hold, random, last],
   wires: [wire('n1', 'n2'), wire('n2', 'n3'), dataWire('n4', 'n3', 'duration'), wire('n3', 'n5')],
 })
+
+/** Pastes with the top left corner of what was copied here. */
+const pasteNodesAt = (into: Script, fragment: ScriptFragment, corner: Position) => pasteNodes(into, fragment, offsetTo(fragment, corner))
 
 describe('copy and paste', () => {
   it('gives a copied Effect a list of places of its own', () => {

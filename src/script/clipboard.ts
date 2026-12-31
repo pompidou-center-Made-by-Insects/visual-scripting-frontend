@@ -88,12 +88,7 @@ export function pasteNodes(script: Script, fragment: ScriptFragment, offset: Pos
   return { ...next, wires: [...next.wires, ...wires] }
 }
 
-/** Pastes like `pasteNodes`, with the top left corner of the group at `corner`. The Nodes keep their places in the group. */
-export function pasteNodesAt(script: Script, fragment: ScriptFragment, corner: Position): Script {
-  return pasteNodes(script, fragment, offsetTo(fragment, corner))
-}
-
-/** The offset that puts the top left corner of a fragment here. */
+/** The offset that pastes a fragment with its top left corner here. Its Nodes keep their places in it. */
 export function offsetTo(fragment: ScriptFragment, corner: Position): Position {
   const places = [...fragment.nodes, ...(fragment.sections ?? [])].map(({ position }) => position)
   return { x: corner.x - Math.min(...places.map(({ x }) => x)), y: corner.y - Math.min(...places.map(({ y }) => y)) }
@@ -112,8 +107,15 @@ export function clearOffset(script: Script, fragment: ScriptFragment, wanted: Po
     const section = sectionOf(script, id)
     return { rect, holds: section !== undefined && !section.folded }
   })
+  /** With some room around it, so that it does not touch what is beside it. */
+  const roomy = ({ left, top, right, bottom }: Rect): Rect => ({
+    left: left - sectionMargin,
+    top: top - sectionMargin,
+    right: right + sectionMargin,
+    bottom: bottom + sectionMargin,
+  })
   const isClear = (offset: Position) =>
-    others.every(({ rect, holds }) => !overlaps(rect, at(offset)) || (holds && contains(rect, at(offset))))
+    others.every(({ rect, holds }) => !overlaps(rect, roomy(at(offset))) || (holds && contains(rect, at(offset))))
   // The nearest clear place is the wanted one, or beside something, along each axis.
   const xs = [wanted.x, ...others.flatMap(({ rect }) => [rect.right + sectionMargin - block.left, rect.left - sectionMargin - block.right])]
   const ys = [wanted.y, ...others.flatMap(({ rect }) => [rect.bottom + sectionMargin - block.top, rect.top - sectionMargin - block.bottom])]

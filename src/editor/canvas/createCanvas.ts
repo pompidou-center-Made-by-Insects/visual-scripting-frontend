@@ -6,31 +6,48 @@ import { MinimapPlugin, type MinimapExtra } from 'rete-minimap-plugin'
 import { Presets as ReactPresets, ReactPlugin, type ReactArea2D } from 'rete-react-plugin'
 import {
   addNode,
+  addSection,
   addWiredNode,
   canConnect,
+  clearOffset,
   connect,
   copyNodes,
   definitionOf,
+  deleteItems,
+  deleteWithContents,
   disconnect,
-  expandEffect,
+  estimatedSizeOf,
+  expandInPlace,
   fieldsOf,
+  growAround,
+  hiddenIn,
   isEffect,
-  moveNode,
+  isEmptyFragment,
+  layoutOf,
+  moveItems,
   moveWire,
   nodeTypesFitting,
+  offsetTo,
   outputsOf,
   pasteNodes,
-  pasteNodesAt,
-  removeNode,
+  putInSection,
+  recolorSection,
+  removeSection,
   sameWire,
+  sectionOf,
+  sectionsOf,
+  shownSize,
   VALUE,
   wiredValueKind,
+  withContents,
   type LooseWire,
   type NodeType,
   type Position,
   type Script,
   type ScriptFragment,
   type ScriptNode,
+  type Size,
+  type SizeOf,
   type Target,
   type ValueKind,
   type Wire,
@@ -39,8 +56,10 @@ import type { Problem } from '../../analyser/problems'
 import type { Menu, MenuEntry } from '../ContextMenu'
 import type { ScriptStore } from '../store'
 import { ControlView, CountControl, FieldControl, ValueSocketView } from './fields'
-import { addNodeMenu, emptyCanvasMenu, expandItem, nodeMenu, wireMenu } from './menus'
+import { boxesOf, WireEnds } from './foldedWires'
+import { addNodeMenu, emptyCanvasMenu, expandItem, nodeMenu, sectionMenu, wireMenu } from './menus'
 import { MoveWireFlow } from './moveWireFlow'
+import { createSectionControls } from './sectionControls'
 import { WireView } from './WireView'
 
 /**
@@ -51,6 +70,9 @@ import { WireView } from './WireView'
  *    Script model operations on the store;
  *  - whenever the Script changes, for whatever reason, it changes Rete's
  *    Nodes and connections to match (`reconcile`).
+ *
+ * Sections are not Rete's: `sectionControls.ts` draws them in a layer of their
+ * own and handles the pointer on them.
  *
  * What is selected is the canvas's own, and never part of the Script.
  *
@@ -110,8 +132,11 @@ export function createCanvas(
   // The minimap shows the whole Script; dragging its viewport, or double-clicking it, moves the canvas.
   const minimap: Minimap = new MinimapPlugin({ boundViewport: true })
 
+  const wireEnds = new WireEnds()
+
   render.addPreset(
     ReactPresets.classic.setup({
+      socketPositionWatcher: wireEnds as never,
       customize: {
         control: () => ControlView,
         connection: () => WireView,
@@ -123,6 +148,8 @@ export function createCanvas(
   // Dragging from an input takes off a wire that is there; any other drag draws a new wire.
   connection.addPreset((socket) => {
     const wire = wireToTakeFrom(socket)
+    // A wire into a folded Section is changed only once that is unfolded.
+    if (wire && hiddenIn(store.get()).has(wire.from.nodeId)) return undefined
     return wire
       ? new MoveWireFlow(wire, { lift: () => liftWire(wire), drop: (to) => dropWire(wire, to) })
       : new ClassicFlow()
@@ -132,13 +159,32 @@ export function createCanvas(
   area.use(connection)
   area.use(render)
   area.use(minimap as never)
-  const refreshMinimap = showMeasuredNodes(minimap, editor, area)
+  const refreshMinimap = showMeasuredNodes(minimap, area, () => sections.shown())
 
   const selector = AreaExtensions.selector()
-  const selectable = AreaExtensions.selectableNodes(area, selector, {
-    accumulating: AreaExtensions.accumulateOnCtrl(),
-  })
+  const accumulating = AreaExtensions.accumulateOnCtrl()
+  const selectable = AreaExtensions.selectableNodes(area, selector, { accumulating })
   AreaExtensions.simpleNodesOrder(area)
+
+  /** How large a Node is on the canvas, or will be about, before it is there. */
+  const sizeOf: SizeOf = (node) => {
+    const element = area.nodeViews.get(node.id)?.element
+    return element?.offsetWidth ? { width: element.offsetWidth, height: element.offsetHeight } : estimatedSizeOf(node)
+  }
+
+  const sectionLayer = document.createElement('div')
+  sectionLayer.className = 'sections'
+  area.area.content.holder.appendChild(sectionLayer)
+  const sections = createSectionControls(sectionLayer, store, {
+    sizeOf,
+    zoom: () => area.area.transform.k,
+    selectedNodeIds: () => selectedNodeIds(),
+    clearSelection(keepNodes) {
+      selectWire(null)
+      if (!keepNodes) void selector.unselectAll()
+    },
+    show: showLayout,
+  })
 
   /** True while the canvas is being changed to match the Script, so those changes are not read back as edits. */
   let reconciling = false
@@ -161,21 +207,68 @@ export function createCanvas(
     return context
   })
 
+  /** The Node that Rete is dragging. */
+  let draggedNode: string | null = null
+
+  /** What the drag of a Node so far makes of the Script. Everything selected moves with it, and what is in the Sections. */
+  function movedByDrag(script: Script, nodeId: string, to: Position): Script {
+    const node = script.nodes.find(({ id }) => id === nodeId)
+    if (!node) return script
+    const by = { x: to.x - node.position.x, y: to.y - node.position.y }
+    return moveItems(script, [...new Set([nodeId, ...selectedIds()])], by, sizeOf)
+  }
+
   area.addPipe((context) => {
-    if (!reconciling && context.type === 'nodedragged') {
-      // Dragging one of several selected Nodes moves them all.
-      store.update((script) =>
-        script.nodes.reduce((moved, node) => {
-          const view = area.nodeViews.get(node.id)
-          return view ? moveNode(moved, node.id, { x: view.position.x, y: view.position.y }) : moved
-        }, script),
-      )
+    if (context.type === 'nodepicked') draggedNode = context.data.id
+    if (reconciling) return context
+    if (context.type === 'nodetranslated' && context.data.id === draggedNode && sectionsOf(store.get()).length > 0) {
+      sections.preview(movedByDrag(store.get(), draggedNode, context.data.position))
+    }
+    if (context.type === 'nodedragged') {
+      const { id } = context.data
+      const view = area.nodeViews.get(id)
+      draggedNode = null
+      const before = store.get()
+      if (view) store.update((script) => movedByDrag(script, id, view.position))
+      if (store.get() === before) sections.refresh()
     }
     return context
   })
 
+  /**
+   * Shows the Nodes and wires where a Script has them: hidden in a folded
+   * Section, or moved by the drag of a Section. The Nodes that Rete is dragging
+   * itself, the one picked and those selected with it, are left to it.
+   */
+  function showLayout(script: Script, joins: ReadonlySet<string>) {
+    const hidden = hiddenIn(script)
+    const reteDrags = new Set(draggedNode === null ? [] : [draggedNode, ...selectedNodeIds()])
+    // Rete moves all that is selected along with the Node picked last, even one moved from here.
+    if (draggedNode === null) selector.release()
+    for (const node of script.nodes) {
+      const view = area.nodeViews.get(node.id)
+      if (!view) continue
+      view.element.toggleAttribute('data-hidden', hidden.has(node.id))
+      view.element.toggleAttribute('data-joining', joins.has(node.id))
+      const { x, y } = node.position
+      if (!reteDrags.has(node.id) && (view.position.x !== x || view.position.y !== y)) void area.translate(node.id, { x, y })
+    }
+    const boxes = boxesOf(script)
+    wireEnds.attachTo(boxes)
+    for (const existing of editor.getConnections()) {
+      const element = area.connectionViews.get(existing.id)?.element
+      const [from, to] = [boxes.get(existing.source), boxes.get(existing.target)]
+      element?.toggleAttribute('data-wire-hidden', from !== undefined && from === to)
+      element?.toggleAttribute('data-wire-folded', from !== undefined || to !== undefined)
+    }
+    refreshMinimap()
+  }
+
   const selectedNodeIds = () =>
     [...selector.entities.values()].filter((e) => e.label === 'node').map((e) => e.id)
+
+  /** The Nodes and the Sections selected. */
+  const selectedIds = () => [...selectedNodeIds(), ...sections.selected()]
 
   // --- Selecting a wire, and moving it ----------------------------------------
 
@@ -202,6 +295,7 @@ export function createCanvas(
     selectedWire = wire
     applyWireMarks()
     if (!wire) return
+    sections.select([])
     void selector.unselectAll()
     bringSelectedWireForward()
   }
@@ -265,6 +359,7 @@ export function createCanvas(
     const pressed = press
     press = null
     if (!pressed) return
+    sections.select([])
     selectWire(wireAt(pressed.target))
   }
 
@@ -286,22 +381,25 @@ export function createCanvas(
   window.addEventListener('pointerup', onPointerUp)
 
   area.addPipe((context) => {
-    if (context.type === 'nodepicked') selectWire(null)
+    if (context.type === 'nodepicked') {
+      selectWire(null)
+      if (!accumulating.active()) sections.select([])
+    }
     return context
   })
 
-  /** Removes the selected wire, or the selected Nodes, from the Script (Start stays). */
+  /** Removes the selected wire, or the selected Nodes and Sections, from the Script (Start stays). */
   function deleteSelection() {
     if (selectedWire) deleteWire(selectedWire)
-    else deleteNodes(selectedNodeIds())
+    else remove(selectedIds())
   }
 
   function deleteWire(wire: Wire) {
     store.update((script) => disconnect(script, wire))
   }
 
-  function deleteNodes(nodeIds: string[]) {
-    store.update((script) => nodeIds.reduce(removeNode, script))
+  function remove(ids: string[]) {
+    store.update((script) => deleteItems(script, ids, sizeOf))
   }
 
   /** What was last copied. It is plain Script data, so it outlives the Nodes it was copied from. */
@@ -309,42 +407,69 @@ export function createCanvas(
   /** How many times `copied` has been pasted, so each paste lands clear of the last. */
   let pastes = 0
 
-  /** Remembers these Nodes, with the wires between them, for pasting (Start is left out). */
-  function copy(nodeIds: string[]) {
-    const fragment = copyNodes(store.get(), nodeIds)
+  /** These Nodes and Sections with all that is in the Sections, as a fragment (Start is left out). */
+  const fragmentOf = (ids: string[]) => copyNodes(store.get(), withContents(store.get(), ids, sizeOf))
+
+  /** Remembers these Nodes and Sections, with the wires between them, for pasting. */
+  function copy(ids: string[]) {
+    const fragment = fragmentOf(ids)
     // Copying with nothing to copy (no Nodes, or only Start) keeps what was copied before.
-    if (fragment.nodes.length === 0) return
+    if (isEmptyFragment(fragment)) return
     copied = fragment
     pastes = 0
   }
 
-  /** Copies these Nodes and removes them. Start stays, as it does when deleted. */
-  function cut(nodeIds: string[]) {
-    copy(nodeIds)
-    deleteNodes(nodeIds)
+  /** Copies these Nodes and Sections and removes them, with all that is in the Sections. Start stays, as it does when deleted. */
+  function cut(ids: string[]) {
+    copy(ids)
+    store.update((script) => deleteWithContents(script, ids, sizeOf))
+  }
+
+  /** Pastes this far from where it was copied, or as near to it as a Section takes nothing in. */
+  function pasteAt(offset: Position): boolean {
+    return addAndSelect((script) => pasteNodes(script, copied, clearOffset(script, copied, offset, sizeOf)))
   }
 
   /** Pastes a little to the side of what was copied, or of the last paste. */
   function paste() {
+    if (isEmptyFragment(copied)) return
     const step = (pastes + 1) * 40
-    if (addAndSelect((script) => pasteNodes(script, copied, { x: step, y: step }))) pastes += 1
+    if (pasteAt({ x: step, y: step })) pastes += 1
   }
 
-  /** Makes an edit that adds Nodes, selects those that are new, and says whether there were any. */
-  function addAndSelect(edit: (script: Script) => Script): boolean {
-    const before = new Set(store.get().nodes.map((node) => node.id))
+  /** Makes an edit that adds one Section, selects it, and has the artist name it. */
+  function addAndName(edit: (script: Script) => Script) {
+    const before = new Set(sectionsOf(store.get()).map(({ id }) => id))
     store.update(edit)
-    const added = store
-      .get()
-      .nodes.filter((node) => !before.has(node.id))
-      .map((node) => node.id)
+    const added = sectionsOf(store.get()).find(({ id }) => !before.has(id))
+    if (!added) return
+    selectWire(null)
+    void selector.unselectAll()
+    sections.select([added.id])
+    sections.startNaming(added.id)
+  }
+
+  const putTogether = (ids: string[]) => addAndName((script) => putInSection(script, ids, sizeOf))
+
+  /** Makes an edit that adds Nodes or Sections, selects those that are new, and says whether there were any. */
+  function addAndSelect(edit: (script: Script) => Script): boolean {
+    const before = store.get()
+    const old = new Set([...before.nodes, ...sectionsOf(before)].map(({ id }) => id))
+    store.update(edit)
+    const script = store.get()
+    const added = [...script.nodes, ...sectionsOf(script)].map(({ id }) => id).filter((id) => !old.has(id))
     if (added.length === 0) return false
+    // What came in a new Section goes where that goes, so only the Section is selected. Hidden ones have no parent here.
+    // The new Nodes are not on the canvas yet, so they are told by their corners alone.
+    const { parents } = layoutOf(script, () => ({ width: 0, height: 0 }))
+    const outermost = added.filter((id) => parents.has(id) && !added.includes(parents.get(id) ?? ''))
     // Once the canvas shows the new Nodes, select them, so they can be dragged into place together.
     queue = queue.then(async () => {
       if (destroyed) return
       selectWire(null)
       await selector.unselectAll()
-      for (const id of added) {
+      sections.select(outermost.filter((id) => sectionOf(store.get(), id)))
+      for (const id of outermost) {
         if (editor.getNode(id)) await selectable.select(id, true)
       }
     })
@@ -363,9 +488,9 @@ export function createCanvas(
         if (key === 'y' || event.shiftKey) store.redo()
         else store.undo()
       } else if (!inField && key === 'c') {
-        copy(selectedNodeIds())
+        copy(selectedIds())
       } else if (!inField && key === 'x') {
-        cut(selectedNodeIds())
+        cut(selectedIds())
       } else if (!inField && key === 'v') {
         paste()
       }
@@ -373,7 +498,13 @@ export function createCanvas(
     }
     if (event.key === 'Escape') {
       selectWire(null)
+      sections.select([])
       void selector.unselectAll()
+      return
+    }
+    if (event.key === 'F2' && !inField) {
+      const [only, ...others] = selectedIds()
+      if (only !== undefined && others.length === 0 && sectionOf(store.get(), only)) sections.startNaming(only)
       return
     }
     if (event.key !== 'Delete' && event.key !== 'Backspace') return
@@ -422,17 +553,37 @@ export function createCanvas(
     const at = { x: event.clientX, y: event.clientY }
     const nodeId = nodeIdAt(target)
     const wire = wireAt(target)
-    if (nodeId !== undefined) {
-      // The menu acts on what is selected, so a Node that is not becomes the only one that is.
-      let nodeIds = selectedNodeIds()
-      if (!nodeIds.includes(nodeId)) {
-        nodeIds = [nodeId]
+    const section = sectionOf(store.get(), target.closest('[data-section]')?.getAttribute('data-section') ?? '')
+    const onSelection = { cut, copy, remove, putInSection: putTogether }
+    if (section) {
+      if (!sections.selected().includes(section.id)) {
         selectWire(null)
+        void selector.unselectAll()
+        sections.select([section.id])
+      }
+      openMenu(
+        at,
+        sectionMenu(section, selectedIds(), {
+          ...onSelection,
+          rename: () => sections.startNaming(section.id),
+          toggle: () => sections.toggle(section.id),
+          recolor: (color) => store.update((script) => recolorSection(script, section.id, color)),
+          removeWithContents: () => store.update((script) => deleteWithContents(script, [section.id], sizeOf)),
+          removeAlone: () => store.update((script) => removeSection(script, section.id, sizeOf)),
+        }),
+      )
+    } else if (nodeId !== undefined) {
+      // The menu acts on what is selected, so a Node that is not becomes the only one that is.
+      let ids = selectedIds()
+      if (!ids.includes(nodeId)) {
+        ids = [nodeId]
+        selectWire(null)
+        sections.select([])
         void selectable.select(nodeId, false)
       }
-      const nothingToDo = copyNodes(store.get(), nodeIds).nodes.length === 0
-      const expand = expandItem(store.get(), nodeId, nodeIds, (id) => addAndSelect((script) => expandEffect(script, id)))
-      openMenu(at, nodeMenu(nodeIds, nothingToDo, { cut, copy, remove: deleteNodes }, expand))
+      const nothingToDo = isEmptyFragment(fragmentOf(ids))
+      const expand = expandItem(store.get(), nodeId, ids, (id) => addAndSelect((script) => expandInPlace(script, id, sizeOf)))
+      openMenu(at, nodeMenu(ids, nothingToDo, onSelection, expand))
     } else if (wire) {
       selectWire(wire)
       openMenu(at, wireMenu(wire, deleteWire))
@@ -440,8 +591,9 @@ export function createCanvas(
       const place = onCanvas(at)
       openMenu(
         at,
-        emptyCanvasMenu(copied.nodes.length > 0, {
-          paste: () => addAndSelect((script) => pasteNodesAt(script, copied, place)),
+        emptyCanvasMenu(!isEmptyFragment(copied), {
+          paste: () => pasteAt(offsetTo(copied, place)),
+          addSection: () => addAndName((script) => addSection(script, place)),
           add: (type) => store.update((script) => addNode(script, type, place)),
         }),
       )
@@ -459,6 +611,7 @@ export function createCanvas(
   const unsubscribeMenu = store.subscribe(closeMenu)
   area.addPipe((context) => {
     if (context.type === 'translated' || context.type === 'zoomed') closeMenu()
+    if (context.type === 'zoomed') sections.zoomed(area.area.transform.k)
     return context
   })
 
@@ -530,6 +683,38 @@ export function createCanvas(
     }
   }
 
+  // --- A Section grows with the Nodes in it ------------------------------------
+
+  /** The size of each Node when it was last looked at, and the Script it had it in. */
+  const measured = new Map<string, Size>()
+  let measuredIn = store.get()
+
+  /**
+   * Looks at the size of every Node. One that grew by an edit of its fields
+   * stays in its Section, which grows with it as part of that edit. The sizes
+   * of a Node that was moved, or whose Sections changed, say nothing of that.
+   */
+  function measure() {
+    if (destroyed) return
+    const script = store.get()
+    const placeThen = new Map(measuredIn.nodes.map((node) => [node.id, node.position]))
+    const sameSections = measuredIn.sections === script.sections
+    const then = new Map(measured)
+    measured.clear()
+    measuredIn = script
+    let grown = false
+    for (const node of script.nodes) {
+      const now = sizeOf(node)
+      const before = then.get(node.id)
+      if (!sameSections || !before || placeThen.get(node.id) !== node.position) then.set(node.id, now)
+      else if (now.height > before.height || now.width > before.width) grown = true
+      measured.set(node.id, now)
+    }
+    // After an undo nothing follows from an edit: the Script is as it was then, with all that followed.
+    if (grown && !store.canRedo()) store.amend((s) => growAround(s, (node) => then.get(node.id) ?? sizeOf(node), sizeOf))
+  }
+  const nodeSizes = new ResizeObserver(measure)
+
   // --- The Script becomes what is on the canvas ------------------------------
 
   async function reconcile(script: Script) {
@@ -556,12 +741,22 @@ export function createCanvas(
       for (const existing of editor.getNodes()) {
         if (stale.has(existing.id)) {
           await selector.remove({ id: existing.id, label: 'node' })
+          const element = area.nodeViews.get(existing.id)?.element
+          if (element) nodeSizes.unobserve(element)
           await editor.removeNode(existing.id)
         }
       }
+      // Or Rete would move all that is selected along with the Node picked last.
+      selector.release()
+      const hidden = hiddenIn(script)
       for (const node of script.nodes) {
         const existing = editor.getNode(node.id)
-        if (!existing) await editor.addNode(buildNode(node, script, store))
+        if (hidden.has(node.id)) await selector.remove({ id: node.id, label: 'node' })
+        if (!existing) {
+          await editor.addNode(buildNode(node, script, store))
+          const element = area.nodeViews.get(node.id)?.element
+          if (element) nodeSizes.observe(element)
+        }
         else {
           // Wires from an output that has gone were removed above, and wires from a new one are added below.
           const outputsChanged = showOutputs(existing, node)
@@ -587,8 +782,11 @@ export function createCanvas(
     // Nodes are measured for the minimap, so redraw it once they have been laid out.
     requestAnimationFrame(() => {
       if (!destroyed) refreshMinimap()
+      // Nodes that only moved do not change size, so nothing else would note where they are now.
+      measure()
     })
     // Nodes and wires added just now have their elements only from here on.
+    if (store.get() === script) sections.refresh()
     applyProblemMarks()
     if (!store.get().wires.some((wire) => isWire(selectedWire, wire))) selectedWire = null
     applyWireMarks()
@@ -614,10 +812,13 @@ export function createCanvas(
     markProblems(next) {
       problems = next
       applyProblemMarks()
+      sections.markProblems(next)
     },
     destroy() {
       closeMenu()
       destroyed = true
+      nodeSizes.disconnect()
+      sections.destroy()
       unsubscribeMenu()
       container.removeEventListener('pointerdown', onRightPress, true)
       container.removeEventListener('contextmenu', onContextMenu)
@@ -730,8 +931,9 @@ function showOutputs(canvasNode: CanvasNode, node: ScriptNode): boolean {
 }
 
 /**
- * Makes the minimap draw each Node at the size it has on the canvas, and
- * returns a function that redraws the minimap.
+ * Makes the minimap draw each Node at the size it has on the canvas, and the
+ * Sections before them, and returns a function that redraws the minimap.
+ * `shown` is the Script as the canvas shows it.
  *
  * The minimap plugin reads `width` and `height` from the Node, but Rete's Node
  * component also draws the Node at that size if it is set, which would stop a
@@ -739,24 +941,27 @@ function showOutputs(canvasNode: CanvasNode, node: ScriptNode): boolean {
  * (private) `getNodesRect` and `render` are reached into here instead. If a
  * later version of the plugin renames them, this function is the one place to fix.
  */
-function showMeasuredNodes(
-  minimap: Minimap,
-  editor: NodeEditor<Schemes>,
-  area: AreaPlugin<Schemes, AreaExtra>,
-): () => void {
+function showMeasuredNodes(minimap: Minimap, area: AreaPlugin<Schemes, AreaExtra>, shown: () => Script): () => void {
   const internals = minimap as unknown as {
     getNodesRect(): { left: number; top: number; width: number; height: number }[]
     render(): void
   }
-  internals.getNodesRect = () =>
-    editor.getNodes().flatMap((node) => {
-      const view = area.nodeViews.get(node.id)
-      if (!view) return []
+  internals.getNodesRect = () => {
+    const script = shown()
+    const hidden = hiddenIn(script)
+    const inSight = ({ id }: { id: string }) => !hidden.has(id)
+    // `SectionsView` colours the Sections by their order here.
+    const sections = sectionsOf(script)
+      .filter(inSight)
+      .map((section) => ({ left: section.position.x, top: section.position.y, ...shownSize(section) }))
+    const nodes = [...area.nodeViews].filter(([id]) => !hidden.has(id)).map(([, view]) => {
       // Before a Node is first laid out it has no size; Rete's usual Node is about this big.
       const width = view.element.offsetWidth || 180
       const height = view.element.offsetHeight || 120
-      return [{ left: view.position.x, top: view.position.y, width, height }]
+      return { left: view.position.x, top: view.position.y, width, height }
     })
+    return [...sections, ...nodes]
+  }
   return () => internals.render()
 }
 

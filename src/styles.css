@@ -233,6 +233,199 @@ button.primary {
   display: none;
 }
 
+/* A wire with both ends in one folded Section, and one that ends at the box of a folded Section. */
+.canvas [data-wire-hidden] {
+  display: none;
+}
+
+.canvas [data-wire-folded] path {
+  pointer-events: none !important;
+}
+
+/* A Node in a folded Section. It keeps its size, which the layout of the Section needs. */
+.canvas [data-hidden] {
+  visibility: hidden;
+}
+
+/* A Node that would join a Section if it were let go now. */
+.canvas [data-joining] [data-testid='node'] {
+  outline: 4px solid #2fa36b;
+  outline-offset: 2px;
+  box-shadow: 0 0 18px 6px rgb(47 163 107 / 45%);
+}
+
+/*
+ * The Sections (`SectionsView`), under all wires, whose hit areas lie at -1. Presses go through to the canvas but
+ * where a part takes them. `--edge` is how thick the edges are to the pointer, which grows as the canvas is zoomed out.
+ */
+.sections {
+  position: absolute;
+  z-index: -2;
+  --edge: 8px;
+}
+
+.section {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px solid var(--section);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--section) 16%, transparent);
+  pointer-events: none;
+  user-select: none;
+}
+
+.section[data-folded] {
+  background: color-mix(in srgb, var(--section) 30%, #fff);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 18%);
+  pointer-events: auto;
+  cursor: move;
+}
+
+.section[data-selected] {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--section) 55%, transparent);
+}
+
+.section[data-lit] {
+  background: color-mix(in srgb, var(--section) 34%, transparent);
+  box-shadow: 0 0 0 4px var(--section);
+}
+
+.section[data-problem='error'] {
+  outline: 4px solid #d93025;
+  outline-offset: 2px;
+}
+
+.section[data-problem='warning'] {
+  outline: 4px dashed #f2a600;
+  outline-offset: 2px;
+}
+
+.section-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  height: 30px;
+  padding: 0 10px 0 4px;
+  border-radius: 7px 7px 0 0;
+  background: color-mix(in srgb, var(--section) 42%, #fff);
+  color: #1c2230;
+  font-weight: 600;
+  pointer-events: auto;
+  cursor: move;
+}
+
+.section-arrow {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  background: none;
+  line-height: 1;
+}
+
+.section-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.section-name-box {
+  min-width: 0;
+  flex: 1;
+  max-width: 260px;
+  font: inherit;
+}
+
+.section-count {
+  padding: 11px 12px;
+  color: #3c4456;
+  font-size: 13px;
+}
+
+/* Along the inside of the edges of a selected Section, to move it by. The bar serves for the top. */
+.section-band {
+  position: absolute;
+  pointer-events: auto;
+  cursor: move;
+}
+
+.section-band[data-side='left'],
+.section-band[data-side='right'] {
+  top: 0;
+  bottom: 0;
+  width: calc(var(--edge) * 2);
+}
+
+.section-band[data-side='left'] {
+  left: 0;
+}
+
+.section-band[data-side='right'] {
+  right: 0;
+}
+
+.section-band[data-side='bottom'] {
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: calc(var(--edge) * 2);
+}
+
+/* The edges and corners, to resize it by. They lie half outside. */
+.section-edge {
+  position: absolute;
+  pointer-events: auto;
+}
+
+.section-edge[data-side='top'],
+.section-edge[data-side='bottom'] {
+  right: 0;
+  left: 0;
+  height: var(--edge);
+  cursor: ns-resize;
+}
+
+.section-edge[data-side='left'],
+.section-edge[data-side='right'] {
+  top: 0;
+  bottom: 0;
+  width: var(--edge);
+  cursor: ew-resize;
+}
+
+.section-edge[data-side*='-'] {
+  width: calc(var(--edge) * 1.75);
+  height: calc(var(--edge) * 1.75);
+}
+
+.section-edge[data-side^='top'] {
+  top: calc(var(--edge) / -2 - 1px);
+}
+
+.section-edge[data-side^='bottom'] {
+  bottom: calc(var(--edge) / -2 - 1px);
+}
+
+.section-edge[data-side$='left'] {
+  left: calc(var(--edge) / -2 - 1px);
+}
+
+.section-edge[data-side$='right'] {
+  right: calc(var(--edge) / -2 - 1px);
+}
+
+.section-edge[data-side='top-left'],
+.section-edge[data-side='bottom-right'] {
+  cursor: nwse-resize;
+}
+
+.section-edge[data-side='top-right'],
+.section-edge[data-side='bottom-left'] {
+  cursor: nesw-resize;
+}
+
 /* A Node's field, inside Rete's Node. */
 .field {
   display: block;
