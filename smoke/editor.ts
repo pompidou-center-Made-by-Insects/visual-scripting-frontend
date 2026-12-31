@@ -53,7 +53,7 @@ export class Editor {
   }
 
   /** The last thing in the catalog. */
-  get catalogHint(): Locator {
+  get catalogEnd(): Locator {
     return this.page.locator('.catalog .hint')
   }
 
