@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { canRedo, canUndo, recordEdit, redoEdit, startHistory, undoEdit, type Script, type ScriptHistory } from '../script'
+import { amendEdit, canRedo, canUndo, recordEdit, redoEdit, startHistory, undoEdit, type Script, type ScriptHistory } from '../script'
 
 /**
  * Holds the Script being edited. The Script is the single source of truth:
@@ -19,6 +19,8 @@ export interface ScriptStore {
    * one another closely with the same key (typing in one field) undo together.
    */
   update(edit: (script: Script) => Script, mergeKey?: string): void
+  /** Changes the Script as part of the last edit: undoing that one undoes both. For what follows from an edit by itself. */
+  amend(change: (script: Script) => Script): void
   /** Goes back to the Script as it was before the last edit. Does nothing when there is none. */
   undo(): void
   /** Reapplies the edit last undone. Does nothing once a new edit has been made. */
@@ -42,6 +44,7 @@ export function createScriptStore(initial: Script): ScriptStore {
   return {
     get: () => history.script,
     update: (edit, mergeKey) => replace(recordEdit(history, edit(history.script), Date.now(), mergeKey)),
+    amend: (change) => replace(amendEdit(history, change(history.script))),
     undo: () => replace(undoEdit(history)),
     redo: () => replace(redoEdit(history)),
     canUndo: () => canUndo(history),

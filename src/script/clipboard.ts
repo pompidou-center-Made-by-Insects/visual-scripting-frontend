@@ -1,33 +1,50 @@
 import { definitionOf } from './catalog'
 import { jsonCopy } from './jsonCopy'
 import { nextNodeId } from './operations'
-import type { Position, Script, ScriptNode, Wire } from './types'
+import { estimatedSizeOf } from './expand'
+import { boundsOf, contains, layoutOf, nextSectionId, overlaps, sectionMargin, sectionOf, sectionsOf, withoutSlid, type Rect, type SizeOf } from './sections'
+import type { Position, Script, ScriptNode, Section, Wire } from './types'
 
 /**
  * Copy and paste, as Script model operations: copying takes a fragment out of a
  * Script as plain data, pasting adds that fragment to a Script as new Nodes.
  */
 
-/** Copied Nodes with their field values, and the wires that run between them. */
+/** Copied Nodes with their field values, the wires that run between them, and copied Sections. */
 export interface ScriptFragment {
   nodes: ScriptNode[]
   wires: Wire[]
+  /** Left out when no Section was copied. */
+  sections?: Section[]
 }
 
+export const isEmptyFragment = ({ nodes, sections }: ScriptFragment): boolean => nodes.length === 0 && !sections
+
 /**
- * Copies the given Nodes and the wires between them. Start is left out, since
- * a Script has exactly one; so are wires to anything that was not copied.
+ * Copies the given Nodes and Sections, and the wires between the Nodes. Start
+ * is left out, since a Script has exactly one; so are wires to anything that
+ * was not copied. What is in a Section is copied only if it is given too
+ * (`withContents`).
  */
 export function copyNodes(script: Script, nodeIds: readonly string[]): ScriptFragment {
   const nodes = script.nodes.filter((node) => nodeIds.includes(node.id) && definitionOf(node.type).userManaged)
   const copied = new Set(nodes.map((node) => node.id))
   const wires = script.wires.filter((wire) => copied.has(wire.from.nodeId) && copied.has(wire.to.nodeId))
-  return jsonCopy({ nodes, wires })
+  const chosen = sectionsOf(script).filter(({ id }) => nodeIds.includes(id))
+  if (chosen.length === 0) return jsonCopy({ nodes, wires })
+  for (const { id } of chosen) copied.add(id)
+  // Nothing slid in beside a copy.
+  const sections = chosen.map(withoutSlid).map((section) =>
+    section.folded
+      ? { ...section, folded: { ...section.folded, hides: section.folded.hides.filter((id) => copied.has(id)) } }
+      : section,
+  )
+  return jsonCopy({ nodes, wires, sections })
 }
 
 /**
- * Adds a fragment's Nodes to the Script under new ids, moved by `offset`, with
- * the wires between them. Pasting an empty fragment returns the Script unchanged.
+ * Adds a fragment's Nodes and Sections to the Script under new ids, moved by
+ * `offset`, with the wires between them. Pasting an empty fragment returns the Script unchanged.
  */
 export function pasteNodes(script: Script, fragment: ScriptFragment, offset: Position): Script {
   let next = script
@@ -43,7 +60,24 @@ export function pasteNodes(script: Script, fragment: ScriptFragment, offset: Pos
     } as ScriptNode
     next = { ...next, nodes: [...next.nodes, pasted] }
   }
+  const pastedSections = fragment.sections ?? []
+  for (const section of pastedSections) {
+    const id = nextSectionId(next)
+    newIds.set(section.id, id)
+    const position = { x: section.position.x + offset.x, y: section.position.y + offset.y }
+    next = { ...next, sections: [...sectionsOf(next), { ...jsonCopy(section), id, position }] }
+  }
   if (newIds.size === 0) return script
+  if (pastedSections.length > 0) {
+    // What a folded one hides are the copies pasted with it, known only now.
+    const pastedIds = new Set(pastedSections.map(({ id }) => newIds.get(id)))
+    const sections = sectionsOf(next).map((section) =>
+      section.folded && pastedIds.has(section.id)
+        ? { ...section, folded: { ...section.folded, hides: section.folded.hides.flatMap((id) => newIds.get(id) ?? []) } }
+        : section,
+    )
+    next = { ...next, sections }
+  }
 
   const wires: Wire[] = []
   for (const wire of fragment.wires) {
@@ -56,7 +90,34 @@ export function pasteNodes(script: Script, fragment: ScriptFragment, offset: Pos
 
 /** Pastes like `pasteNodes`, with the top left corner of the group at `corner`. The Nodes keep their places in the group. */
 export function pasteNodesAt(script: Script, fragment: ScriptFragment, corner: Position): Script {
-  const left = Math.min(...fragment.nodes.map((node) => node.position.x))
-  const top = Math.min(...fragment.nodes.map((node) => node.position.y))
-  return pasteNodes(script, fragment, { x: corner.x - left, y: corner.y - top })
+  return pasteNodes(script, fragment, offsetTo(fragment, corner))
+}
+
+/** The offset that puts the top left corner of a fragment here. */
+export function offsetTo(fragment: ScriptFragment, corner: Position): Position {
+  const places = [...fragment.nodes, ...(fragment.sections ?? [])].map(({ position }) => position)
+  return { x: corner.x - Math.min(...places.map(({ x }) => x)), y: corner.y - Math.min(...places.map(({ y }) => y)) }
+}
+
+/**
+ * The offset nearest to the one wanted at which a fragment with a Section in
+ * it lands on nothing, since a Section would take in whatever it landed on. It
+ * may land inside a larger Section. A fragment of Nodes alone lands where wanted.
+ */
+export function clearOffset(script: Script, fragment: ScriptFragment, wanted: Position, sizeOf: SizeOf): Position {
+  if (!fragment.sections) return wanted
+  const block = boundsOf([...layoutOf(fragment, estimatedSizeOf).rects.values()])
+  const at = ({ x, y }: Position): Rect => ({ left: block.left + x, top: block.top + y, right: block.right + x, bottom: block.bottom + y })
+  const others = [...layoutOf(script, sizeOf).rects].map(([id, rect]) => {
+    const section = sectionOf(script, id)
+    return { rect, holds: section !== undefined && !section.folded }
+  })
+  const isClear = (offset: Position) =>
+    others.every(({ rect, holds }) => !overlaps(rect, at(offset)) || (holds && contains(rect, at(offset))))
+  // The nearest clear place is the wanted one, or beside something, along each axis.
+  const xs = [wanted.x, ...others.flatMap(({ rect }) => [rect.right + sectionMargin - block.left, rect.left - sectionMargin - block.right])]
+  const ys = [wanted.y, ...others.flatMap(({ rect }) => [rect.bottom + sectionMargin - block.top, rect.top - sectionMargin - block.bottom])]
+  const away = ({ x, y }: Position) => Math.hypot(x - wanted.x, y - wanted.y)
+  const nearest = xs.flatMap((x) => ys.map((y) => ({ x, y }))).sort((a, b) => away(a) - away(b))
+  return nearest.find(isClear) ?? wanted
 }

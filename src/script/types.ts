@@ -245,4 +245,63 @@ export interface Script {
   mobile: MobileSetup
   nodes: ScriptNode[]
   wires: Wire[]
+  /** The Sections that organise the canvas, oldest first. Ignored by the Analyser. Left out means none. */
+  sections?: Section[]
+  /** Set while Sections have been folded or unfolded since the artist last arranged the canvas. */
+  atRest?: LayoutAtRest
 }
+
+// --- Sections --------------------------------------------------------------
+
+export interface Size {
+  width: number
+  height: number
+}
+
+export type SectionColor = 'blue' | 'green' | 'yellow' | 'orange' | 'pink' | 'purple'
+
+/**
+ * A named area of the canvas (ADR 8). What belongs to it is not stored while
+ * it is open: it is whatever lies fully inside (`layoutOf`). Its id is never
+ * that of a Node, so lists of ids can hold both.
+ */
+export interface Section {
+  id: string
+  name: string
+  color: SectionColor
+  /** The top left corner, open or folded. */
+  position: Position
+  /** Its size while open. */
+  size: Size
+  /** Set while it is folded. */
+  folded?: {
+    /** The Nodes and Sections inside it, at any depth. They keep their places on the canvas, unseen. */
+    hides: string[]
+    slid: Slid
+  }
+  /** Set while it is smaller than the artist made it, because a Section inside it is folded. */
+  tight?: {
+    /** Its size when nothing inside it is folded. */
+    size: Size
+    slid: Slid
+  }
+}
+
+/**
+ * How the artist left the canvas before folding or unfolding anything. Once
+ * the same Sections are folded again, everything goes back to it, in whatever
+ * order they were folded and unfolded. What the artist moves in the meantime
+ * is moved here as well.
+ */
+export interface LayoutAtRest {
+  nodes: Record<string, Position>
+  sections: Record<string, Pick<Section, 'position' | 'size' | 'folded' | 'tight'>>
+  /** Whether anything was moved in the meantime, so that things may no longer fit where they were. */
+  moved?: true
+}
+
+/**
+ * What slid in beside a Section when it got smaller, by id, and how far, so
+ * that it slides back out by as much. `over` marks what lay across its border.
+ */
+export type Slid = Record<string, Position & { over?: true }>
