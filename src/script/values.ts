@@ -1,13 +1,23 @@
-import { definitionOf, VALUE, wiredValueKind, type FieldDefinition } from '../script/catalog'
-import type { NumberRange, Script, ScriptNode } from '../script/types'
+import { definitionOf, fieldsInUse, VALUE, wiredValueKind, type FieldDefinition } from './catalog'
+import type { NumberRange, Script, ScriptNode, Wire } from './types'
 import { acceptedBy, acceptedWhenRandom, anyNumber } from './limits'
+
+/** What is asked of a Script here. The Value Nodes found in it are of whatever type its Nodes are. */
+interface Holding<Held extends ScriptNode> {
+  nodes: Held[]
+  wires: Wire[]
+}
 
 /**
  * The Value Node a field of a Node draws from, or `null` when the field holds
  * a typed value. A data wire counts only if it comes from a Value Node that
  * supplies what the field accepts; the editor makes no other kind.
  */
-export function valueNodeConnectedToField(script: Script, node: ScriptNode, field: FieldDefinition): ScriptNode | null {
+export function valueNodeConnectedToField<Held extends ScriptNode>(
+  script: Holding<Held>,
+  node: ScriptNode,
+  field: FieldDefinition,
+): Held | null {
   const accepts = wiredValueKind(field)
   if (!accepts) return null
   for (const wire of script.wires) {
@@ -18,9 +28,12 @@ export function valueNodeConnectedToField(script: Script, node: ScriptNode, fiel
   return null
 }
 
-/** Every Value Node the fields of a Node draw from, each with the field. */
-export function connectedValueNodes(script: Script, node: ScriptNode): { field: FieldDefinition; source: ScriptNode }[] {
-  return definitionOf(node.type).fields.flatMap((field) => {
+/** Every Value Node the fields of a Node that are in use draw from, each with the field. */
+export function connectedValueNodes<Held extends ScriptNode>(
+  script: Holding<Held>,
+  node: ScriptNode,
+): { field: FieldDefinition; source: Held }[] {
+  return fieldsInUse(node).flatMap((field) => {
     const source = valueNodeConnectedToField(script, node, field)
     return source ? [{ field, source }] : []
   })
@@ -63,4 +76,9 @@ export function numberOf(script: Script, node: ScriptNode, fieldName: string): n
   }
   const typed = typedIn(node, fieldName)
   return accepts.fits(typed) ? typed : null
+}
+
+/** The least and the most a number can be: a typed one is both. What is not known, `null`, stays so. */
+export function asRange(number: number | NumberRange | null): NumberRange | null {
+  return typeof number === 'number' ? { min: number, max: number } : number
 }

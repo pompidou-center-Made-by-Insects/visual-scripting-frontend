@@ -40,8 +40,8 @@ Start, then set the Brightness of Branch 2 to 120, then wait 2.5 seconds:
 - **Everything is numbered from 0**: Cocoons, Branches and Nodes.
 - **Durations are seconds**, as a decimal number rounded to three places, so multiplying by 1000 gives a whole number of milliseconds. The artist types seconds; the editor rounds them.
 - **Levels are integers from 0 to 255**: Motor Speed and Brightness.
-- **Any level, duration or Repeat count can be random.** Where this document says a field holds a level, a duration or a count, it holds one number, a `{ "min": …, "max": … }` range or a `{ "shared": … }` slot. See [Random values](#random-values).
-- **Every value is absolute.** A Node says what a property becomes ("to 200"), never by how much it changes.
+- **Any level, amount, duration or Repeat count can be random.** The `seconds` of a Repeat are a duration. Where this document says a field holds a level, an amount, a duration or a count, it holds one number, a `{ "min": …, "max": … }` range or a `{ "shared": … }` slot. See [Random values](#random-values).
+- **Every value is absolute, except the `amount` of a Change.** Every other Node says what something is or becomes ("to 200"). The two [Change Nodes](#the-change-nodes) alone say by how much a level moves, from wherever it is; their `direction` says which way, so an amount is never negative.
 - **There are no pins.** Which pin drives which Cocoon is the firmware's concern. The file only says "Cocoon 3".
 - **There are no names.** The names an artist gives Cocoons and Branches stay in the editor.
 - **Unknown fields.** A version 1 file contains only the fields described here. A converter should reject a `version` it does not know, and may reject unknown `type` values and unknown fields.
@@ -137,7 +137,7 @@ Wait: holds its Path for a duration, changing nothing.
 
 | Field      | Type             | Meaning |
 | ---------- | ---------------- | ------- |
-| `duration` | number ≥ 0 with at most three decimals, or a [random one](#random-durations) in steps of 0.5 | How long to wait, in seconds. |
+| `duration` | number ≥ 0 with at most three decimals, or a [random one](#random-durations) in steps of 0.05 | How long to wait, in seconds. |
 | `next`     | array of integer | See [`next`](#next). |
 
 #### `randomChoice`
@@ -180,31 +180,48 @@ An option wired to several Nodes, and one wired to nothing. Three times in ten, 
 
 #### `repeat`
 
-Repeat: runs a section several times, then carries on. It has no `next`: it has two lists of Nodes to begin, `body` and `done`.
+Repeat: runs a section a number of times, or again and again until some seconds are up, then carries on. It has no `next`: it has two lists of Nodes to begin, `body` and `done`.
 
 ```json
 { "type": "repeat", "count": 3, "body": [4], "done": [7] }
 { "type": "repeat", "count": { "min": 2, "max": 5 }, "body": [4, 5], "done": [] }
 { "type": "repeat", "count": { "shared": 0 }, "body": [4], "done": [] }
+{ "type": "repeat", "seconds": 10, "body": [4], "done": [7] }
+{ "type": "repeat", "seconds": { "min": 5, "max": 7.25 }, "body": [4], "done": [] }
 ```
 
-| Field   | Type             | Meaning |
-| ------- | ---------------- | ------- |
-| `count` | integer, 1–255, or a [random one](#random-values) | How many passes to run. |
-| `body`  | array of integer | The Nodes to begin at the start of every pass. Read like [`next`](#next): several indexes begin at the same moment, as parallel Paths. |
-| `done`  | array of integer | The Nodes to begin once the last pass has ended. Read like [`next`](#next); `[]` ends the Path here. |
+| Field     | Type             | Meaning |
+| --------- | ---------------- | ------- |
+| `count`   | integer, 1–255, or a [random one](#random-values) | How many passes to run. |
+| `seconds` | number ≥ 0 with at most three decimals, or a [random one](#random-durations) | How long to go on beginning passes, in seconds. |
+| `body`    | array of integer | The Nodes to begin at the start of every pass. Read like [`next`](#next): several indexes begin at the same moment, as parallel Paths. |
+| `done`    | array of integer | The Nodes to begin once the last pass has ended. Read like [`next`](#next); `[]` ends the Path here. |
+
+**A `repeat` holds exactly one of `count` and `seconds`**, never both and never neither. Which one it holds says how the Mobile decides whether to run another pass; everything else about the two is the same.
 
 What the Mobile does when a Path begins a `repeat`:
 
-1. It settles the count. A range is drawn, or a slot read, once, now, and the count holds for all the passes of this run of the Repeat, even if the slot changes during them. It is settled again the next time the Repeat begins: on the next loop of the Animation, or on the next pass of a Repeat this one is inside.
+1. It settles the count or the seconds. A range is drawn, or a slot read, once, now, and the number holds for all the passes of this run of the Repeat, even if the slot changes during them. It is settled again the next time the Repeat begins: on the next loop of the Animation, or on the next pass of a Repeat this one is inside.
 2. It begins every Node in `body`. That is the start of a pass.
 3. **A pass ends when every Path started from `body` has ended**, including every Path those Paths went on to start. The Paths of a pass are not wired back to the Repeat; they simply end (their last Node has `"next": []`), and the Repeat is what notices that none is left.
-4. If fewer than `count` passes have run, it begins every Node in `body` again. Otherwise it begins every Node in `done`.
+4. It decides whether to run another pass:
+   - with `count`, if fewer than `count` passes have run;
+   - with `seconds`, if less than that time has gone by since the Repeat began (since step 1, not since the pass or the Animation began).
+
+   If so, it begins every Node in `body` again. Otherwise it begins every Node in `done`.
 
 So with `"count": 3` the Nodes in `body` are begun three times, one pass after another and never two passes at once, and then the Nodes in `done` once.
 
-- `count` is never 0: the Body always runs at least once.
-- `body` may be `[]`. Every pass then ends the moment it starts, so `done` begins at once.
+With `"seconds": 5` and a Body that takes 2 seconds, passes begin at 0, 2 and 4 seconds, and `done` begins at 6. The time is looked at only when a pass ends:
+
+- **A pass is never cut off.** One begun just before the time is up runs to its end, so the Repeat can take longer than `seconds`, by less than one pass.
+- **There is always at least one pass**, even when `seconds` is 0. `count` is never 0 either.
+- When exactly `seconds` have gone by as a pass ends, no other begins.
+- **With `seconds`, a pass always takes some time**, at least a millisecond, so the time is always up in the end. The editor refuses to export a Script in which a pass of such a Repeat could take none, an empty Body included.
+
+And of both forms:
+
+- With `count`, `body` may be `[]`. Every pass then ends the moment it starts, so `done` begins at once.
 - A Repeat takes no time itself. The time it occupies is that of its passes.
 - A `repeat` may be among the Nodes reached from the `body` of another. The inner one runs all its passes, and its `done` Paths, within each pass of the outer one: the Paths started from an inner `done` are still Paths started from the outer `body`.
 - Nothing is reset between passes. Every property carries over from one pass to the next, as it does from one loop of the Animation to the next.
@@ -265,7 +282,7 @@ Draw: draws a random number and keeps it in a slot, for other Nodes to read. It 
 | `slot` | integer          | Which slot to keep the number in, replacing what it held. |
 | `min`  | number           | The least the number can be. A multiple of `step`. |
 | `max`  | number           | The most the number can be. A multiple of `step`, and ≥ `min`. |
-| `step` | `1` or `0.5`     | The number drawn is a multiple of this: a whole number, or a half. |
+| `step` | `1` or `0.05`    | The number drawn is a multiple of this: a whole number, or a duration on a [step of 0.05 seconds](#random-durations). |
 | `next` | array of integer | The Nodes to begin once the number is in the slot. See [`next`](#next). |
 
 #### The Set Nodes
@@ -294,17 +311,60 @@ The two properties are independent: a Node changes only the one its `type` names
 | ----------- | ---------------- | ------- |
 | `target`    | object           | What to act on. See [Targets](#targets). |
 | `value`     | see the table above | The value the property has when the Set ends. |
-| `duration`  | number ≥ 0 with at most three decimals, or a [random one](#random-durations) in steps of 0.5 | How long the change takes, in seconds. 0 is instant. |
+| `duration`  | number ≥ 0 with at most three decimals, or a [random one](#random-durations) in steps of 0.05 | How long the change takes, in seconds. 0 is instant. |
 | `easing`    | string           | How the change is paced. See [Easing](#easing). Ignored when `duration` is 0. |
 | `next`      | array of integer | See [`next`](#next). |
 
 Every Set has the same fields, `duration` and `easing` included, so that the flash record and the interpreter have one case: an instant Set is a Set whose `duration` is 0, not a Node of its own, and a converter must not drop the two fields from it.
 
-Two Paths running at once can address the same property of the same Cocoon. The file does nothing to prevent it. The run-time rule (editor spec, issue #1) is that the latest Set wins and cancels any Set still in progress on that property of that Cocoon; other properties and other Cocoons are unaffected. A Set with a `duration` of 0 completes at once, so it can cancel but never be cancelled. Nothing is reset when the Animation restarts: every property carries over from one loop to the next.
+#### The Change Nodes
+
+Each property also has a Change, which moves it up or down by an amount from wherever it is ([ADR 7](adr/0007-levels-can-change-by-an-amount.md)):
+
+| Property     | `type`             |
+| ------------ | ------------------ |
+| Motor Speed  | `changeMotor`      |
+| Brightness   | `changeBrightness` |
+
+```json
+{ "type": "changeBrightness", "target": { "branch": 0 }, "direction": "down", "amount": 50, "duration": 5, "easing": "linear", "next": [2] }
+{ "type": "changeMotor", "target": { "mobile": true }, "direction": "up", "amount": { "min": 10, "max": 40 }, "duration": 0, "easing": "linear", "next": [] }
+{ "type": "changeBrightness", "target": { "cocoon": 4 }, "direction": "up", "amount": { "shared": 0 }, "duration": { "shared": 1 }, "easing": "easeInOut", "next": [] }
+```
+
+| Field       | Type             | Meaning |
+| ----------- | ---------------- | ------- |
+| `target`    | object           | What to act on. See [Targets](#targets). |
+| `direction` | `"up"` or `"down"` | Whether the amount is added to the level or taken from it. |
+| `amount`    | integer, 0–255, or a [random one](#random-values) | How far to move the level. Never negative. |
+| `duration`  | as on a Set      | How long the change takes, in seconds. 0 is instant. |
+| `easing`    | as on a Set      | How the change is paced. See [Easing](#easing). Ignored when `duration` is 0. |
+| `next`      | array of integer | See [`next`](#next). |
+
+What the Mobile does when a Path begins a Change:
+
+1. For each Cocoon of the Target it takes the level the property has at that moment, adds the `amount` (`"up"`) or takes it away (`"down"`), and holds the result to 0–255. That is the Cocoon's end level, settled now and not worked out again.
+2. From then on the Change is a Set to that level, with the same `duration` and `easing`. It occupies its Path for the whole duration, also when the level has nowhere to go.
+
+- Each Cocoon starts from its own level, so the Cocoons of one Target can end at different ones.
+- A Cocoon at 230 told to go up by 50 ends at 255, having moved by 25. Going down by 50 afterwards takes it to 205, not back to 230.
+- An `amount` that is a range is drawn by each Cocoon for itself; a slot gives every Cocoon the same amount. The direction is beside the amount, not a sign on it, so that one slot can feed a Change up and a Change down.
+- A level is a whole number part-way through a Set or a Change too, rounded as the firmware chooses.
+
+#### When Sets and Changes overlap
+
+Two Paths running at once can address the same property of the same Cocoon. The file does nothing to prevent it. The run-time rule is that **the latest command wins, Set or Change**: when one begins, it cancels any Set or Change still in progress on that property of that Cocoon. Other properties and other Cocoons are unaffected, those of the cancelled command's own Target included.
+
+- A cancelled command leaves the level where it had got to, and its end level is never reached. A Set or a Change that takes its place starts from there.
+- **Amounts never add up.** If a Cocoon at 0 begins to go up by 100 over 10 seconds, and 4 seconds in another Change up by 10 begins, it is at 40 then and ends at 50, not at 110.
+- A cancelled command still occupies its Path for its whole duration: its `next` begins when it would have.
+- One with a `duration` of 0 completes at once, so it can cancel but never be cancelled.
+
+Nothing is reset when the Animation restarts: every property carries over from one loop to the next, so what a Change comes to can depend on earlier loops.
 
 ## Easing
 
-`easing` is present on every Set, is ignored when the Set's `duration` is 0, and is one of four strings:
+`easing` is present on every Set and Change, is ignored when the `duration` is 0, and is one of four strings:
 
 | `easing`      | The change… |
 | ------------- | ----------- |
@@ -326,7 +386,7 @@ In the editor a random value comes from a Value Node, a Random Number, which the
 | off, as the artist gets it | a slot, `{ "shared": 0 }` | A [shared number](#shared-numbers): every Node wired to the Random Number reads the same one. |
 | on | a range, `{ "min": 80, "max": 200 }` | A new number is drawn for every use. See [Ranges](#ranges). |
 
-Three kinds of field can be random: a level, a duration and a Repeat count. (Which Path is taken can be random too, but that is a Node, not a value: see [`randomChoice`](#randomchoice).)
+Four kinds of field can be random: a level, an amount, a duration (the `seconds` of a Repeat included) and a Repeat count. (Which Path is taken can be random too, but that is a Node, not a value: see [`randomChoice`](#randomchoice).)
 
 ### Shared numbers
 
@@ -353,13 +413,13 @@ The Mobile needs no rule for when a shared number changes: it changes when a Pat
 - **Slots are numbered from 0**, with no gaps. How many there are is one more than the highest `slot` in the file; a file with no `draw` has none.
 - **A slot is never read before it is drawn.** Every Path to a Node that reads a slot runs a `draw` for that slot first.
 - Several `draw`s can name the same slot. They then have the same `min`, `max` and `step`.
-- A Node reads the slot when it begins, and keeps what it read until it ends: a Set under way does not change course when the slot is drawn again.
-- What a slot holds always fits every field that reads it. `step` is 1 when any of them is a level or a count, and 0.5 when all of them are durations. A duration read from a slot is in seconds, like any other.
+- A Node reads the slot when it begins, and keeps what it read until it ends: a Set or a Change under way does not change course when the slot is drawn again.
+- What a slot holds always fits every field that reads it. `step` is 1 when any of them is a level, an amount or a count, and 0.05 when all of them are durations. A duration read from a slot is in seconds, like any other.
 - Slots are shared by all Paths. When two Repeats side by side read the same one, a pass of either changes it for both.
 
 ### Ranges
 
-A number that varies per use is an object with exactly two keys, and is drawn afresh for every use: every time the Node holding it runs, on every loop of the Animation and again each time within a loop. **In the `value` of a Set, each Cocoon of the Target is a use of its own**, so each draws its own number. A `duration` or a `count` is drawn once each time its Node runs.
+A number that varies per use is an object with exactly two keys, and is drawn afresh for every use: every time the Node holding it runs, on every loop of the Animation and again each time within a loop. **In the `value` of a Set and the `amount` of a Change, each Cocoon of the Target is a use of its own**, so each draws its own number. A `duration`, a `count` or the `seconds` of a Repeat is drawn once each time its Node runs.
 
 ```json
 "value": { "min": 80, "max": 200 }
@@ -370,21 +430,21 @@ A number that varies per use is an object with exactly two keys, and is drawn af
 | `min` | number | The least the value can be. |
 | `max` | number | The most the value can be. `max` ≥ `min`. |
 
-- The Mobile draws a value from `min` to `max`, **both included**. For a level or a count, both ends and the value drawn are whole numbers. For a duration, both ends and the value drawn are multiples of 0.5 seconds; see [Random durations](#random-durations). How the draw is distributed is the firmware's to choose; the artist expects every value to be about as likely as any other.
+- The Mobile draws a value from `min` to `max`, **both included**. For a level, an amount or a count, both ends and the value drawn are whole numbers. For a duration, both ends and the value drawn are multiples of 0.05 seconds; see [Random durations](#random-durations). How the draw is distributed is the firmware's to choose; the artist expects every value to be about as likely as any other.
 - A range is told apart from a plain number by being an object, and from a slot by its keys.
 - The same range in two Nodes means nothing: nothing is shared between them.
-- `min` and `max` are always within what the field accepts: 0–255 for the `value` of a Motor Speed or Brightness Node, 1–255 for the `count` of a Repeat, a multiple of 0.5 from 0 up for a `duration`. The editor refuses to export a range that is not.
+- `min` and `max` are always within what the field accepts: 0–255 for the `value` of a Set and the `amount` of a Change, 1–255 for the `count` of a Repeat, a multiple of 0.05 from 0 up for a `duration` or the `seconds` of a Repeat. The editor refuses to export a range that is not.
 - `min` and `max` may be equal. The range is then still an object, and always draws that one number.
 
 ### Random durations
 
-`duration`, on `wait` and on every Set, can be a slot or a range in the same forms:
+`duration`, on `wait` and on every Set and Change, and `seconds`, on [`repeat`](#repeat), can be a slot or a range in the same forms:
 
 ```json
-{ "type": "wait", "duration": { "min": 2, "max": 6.5 }, "next": [] }
+{ "type": "wait", "duration": { "min": 0.05, "max": 0.3 }, "next": [] }
 ```
 
-`min` and `max` are **seconds in steps of 0.5**, and ≥ 0. The editor refuses to export a random duration with an end that is not on a step. A single, fixed duration has no such limit. The Mobile draws in the same steps: multiply both ends by 2, draw a whole number between them, both included, and halve it. The range above gives 2, 2.5, 3 and so on up to 6.5 seconds, and nothing in between. The duration is drawn once each time the Node runs, and holds for that run.
+`min` and `max` are **seconds in steps of 0.05**, and ≥ 0. The editor refuses to export a random duration with an end that is not on a step. A single, fixed duration has no such limit. The Mobile draws in the same steps: multiply both ends by 20 and round each to the nearest whole number, draw a whole number between them, both included, and count it in units of 0.05 seconds, which is 50 milliseconds. The rounding matters: a decimal such as 0.15 is rarely stored exactly, and cutting off the fraction instead can lose a step. The range above gives 0.05, 0.1, 0.15, 0.2, 0.25 or 0.3 seconds, and nothing in between. The duration is drawn once each time the Node runs, and holds for that run: for a Repeat, until its last pass has ended.
 
 ### Random counts
 

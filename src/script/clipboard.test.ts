@@ -26,6 +26,15 @@ const s = script({
 })
 
 describe('copy and paste', () => {
+  it('gives a copied Effect a list of places of its own', () => {
+    const glow = node('n1', 'pulse', { places: [{ kind: 'mobile' }], property: 'brightness', low: 0, high: 9, seconds: 1, pulses: 1 })
+    const one = script({ nodes: [glow] })
+    const both = pasteNodes(one, copyNodes(one, ['n1']), { x: 0, y: 0 })
+
+    expect(both.nodes).toEqual([glow, { ...glow, id: 'n2' }])
+    expect(setField(both, 'n2', 'places', []).nodes[0]).toEqual(glow)
+  })
+
   it('copies the Nodes asked for but Start, and only the wires between them', () => {
     expect(copyNodes(s, ['n1', 'n2', 'n3'])).toEqual({ nodes: [light, hold], wires: [wire('n2', 'n3')] })
   })

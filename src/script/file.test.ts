@@ -47,9 +47,34 @@ const everything: Script = {
         ],
       },
     },
-    { id: 'n6', type: 'repeat', position: { x: 7, y: 8 }, fields: { count: 4 } },
+    { id: 'n6', type: 'repeat', position: { x: 7, y: 8 }, fields: { runsFor: 'seconds', count: 4, seconds: 2.5 } },
     { id: 'n7', type: 'waitForAll', position: { x: 9, y: 10 }, fields: {} },
     { id: 'n8', type: 'randomNumber', position: { x: 11, y: 12 }, fields: { min: 0.5, max: 2.5, varyPerUse: true } },
+    {
+      id: 'n9',
+      type: 'changeMotorSpeed',
+      position: { x: 13, y: 14 },
+      fields: { target: { kind: 'branch', branchId: 'b1' }, direction: 'down', amount: 30, duration: 4, easing: 'easeOut' },
+    },
+    {
+      id: 'n10',
+      type: 'changeBrightness',
+      position: { x: 15, y: 16 },
+      fields: { target: null, direction: 'up', amount: null, duration: null, easing: 'linear' },
+    },
+    {
+      id: 'n11',
+      type: 'pulse',
+      position: { x: 17, y: 18 },
+      fields: {
+        places: [{ kind: 'branch', branchId: 'b1' }, { kind: 'cocoon', cocoonId: 'gone' }, { kind: 'mobile' }],
+        property: 'motorSpeed',
+        low: 200,
+        high: null,
+        seconds: 1.5,
+        pulses: 2,
+      },
+    },
   ],
   wires: [
     wire('n1', 'n2'),
@@ -88,7 +113,7 @@ describe('fields a Script file lacks', () => {
   it.each([
     ['setBrightness', { target: { kind: 'mobile' }, value: 255, duration: 0, easing: 'linear' }],
     ['wait', { duration: 1 }],
-    ['repeat', { count: 2 }],
+    ['repeat', { runsFor: 'times', count: 2 }],
     ['randomNumber', { min: 0, max: 255, varyPerUse: false }],
     [
       'randomChoice',
@@ -105,6 +130,30 @@ describe('fields a Script file lacks', () => {
     )
 
     expect(opened).toMatchObject({ ok: true, script: { nodes: [{ fields: defaults }] } })
+  })
+
+  it('give a Repeat saved before it could run for some seconds a number of times, and the same Animation', () => {
+    const old = script({
+      nodes: [
+        node('n1', 'start', {}),
+        node('n2', 'repeat', { count: 4 }),
+        node('n3', 'wait', { duration: 1 }),
+        node('n4', 'repeat', { count: null }),
+        node('n5', 'randomNumber', { min: 2, max: 3, varyPerUse: true }),
+      ],
+      wires: [wire('n1', 'n2'), wire('n2', 'n3', 'body'), wire('n2', 'n4', 'done'), dataWire('n5', 'n4', 'count')],
+    })
+    const opened = parseScriptFile(fileOf(old))
+    if (!opened.ok) throw new Error(opened.message)
+
+    expect(opened.script.nodes[1]!.fields).toMatchObject({ runsFor: 'times', count: 4 })
+    expect(opened.script.wires).toEqual(old.wires)
+    expect(analyse(opened.script, unoR3).animation?.nodes).toEqual([
+      { type: 'start', next: [1] },
+      { type: 'repeat', count: 4, body: [2], done: [3] },
+      { type: 'wait', duration: 1, next: [] },
+      { type: 'repeat', count: { min: 2, max: 3 }, body: [], done: [] },
+    ])
   })
 
   it('are not confused with fields the artist left empty', () => {
@@ -252,6 +301,22 @@ describe('a file that cannot be opened', () => {
     expectRefused(
       fileOf({ ...plain, nodes: [choice], wires: [] }),
       'This Script file is damaged: Node 1 has options that are not valid.',
+    )
+  })
+
+  it.each([
+    ['not a list', { kind: 'mobile' }],
+    ['emptied', null],
+    ['with an entry that is empty', [null]],
+    ['with an entry of no known kind', [{ kind: 'mobile' }, { kind: 'planet' }]],
+    ['with a Cocoon that names none', [{ kind: 'cocoon' }]],
+    ['with a Branch whose id is not text', [{ kind: 'branch', branchId: 1 }]],
+  ])('holds places %s', (_damage, places) => {
+    const pulse = { id: 'n1', type: 'pulse', position: { x: 0, y: 0 }, fields: { places } }
+
+    expectRefused(
+      fileOf({ ...plain, nodes: [pulse], wires: [] }),
+      'This Script file is damaged: Node 1 has places that are not valid.',
     )
   })
 })

@@ -3,10 +3,11 @@ import { outputsOf } from '../../script/catalog'
 import type { Script } from '../../script/types'
 import { analyse, type Analysis } from '../analyse'
 import type { Animation, AnimationNode } from '../animation'
-import type { ProblemKind } from '../problems'
+import { idOnCanvas, replaceEffects } from '../effects'
+import type { Problem, ProblemKind } from '../problems'
 import { asTestCode, randomScript } from './generator'
 import { seededRandom, type Random } from './random'
-import { play, togetherKey, type Played, type Reference } from './simulator'
+import { cocoonsOf, play, propertyOf, togetherKey, type Played, type Reference } from './simulator'
 
 /**
  * The fuzz: random Scripts, each analysed and, when the Analyser accepts it,
@@ -71,7 +72,7 @@ export function failureText({ generated, failures }: FuzzResult): string {
 }
 
 /** What a random Script may be refused for. Anything else means the generator fills in a field wrongly. */
-const expectedRefusals: ProblemKind[] = ['waitForAllMightNotComplete', 'overPathBudget']
+const expectedRefusals: ProblemKind[] = ['waitForAllMightNotComplete', 'passTakesNoTime', 'overPathBudget']
 
 /** Well under a millisecond, in seconds: only the rounding of decimal seconds is forgiven. */
 const TOLERANCE = 1e-6
@@ -92,8 +93,12 @@ export function contradictionsIn(
     return { contradictions: ['The Analyser gives an Animation with no Loop Length or board budget'], completedWaitForAll: false }
   }
 
-  const { ids, lost } = matchToScript(script, animation)
+  // The Mobile plays the Nodes an Effect stands for, and the Analyser warns about the Effect.
+  const expanded = replaceEffects(script)
+  const { ids, lost } = matchToScript(expanded, animation)
   if (lost.length > 0) return { contradictions: lost, completedWaitForAll: false }
+  const onCanvas = new Map(expanded.nodes.map((node) => [node.id, idOnCanvas(node)]))
+  const seen = ids.map((id) => onCanvas.get(id) ?? id)
   const wiresInto = referencesIn(animation)
   const warned = new Set(
     problems.filter((p) => p.kind === 'collision').map((p) => pairOf(p.nodeId!, p.relatedNodeIds?.[0] ?? p.nodeId!)),
@@ -101,12 +106,13 @@ export function contradictionsIn(
   const unwarned = new Map<string, string>()
   animation.nodes.forEach((one, a) =>
     animation.nodes.forEach((other, b) => {
-      const pair = pairOf(ids[a]!, ids[b]!)
+      const pair = pairOf(seen[a]!, seen[b]!)
       if (a <= b && actOnTheSame(animation, one, other) && !warned.has(pair)) unwarned.set(togetherKey(a, b), pair)
     }),
   )
 
   const found = new Set<string>()
+  const levels = watchLevels(animation, seen, warned, problems, random)
   let completedWaitForAll = false
   const compare = (played: Played) => {
     if (!played.ended) found.add('The loop never ended')
@@ -130,6 +136,7 @@ export function contradictionsIn(
         found.add(`${pair} ran at once on the same property of a shared Cocoon, with no collision warning`)
       }
     }
+    levels.watch(played)
     const seconds = played.milliseconds / 1000
     const within = seconds >= loopLength.shortest - TOLERANCE && seconds <= loopLength.longest + TOLERANCE
     if (played.ended && !within) {
@@ -137,7 +144,60 @@ export function contradictionsIn(
     }
   }
   for (let i = 0; i < plays; i++) compare(play(animation, random))
+  // A way to a Change with no Set on it may not have been taken yet, which would make its level unknown.
+  for (let i = 0; i < MOST_PLAYS_FOR_LEVELS && levels.past().length > 0; i++) levels.lookForUnknown(i)
+  for (const contradiction of levels.past()) found.add(contradiction)
   return { contradictions: [...found], completedWaitForAll }
+}
+
+/** How many more plays to look for a way on which a level is unknown, before saying that the Analyser missed a warning. */
+const MOST_PLAYS_FOR_LEVELS = 2000
+
+/**
+ * Watches for a Change that goes past 0 or 255 from a known level with no
+ * warning. Going by what is seen, a level is known when a Set made it so
+ * earlier in the loop, and neither that Set nor any Node that has moved it
+ * since, nor the Change, may run beside another on it: those have a collision
+ * warning. One play in which the level is unknown at a Change is enough for the
+ * Analyser to be right to say nothing of it. `ids` are those the warnings give:
+ * the Effect's, for a Node that came from one.
+ *
+ * Like a Collision, whether a level is known is read from the flow and not from
+ * how long anything takes: the Analyser says nothing either when the way that
+ * leaves the level unknown is one there would never be time for.
+ */
+function watchLevels(animation: Animation, ids: string[], collisions: Set<string>, problems: Problem[], random: Random) {
+  const warned = new Set(problems.filter((p) => p.kind === 'changeMightReachLimit').map((p) => p.nodeId))
+  const contested = new Set<string>()
+  animation.nodes.forEach((one, a) =>
+    animation.nodes.forEach((other, b) => {
+      if (!actOnTheSame(animation, one, other) || !collisions.has(pairOf(ids[a]!, ids[b]!))) return
+      if (!('target' in one) || !('target' in other)) return
+      const covered = cocoonsOf(other.target, animation)
+      for (const cocoon of cocoonsOf(one.target, animation)) if (covered.includes(cocoon)) contested.add(`${a} ${cocoon}`)
+    }),
+  )
+  const unknown = new Set<string>()
+  const past = new Map<string, string>()
+  const passes = new Map<number, number>()
+  const watch = ({ moves, passes: ran }: Played, possible = true) => {
+    if (possible) for (const [repeat, count] of ran) passes.set(repeat, Math.max(passes.get(repeat) ?? 0, count))
+    for (const { node, cocoon, since, unheld } of moves) {
+      if (!('amount' in animation.nodes[node]!) || warned.has(ids[node])) continue
+      const key = `${node} ${cocoon}`
+      if (!since || [...since, node].some((mover) => contested.has(`${mover} ${cocoon}`))) unknown.add(key)
+      else if (possible && (unheld < 0 || unheld > 255)) past.set(key, `${ids[node]} took a known level to ${unheld}, with no warning that it could`)
+    }
+  }
+  return {
+    watch: (played: Played) => watch(played),
+    /** One more play, of a kind that takes ways hardly ever taken otherwise. */
+    lookForUnknown(attempt: number) {
+      const untimed = attempt % 4 < 2 ? passes : undefined
+      watch(play(animation, random, { stubborn: attempt % 2 === 0, untimed }), !untimed)
+    },
+    past: () => [...past].filter(([key]) => !unknown.has(key)).map(([, contradiction]) => contradiction),
+  }
 }
 
 /** Two Nodes of a Script, whichever is given first. */
@@ -159,6 +219,8 @@ function listsOf(node: AnimationNode): { at: string; indexes: number[] }[] {
     case 'waitForAll':
     case 'setMotor':
     case 'setBrightness':
+    case 'changeMotor':
+    case 'changeBrightness':
       return [{ at: 'next', indexes: node.next }]
   }
 }
@@ -211,14 +273,9 @@ function matchToScript(script: Script, animation: Animation): { ids: string[]; l
   return { ids, lost }
 }
 
-/** Whether two Nodes are Sets of the same property and share a Cocoon, by the layout in the file. */
+/** Whether two Nodes set or change the same property and share a Cocoon, by the layout in the file. */
 function actOnTheSame(animation: Animation, one: AnimationNode, other: AnimationNode): boolean {
-  if (!('target' in one) || !('target' in other) || one.type !== other.type) return false
-  const cocoonsOf = ({ target }: typeof one): number[] => {
-    if ('cocoon' in target) return [target.cocoon]
-    if ('branch' in target) return animation.mobile.branches[target.branch]!
-    return Array.from({ length: animation.mobile.cocoons }, (_, cocoon) => cocoon)
-  }
-  const covered = cocoonsOf(other)
-  return cocoonsOf(one).some((cocoon) => covered.includes(cocoon))
+  if (!('target' in one) || !('target' in other) || propertyOf(one) !== propertyOf(other)) return false
+  const covered = cocoonsOf(other.target, animation)
+  return cocoonsOf(one.target, animation).some((cocoon) => covered.includes(cocoon))
 }

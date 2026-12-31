@@ -1,15 +1,16 @@
-import type { MobileSetup, NodeType, Script, ScriptNode, Target } from '../script/types'
+import type { MobileSetup, OrdinaryNodeType, ScriptNode, Target } from '../script/types'
+import { numberOf } from '../script/values'
 import type { Animation, AnimationDraw, AnimationNode, AnimationTarget } from './animation'
+import type { AnalysedNode, AnalysedScript } from './effects'
 import { encoders, type EncodeContext, type Encoder } from './encoders'
 import type { Flow } from './flow'
 import { sharedNumbersOf } from './sharedNumbers'
-import { numberOf } from './values'
 
 export interface Exported {
   /** The Animation, or `null` while a Node cannot be encoded. */
   animation: Animation | null
   /** The Nodes whose encoder gave up. Each must have an error in the problems list (`unexplainedRefusals`). */
-  refused: ScriptNode[]
+  refused: AnalysedNode[]
 }
 
 /**
@@ -20,7 +21,7 @@ export interface Exported {
  * The `draw` steps that change the shared numbers come after all the Nodes, so
  * that a Node's index is its place in the flow.
  */
-export function exportAnimation(script: Script, flow: Flow): Exported {
+export function exportAnimation(script: AnalysedScript, flow: Flow): Exported {
   const ordered = flow.nodes
   const indexOf = new Map(ordered.map((node, index) => [node.id, index]))
 
@@ -49,7 +50,7 @@ export function exportAnimation(script: Script, flow: Flow): Exported {
   }
 
   const nodes: AnimationNode[] = []
-  const refused: ScriptNode[] = []
+  const refused: AnalysedNode[] = []
   for (const node of ordered) {
     const context: EncodeContext = {
       next: (output) => {
@@ -76,7 +77,7 @@ export function exportAnimation(script: Script, flow: Flow): Exported {
   }
 }
 
-function encode<T extends NodeType>(node: ScriptNode & { type: T }, context: EncodeContext) {
+function encode<T extends OrdinaryNodeType>(node: AnalysedNode & { type: T }, context: EncodeContext) {
   const encoder = encoders[node.type] as unknown as Encoder<T>
   return encoder(node as never, context)
 }

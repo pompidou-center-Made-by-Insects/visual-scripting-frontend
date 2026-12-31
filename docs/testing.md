@@ -13,7 +13,7 @@ Pure modules have tests; the editor has a smoke run. The pure modules are plain 
 
 **A rule of the language belongs in a test of a pure module**: what a Node exports, what is a problem, how the Loop Length adds up. `README.md` shows the pattern. Do this for every case of a rule. Never check a rule's cases through the browser.
 
-After changing a rule about Paths, Wait for All, collisions, the Loop Length or the board budget, also run `npm run fuzz`, about a minute: `npm test` only has a short, fixed run of it. `README.md` describes [the fuzz](../README.md#the-fuzz).
+After changing a rule about Paths, Wait for All, collisions, the limit warning, the Loop Length or the board budget, also run `npm run fuzz`, about a minute: `npm test` only has a short, fixed run of it. `README.md` describes [the fuzz](../README.md#the-fuzz).
 
 **What only a browser can show belongs in the smoke run**: that a wire can be dragged between two sockets, that typing in a field changes the Script, that a problem appears in the problems list, that Export downloads a file. One case of each is enough.
 
@@ -72,10 +72,12 @@ It exits non-zero if the build or any flow fails. The build typechecks the flows
 | `firstAnimation` | Builds and exports Start → Set Brightness → Wait. |
 | `dataWire` | Wires a Random Number into two Sets: both read one shared number in the Animation, until it is set to vary per use and each holds the range. The socket where a Path arrives refuses the data wire. |
 | `setDuration` | Changes how long a Set takes, typed and random: its Easing shows only while it takes time, and both are exported. |
+| `changeLevel` | Drops a wire from Start on empty canvas, where a Change is offered beside each Set. Picks Down, types an amount and a duration, and exports. |
+| `effects` | Drops a wire on empty canvas to add a Pulse, wires a Random Number into it, then adds, picks, moves and removes places: its number of Nodes follows, its wires stay on their sockets, and only the Nodes it stands for are exported. Expands one into as many Nodes as it said, wired on, selected and exporting the same, and undoes it. Does the same with a Flicker, its beat random, whose own Random Number appears. Takes away a Pulse's places: it shows no number, and Expand is greyed out and says why, by mouse and keyboard. Adds a Wave on a wire: it lists every Cocoon, and cut down to two it is exported, and expands into Nodes that do not overlap. Fills in both sides of a Drain, and switches Motor Speed on and Brightness off, which hides its amount and drops the wire into it. |
 | `parallelPaths` | Starts parallel Paths from one output, brings them together at a Wait for All, adds an option to a Random Choice, and wires a Repeat's Body and Done. |
 | `problems` | Empties a field: an error, a mark on the Node, and no Export until it is fixed. Leaves a Node unwired: a warning only. Tries to wire a cycle: refused. |
 | `mobileSetup` | Renames, removes and moves Cocoons: the Target lists, the question before removing a Target, the error after it, and the exported layout. |
-| `feedbackPanels` | Builds a Script whose Loop Length and board budget are known, and reads both panels. |
+| `feedbackPanels` | Builds a Script whose Loop Length and board budget are known, and reads both panels. Has its Repeat run for some seconds: the field shown changes, the wire into the other goes, one undo brings both back, and the Loop Length and the Animation follow. |
 | `persistence` | Save, New and Open bring back the Script; so does a reload; an Animation opened as a Script is refused. |
 | `undoCopyPaste` | Undoes and redoes an added Node, a wire and a field edit by keyboard. Copies and pastes wired Nodes, without Start. The minimap shows the Nodes. |
 | `contextMenu` | Right-clicks the canvas, Nodes, a wire and a number box: adds, cuts, pastes and deletes from the menu, by mouse and keyboard. Drops new wires on empty canvas: the Nodes that fit are offered, and one is added wired on. |

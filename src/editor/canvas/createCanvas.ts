@@ -12,7 +12,9 @@ import {
   copyNodes,
   definitionOf,
   disconnect,
+  expandEffect,
   fieldsOf,
+  isEffect,
   moveNode,
   moveWire,
   nodeTypesFitting,
@@ -29,14 +31,15 @@ import {
   type Script,
   type ScriptFragment,
   type ScriptNode,
+  type Target,
   type ValueKind,
   type Wire,
 } from '../../script'
 import type { Problem } from '../../analyser/problems'
 import type { Menu, MenuEntry } from '../ContextMenu'
 import type { ScriptStore } from '../store'
-import { FieldControl, FieldControlView, ValueSocketView } from './fields'
-import { addNodeMenu, emptyCanvasMenu, nodeMenu, wireMenu } from './menus'
+import { ControlView, CountControl, FieldControl, ValueSocketView } from './fields'
+import { addNodeMenu, emptyCanvasMenu, expandItem, nodeMenu, wireMenu } from './menus'
 import { MoveWireFlow } from './moveWireFlow'
 import { WireView } from './WireView'
 
@@ -59,6 +62,8 @@ import { WireView } from './WireView'
 class CanvasNode extends ClassicPreset.Node {
   /** The type of the Script Node this was built for. */
   scriptType?: NodeType
+  /** The number of rows in its lists, which moves the sockets below them. */
+  rows?: number
 }
 class CanvasConnection extends ClassicPreset.Connection<CanvasNode, CanvasNode> {}
 type Schemes = GetSchemes<CanvasNode, CanvasConnection>
@@ -108,7 +113,7 @@ export function createCanvas(
   render.addPreset(
     ReactPresets.classic.setup({
       customize: {
-        control: (data) => (data.payload instanceof FieldControl ? FieldControlView : null),
+        control: () => ControlView,
         connection: () => WireView,
         socket: (data) => (data.payload === flowSocket ? ReactPresets.classic.Socket : ValueSocketView),
       },
@@ -322,24 +327,24 @@ export function createCanvas(
   /** Pastes a little to the side of what was copied, or of the last paste. */
   function paste() {
     const step = (pastes + 1) * 40
-    if (pasteWith((script) => pasteNodes(script, copied, { x: step, y: step }))) pastes += 1
+    if (addAndSelect((script) => pasteNodes(script, copied, { x: step, y: step }))) pastes += 1
   }
 
-  /** Makes an edit that adds what was last copied as new Nodes, selects them, and says whether there were any. */
-  function pasteWith(edit: (script: Script) => Script): boolean {
+  /** Makes an edit that adds Nodes, selects those that are new, and says whether there were any. */
+  function addAndSelect(edit: (script: Script) => Script): boolean {
     const before = new Set(store.get().nodes.map((node) => node.id))
     store.update(edit)
-    const pasted = store
+    const added = store
       .get()
       .nodes.filter((node) => !before.has(node.id))
       .map((node) => node.id)
-    if (pasted.length === 0) return false
-    // Once the canvas shows the new Nodes, select them, so they can be dragged into place or pasted over.
+    if (added.length === 0) return false
+    // Once the canvas shows the new Nodes, select them, so they can be dragged into place together.
     queue = queue.then(async () => {
       if (destroyed) return
       selectWire(null)
       await selector.unselectAll()
-      for (const id of pasted) {
+      for (const id of added) {
         if (editor.getNode(id)) await selectable.select(id, true)
       }
     })
@@ -426,7 +431,8 @@ export function createCanvas(
         void selectable.select(nodeId, false)
       }
       const nothingToDo = copyNodes(store.get(), nodeIds).nodes.length === 0
-      openMenu(at, nodeMenu(nodeIds, nothingToDo, { cut, copy, remove: deleteNodes }))
+      const expand = expandItem(store.get(), nodeId, nodeIds, (id) => addAndSelect((script) => expandEffect(script, id)))
+      openMenu(at, nodeMenu(nodeIds, nothingToDo, { cut, copy, remove: deleteNodes }, expand))
     } else if (wire) {
       selectWire(wire)
       openMenu(at, wireMenu(wire, deleteWire))
@@ -435,7 +441,7 @@ export function createCanvas(
       openMenu(
         at,
         emptyCanvasMenu(copied.nodes.length > 0, {
-          paste: () => pasteWith((script) => pasteNodesAt(script, copied, place)),
+          paste: () => addAndSelect((script) => pasteNodesAt(script, copied, place)),
           add: (type) => store.update((script) => addNode(script, type, place)),
         }),
       )
@@ -641,6 +647,11 @@ function buildNode(node: ScriptNode, script: Script, store: ScriptStore): Canvas
     // One Value Node can feed many fields.
     canvasNode.addOutput(VALUE, new ClassicPreset.Output(valueSockets[definition.supplies], undefined, true))
   }
+  if (isEffect(node)) {
+    const count = new CountControl(store, node.id)
+    count.index = -1
+    canvasNode.addControl('count', count)
+  }
   showFields(canvasNode, node, script, store)
   return canvasNode
 }
@@ -648,12 +659,17 @@ function buildNode(node: ScriptNode, script: Script, store: ScriptStore): Canvas
 /**
  * Gives a Rete Node the fields its Script Node shows (`fieldsOf`), in catalog
  * order, and says whether that changed anything. Most fields are always
- * shown; a Set's easing comes and goes with its duration.
+ * shown; a Set's easing comes and goes with its duration. A list of places
+ * that grew or shrank counts as a change, since the sockets below it move.
  */
 function showFields(canvasNode: CanvasNode, node: ScriptNode, script: Script, store: ScriptStore): boolean {
   const definition = definitionOf(node.type)
   const shown = fieldsOf(script, node)
-  let changed = false
+  const rows = shown
+    .filter((field) => field.kind === 'places')
+    .reduce((total, { name }) => total + (node.fields as unknown as Record<string, Target[]>)[name]!.length, 0)
+  let changed = canvasNode.rows !== rows
+  canvasNode.rows = rows
   definition.fields.forEach((field, index) => {
     // A field a Value Node can be wired into is a Rete input (a socket beside the control); any other is a control.
     const accepts = wiredValueKind(field)

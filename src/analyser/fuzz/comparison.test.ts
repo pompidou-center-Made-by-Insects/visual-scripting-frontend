@@ -3,6 +3,7 @@ import { unoR3 } from '../../boards/profiles'
 import { BODY } from '../../script/catalog'
 import type { Script, Target } from '../../script/types'
 import { analyse, type Analysis } from '../analyse'
+import type { AnalysedNode, AnalysedScript } from '../effects'
 import { exportAnimation } from '../exportAnimation'
 import { flowOf } from '../flow'
 import { dataWire, node, script, wire } from '../testing'
@@ -18,7 +19,7 @@ const foundIn = (s: Script, says: (truth: Analysis) => Partial<Analysis> = () =>
 /** Accepted whatever the Analyser says of it: the Animation as it would be, and a Loop Length that fits anything. */
 const accepting = (s: Script) => () => ({
   problems: [],
-  animation: exportAnimation(s, flowOf(s, s.nodes[0]!)).animation,
+  animation: exportAnimation(s as AnalysedScript, flowOf(s as AnalysedScript, s.nodes[0] as AnalysedNode)).animation,
   loopLength: { shortest: 0, longest: 1000, typical: 1 },
 })
 
@@ -50,6 +51,21 @@ describe('comparing what the Analyser says with what the simulator sees', () => 
     expect(found).toEqual(['branch and cocoon ran at once on the same property of a shared Cocoon, with no collision warning'])
   })
 
+  it('finds a Change colliding with a Set with no warning', () => {
+    const changed = script({
+      nodes: [
+        start,
+        dim('set', { kind: 'mobile' }),
+        node('change', 'changeBrightness', { target: { kind: 'cocoon', cocoonId: 'c1' }, direction: 'down', amount: 0, duration: 1, easing: 'linear' }),
+      ],
+      wires: [wire('start', 'set'), wire('start', 'change')],
+    })
+    expect(foundIn(changed)).toEqual([])
+    expect(foundIn(changed, () => ({ problems: [] }))).toEqual([
+      'change and set ran at once on the same property of a shared Cocoon, with no collision warning',
+    ])
+  })
+
   it('finds a Node colliding with itself with no warning', () => {
     const twice = script({
       nodes: [start, wait('a', 1), wait('b', 1), dim('dim', { kind: 'mobile' })],
@@ -58,6 +74,33 @@ describe('comparing what the Analyser says with what the simulator sees', () => 
     expect(foundIn(twice)).toEqual([])
     expect(foundIn(twice, () => ({ problems: [] }))).toEqual([
       'dim and dim ran at once on the same property of a shared Cocoon, with no collision warning',
+    ])
+  })
+
+  it('finds a known level that goes past a limit with no warning, and none that is unknown on some way', () => {
+    const c1: Target = { kind: 'cocoon', cocoonId: 'c1' }
+    const change = node('change', 'changeBrightness', { target: c1, direction: 'down', amount: 10, duration: 0, easing: 'linear' })
+    const known = script({ nodes: [start, dim('set', c1), change], wires: [wire('start', 'set'), wire('set', 'change')] })
+    const silent = () => ({ problems: [] })
+    expect(foundIn(known)).toEqual([])
+    expect(foundIn(known, silent)).toEqual(['change took a known level to -1, with no warning that it could'])
+
+    const mostlyKnown = script({
+      nodes: [start, node('choice', 'randomChoice', { options: [{ id: 'x', weight: 255 }, { id: 'y', weight: 1 }] }), dim('set', c1), change],
+      wires: [wire('start', 'choice'), wire('choice', 'set', 'x'), wire('choice', 'change', 'y'), wire('set', 'change')],
+    })
+    expect(foundIn(mostlyKnown, silent)).toEqual([])
+  })
+
+  it('finds a Collision of an Effect with no warning, by the id of the Effect', () => {
+    const places: Target[] = [{ kind: 'cocoon', cocoonId: 'c1' }, { kind: 'cocoon', cocoonId: 'c4' }]
+    const beside = script({
+      nodes: [start, node('glow', 'pulse', { places, property: 'brightness', low: 0, high: 9, seconds: 1, pulses: 2 }), dim('dim', { kind: 'mobile' })],
+      wires: [wire('start', 'glow'), wire('start', 'dim')],
+    })
+    expect(foundIn(beside)).toEqual([])
+    expect(foundIn(beside, () => ({ problems: [] }))).toEqual([
+      'dim and glow ran at once on the same property of a shared Cocoon, with no collision warning',
     ])
   })
 

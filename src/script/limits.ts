@@ -1,5 +1,5 @@
-import { easingLabels, levelLimits, weightLimits, type FieldDefinition } from '../script/catalog'
-import type { Easing, NumberRange } from '../script/types'
+import { directionLabels, easingLabels, levelLimits, weightLimits, type FieldDefinition } from './catalog'
+import type { Direction, Easing, NumberRange } from './types'
 
 /**
  * What each kind of field accepts. This is the one definition of it: the
@@ -36,12 +36,25 @@ const seconds: Accepts = {
 }
 
 /**
- * The ends of a random duration. The Mobile draws one in steps of half a
- * second (1, 1.5, 2, …), so both ends must be on a step for it to reach them.
+ * The ends of a random duration. The Mobile draws one in steps of 0.05
+ * seconds (1, 1.05, 1.1, …), so both ends must be on a step for it to reach them.
+ *
+ * Most such decimals are stored a little off (0.15 * 20 need not be exactly 3), so the nearest step
+ * is worked out and compared: a twentieth of a whole number is stored just as the typed decimal is.
  */
-const halfSeconds: Accepts = {
-  fits: (value): value is number => seconds.fits(value) && Number.isInteger(value * 2),
-  described: 'seconds in steps of 0.5 (0, 0.5, 1, 1.5, …)',
+const secondsOnStep: Accepts = {
+  fits: (value): value is number => seconds.fits(value) && Math.round(value * 20) / 20 === value,
+  described: 'seconds in steps of 0.05 (0, 0.05, 0.1, 0.15, …)',
+}
+
+/**
+ * A duration as the Animation holds it: seconds, as the artist types them,
+ * rounded to three decimals so that a thousandfold of it is a whole number,
+ * which is what the firmware counts in. What a Random Number wired in gives is
+ * left as it is: the ends of its range are always on a step of 0.05 seconds.
+ */
+export function exportedSeconds<RangeOrSlot extends object>(duration: number | RangeOrSlot | null): number | RangeOrSlot | null {
+  return typeof duration === 'number' ? Math.round(duration * 1000) / 1000 : duration
 }
 
 /** A bound of a Random Number: what it may be is up to the fields it is wired into. */
@@ -67,12 +80,16 @@ export function acceptedBy(field: FieldDefinition): Accepts | null {
 /**
  * What both ends of a Random Number wired into a field must be, or `null` for
  * a field that does not hold a number: what the field accepts when typed,
- * except that a random duration moves in half seconds.
+ * except that a random duration moves in steps of 0.05 seconds.
  */
 export function acceptedWhenRandom(field: FieldDefinition): Accepts | null {
-  return field.kind === 'seconds' ? halfSeconds : acceptedBy(field)
+  return field.kind === 'seconds' ? secondsOnStep : acceptedBy(field)
 }
 
 export function isEasing(value: unknown): value is Easing {
   return typeof value === 'string' && Object.hasOwn(easingLabels, value)
+}
+
+export function isDirection(value: unknown): value is Direction {
+  return typeof value === 'string' && Object.hasOwn(directionLabels, value)
 }

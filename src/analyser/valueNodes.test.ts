@@ -7,6 +7,27 @@ const animationOf = (s: Parameters<typeof analyse>[0]) => analyse(s, unoR3).anim
 const problemsOf = (s: Parameters<typeof analyse>[0]) => analyse(s, unoR3).problems
 
 describe('exporting Value Nodes that vary per use', () => {
+  it('gives a duration a range in steps of 0.05 seconds, as typed', () => {
+    const analysis = analyse(
+      script({
+        nodes: [
+          node('start', 'start', {}),
+          node('beat', 'randomNumber', { min: 0.05, max: 0.3, varyPerUse: true }),
+          node('hold', 'wait', { duration: null }),
+        ],
+        wires: [wire('start', 'hold'), dataWire('beat', 'hold', 'duration')],
+      }),
+      unoR3,
+    )
+
+    expect(analysis.problems).toEqual([])
+    expect(analysis.animation?.nodes).toEqual([
+      { type: 'start', next: [1] },
+      { type: 'wait', duration: { min: 0.05, max: 0.3 }, next: [] },
+    ])
+    expect(analysis.loopLength).toMatchObject({ shortest: 0.05, longest: 0.3 })
+  })
+
   it('inlines a Random Number into the Node it is wired into, as a {min, max} range', () => {
     const analysis = analyse(
       script({
@@ -222,16 +243,18 @@ describe('problems with Value Nodes', () => {
           kind: 'rangeDoesNotFit',
           nodeId: 'hold',
           relatedNodeIds: ['pause'],
-          message: 'Random Number (-1 to 5) does not fit "Seconds" of Wait, which takes seconds in steps of 0.5 (0, 0.5, 1, 1.5, …).',
+          message: 'Random Number (-1 to 5) does not fit "Seconds" of Wait, which takes seconds in steps of 0.05 (0, 0.05, 0.1, 0.15, …).',
         },
       ])
       expect(analysis.animation).toBeNull()
     })
 
-    it('is an error when either end of a random duration is not on a half second', () => {
+    it('is an error when either end of a random duration is not on a step of 0.05 seconds', () => {
       for (const [min, max] of [
-        [1.2, 5],
-        [1, 5.25],
+        [0.07, 0.3],
+        [0.05, 0.07],
+        [0.001, 5],
+        [1, 5.26],
       ] as const) {
         const analysis = analyse(waitFor(min, max), unoR3)
 
@@ -243,17 +266,29 @@ describe('problems with Value Nodes', () => {
       }
     })
 
+    it('is no problem for a duration when both ends are on a step of 0.05 seconds, however the decimals are stored', () => {
+      for (const [min, max] of [
+        [0.05, 0.3],
+        [0.15, 0.35],
+        [0.1, 0.7],
+        [1.1, 1.15],
+        [2.3, 1000.55],
+      ] as const) {
+        expect(problemsOf(waitFor(min, max))).toEqual([])
+      }
+    })
+
     it('leaves a typed duration free to be any number of seconds', () => {
       const analysis = analyse(
         script({
-          nodes: [node('start', 'start', {}), node('hold', 'wait', { duration: 1.2 })],
+          nodes: [node('start', 'start', {}), node('hold', 'wait', { duration: 1.234 })],
           wires: [wire('start', 'hold')],
         }),
         unoR3,
       )
 
       expect(analysis.problems).toEqual([])
-      expect(analysis.animation?.nodes[1]).toMatchObject({ duration: 1.2 })
+      expect(analysis.animation?.nodes[1]).toMatchObject({ duration: 1.234 })
     })
 
     it('is no problem for a duration that is not whole seconds or is far above 255', () => {

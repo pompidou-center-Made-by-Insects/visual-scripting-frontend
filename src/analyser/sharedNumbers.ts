@@ -1,7 +1,7 @@
 import { BODY, NEXT } from '../script/catalog'
 import type { NumberRange, Script, ScriptNode } from '../script/types'
+import { rangeOf, connectedValueNodes } from '../script/values'
 import type { Flow } from './flow'
-import { rangeOf, connectedValueNodes } from './values'
 
 /**
  * A shared number: what a Random Number that does not vary per use gives to
@@ -13,7 +13,7 @@ export interface SharedNumber {
   slot: number
   range: NumberRange
   /** The Mobile draws in steps this size from the minimum: whole numbers if any field reading it needs one. */
-  step: 1 | 0.5
+  step: 1 | 0.05
 }
 
 /** Which shared numbers a Script uses, and where the Animation has to draw them. */
@@ -39,7 +39,7 @@ export function sharedNumbersOf(script: Script, flow: Flow): SharedNumbers {
     for (const { field, source } of connectedValueNodes(script, node)) {
       const range = rangeOf(source)
       if (source.type !== 'randomNumber' || source.fields.varyPerUse || !range) continue
-      const number = numbers.get(source.id) ?? { slot: numbers.size, range, step: 0.5 }
+      const number = numbers.get(source.id) ?? { slot: numbers.size, range, step: 0.05 }
       numbers.set(source.id, field.kind === 'seconds' ? number : { ...number, step: 1 })
     }
   }

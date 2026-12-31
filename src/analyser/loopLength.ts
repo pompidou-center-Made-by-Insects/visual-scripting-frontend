@@ -1,14 +1,16 @@
 import { BODY, DONE, NEXT } from '../script/catalog'
-import type { NodeOf, NodeType, NumberRange, Script, ScriptNode } from '../script/types'
-import { exportedSeconds } from './encoders'
+import { exportedSeconds, weights } from '../script/limits'
+import type { NodeOf, NumberRange, OrdinaryNodeType, Script, ScriptNode } from '../script/types'
+import { asRange, numberOf } from '../script/values'
+import { isStandIn, type AnalysedNode } from './effects'
 import type { Flow } from './flow'
-import { weights } from './limits'
-import { numberOf } from './values'
 
 /**
  * How long one pass of the Animation takes, from Start until every Path has
  * ended, in seconds like the Animation's durations. A range, because of
  * randomness: `shortest` and `longest` are exact, `typical` is an approximation.
+ * One exception: with a Repeat that runs for some seconds, `longest` is a bound
+ * that may not quite be reached.
  */
 export interface LoopLength {
   shortest: number
@@ -45,7 +47,7 @@ export interface LoopLengthContext {
  * The Loop Length rule of one Node type: how long it is from the moment a Path
  * begins the Node until every Path that continues from it has ended.
  */
-export type LoopLengthRule<T extends NodeType> = (node: NodeOf<T>, ctx: LoopLengthContext) => LoopLength
+export type LoopLengthRule<T extends OrdinaryNodeType> = (node: NodeOf<T>, ctx: LoopLengthContext) => LoopLength
 
 /** No time at all. */
 export const NO_TIME: LoopLength = { shortest: 0, longest: 0, typical: 0 }
@@ -101,30 +103,53 @@ export function oneOf(choices: { weight: number; length: LoopLength }[]): LoopLe
 /** A Node that takes no time itself: only what follows it counts. */
 const instant = (_node: ScriptNode, ctx: LoopLengthContext) => ctx.after(NEXT)
 
-/** A Wait or Set occupies its Path for its duration, then what follows begins. A duration of 0 adds no time. */
+/** A Wait, Set or Change occupies its Path for its duration, then what follows begins. A duration of 0 adds no time. */
 const timed = (_node: ScriptNode, ctx: LoopLengthContext) => inSequence(ctx.duration('duration'), ctx.after(NEXT))
 
-/**
- * A Repeat runs Body once per pass, each pass beginning when the last has ended, then what follows
- * Done. Shortest takes the least count and the shortest Body, longest the most and the longest,
- * typical the midpoint count and the typical Body.
- */
-const repeated = (_node: ScriptNode, ctx: LoopLengthContext) => {
-  const count = ctx.number('count')
-  const body = ctx.after(BODY)
-  const passes: LoopLength = {
-    shortest: count.min * body.shortest,
-    longest: count.max * body.longest,
-    typical: ((count.min + count.max) / 2) * body.typical,
-  }
+/** A Repeat runs Body once per pass, each pass beginning when the last has ended, then what follows Done. */
+const repeated = ({ fields }: NodeOf<'repeat'>, ctx: LoopLengthContext) => {
+  const passes = passesOf(fields.runsFor, ctx)
   return inSequence(passes, ctx.after(DONE))
 }
+
+function passesOf(runsFor: NodeOf<'repeat'>['fields']['runsFor'], ctx: LoopLengthContext): LoopLength {
+  const pass = ctx.after(BODY)
+  switch (runsFor) {
+    // Shortest takes the least count and the shortest pass, longest the most and the longest, typical
+    // the midpoint count and the typical pass.
+    case undefined:
+    case 'times': {
+      const count = ctx.number('count')
+      return {
+        shortest: count.min * pass.shortest,
+        longest: count.max * pass.longest,
+        typical: ((count.min + count.max) / 2) * pass.typical,
+      }
+    }
+    // The last pass begins before the time is up and is finished, so it runs over by less than a pass,
+    // typically half of one. There is always one pass, however short the time.
+    case 'seconds': {
+      if (couldTakeNoTime(pass)) return ctx.unknown()
+      const time = ctx.duration('seconds')
+      return {
+        shortest: Math.max(time.shortest, pass.shortest),
+        longest: time.longest + pass.longest,
+        typical: Math.max(time.typical + pass.typical / 2, pass.typical),
+      }
+    }
+    default:
+      return ctx.unknown()
+  }
+}
+
+/** Whether a pass could end the moment it begins. A Repeat that runs for some seconds could then never get past that moment. */
+const couldTakeNoTime = (pass: LoopLength) => pass.shortest === 0
 
 /** A Value Node is never run, so it takes no time. */
 const neverRun = () => NO_TIME
 
 /** One rule per Node type. The compiler insists on an entry for each. */
-export const loopLengthRules: { [T in NodeType]: LoopLengthRule<T> } = {
+export const loopLengthRules: { [T in OrdinaryNodeType]: LoopLengthRule<T> } = {
   start: instant,
   wait: timed,
   repeat: repeated,
@@ -143,7 +168,9 @@ export const loopLengthRules: { [T in NodeType]: LoopLengthRule<T> } = {
   waitForAll: instant,
 
   setMotorSpeed: timed,
+  changeMotorSpeed: timed,
   setBrightness: timed,
+  changeBrightness: timed,
 
   randomNumber: neverRun,
 }
@@ -157,6 +184,25 @@ const UNKNOWN = Symbol('Loop Length unknown')
  * Nodes wired on from Start count.
  */
 export function loopLengthOf(script: Script, flow: Flow): LoopLength | null {
+  return lengthWith(script, flow, (from) => from(flow.start))
+}
+
+/** The Repeats that run for some seconds with a pass that could take no time. One whose pass is of unknown length is not said to be. */
+export function repeatsThatCouldStick(script: Script, flow: Flow): AnalysedNode[] {
+  return flow.nodes.filter((node) => {
+    if (node.type !== 'repeat' || node.fields.runsFor !== 'seconds') return false
+    const pass = passLengthOf(script, flow, node)
+    return pass !== null && couldTakeNoTime(pass)
+  })
+}
+
+/** How long one pass of a Repeat takes, or `null` while that cannot be known. */
+export function passLengthOf(script: Script, flow: Flow, repeat: ScriptNode): LoopLength | null {
+  return lengthWith(script, flow, (from) => longestOf(flow.wiresFrom(repeat, BODY).map((wire) => from(wire.to))))
+}
+
+/** What `ask` works out from the length of Nodes, each with everything after it, or `null` if any it asks for is unknown. */
+function lengthWith(script: Script, flow: Flow, ask: (from: (node: AnalysedNode) => LoopLength) => LoopLength): LoopLength | null {
   const unknown = (): never => {
     throw UNKNOWN
   }
@@ -165,7 +211,9 @@ export function loopLengthOf(script: Script, flow: Flow): LoopLength | null {
   const known = new Map<string, LoopLength>()
   const underway = new Set<string>()
 
-  const from = (node: ScriptNode): LoopLength => {
+  const from = (node: AnalysedNode): LoopLength => {
+    // How long an Effect takes is not known until it can be expanded.
+    if (isStandIn(node)) return unknown()
     const already = known.get(node.id)
     if (already) return already
     if (underway.has(node.id)) return unknown()
@@ -178,14 +226,10 @@ export function loopLengthOf(script: Script, flow: Flow): LoopLength | null {
         if (duration === null) return unknown()
         return typeof duration === 'number' ? exactly(duration) : between(duration.min, duration.max)
       },
-      number: (fieldName) => {
-        const number = numberOf(script, node, fieldName)
-        if (number === null) return unknown()
-        return typeof number === 'number' ? { min: number, max: number } : number
-      },
+      number: (fieldName) => asRange(numberOf(script, node, fieldName)) ?? unknown(),
       unknown,
     }
-    const rule = loopLengthRules[node.type] as LoopLengthRule<NodeType>
+    const rule = loopLengthRules[node.type] as LoopLengthRule<OrdinaryNodeType>
     const length = rule(node, context)
 
     underway.delete(node.id)
@@ -194,7 +238,7 @@ export function loopLengthOf(script: Script, flow: Flow): LoopLength | null {
   }
 
   try {
-    return from(flow.start)
+    return ask(from)
   } catch (thrown) {
     if (thrown === UNKNOWN) return null
     throw thrown

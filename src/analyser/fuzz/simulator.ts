@@ -1,4 +1,4 @@
-import type { Animation, AnimationNumber } from '../animation'
+import type { Animation, AnimationEasing, AnimationNode, AnimationNumber, AnimationRepeat, AnimationTarget } from '../animation'
 import type { Random } from './random'
 
 /**
@@ -18,8 +18,10 @@ import type { Random } from './random'
  *   gives way to those of its passes, and carries on at Done.
  * - A slot is read when the Node reading it needs it, and holds what was last
  *   drawn into it, whichever Path drew it.
- * - What a Set changes is not played, since nothing recorded depends on it: a
- *   Set, even one cancelled by another, occupies its Path for its duration.
+ * - Every property of every Cocoon has a level at every moment. The latest Set
+ *   or Change to begin on it moves it, and cancels whatever was moving it, but
+ *   one that is cancelled still occupies its Path for its duration.
+ * - A loop begins with the levels the one before it left, which can be any.
  *
  * Nodes are named by their index in the Animation throughout.
  */
@@ -40,6 +42,51 @@ export interface Played {
   passesLeftWaiting: number[]
   /** Every Node that read a slot nothing had been drawn into since the pass it is in, or the loop, began. */
   staleReads: Set<number>
+  /** Every time a Set or a Change began on a Cocoon, in order. */
+  moves: Move[]
+  /** The most passes seen in one run of each Repeat. */
+  passes: Map<number, number>
+}
+
+export type Property = 'motorSpeed' | 'brightness'
+
+/** What a Set or a Change does to one Cocoon. A later one on the same property can cut it short. */
+export interface Move {
+  node: number
+  cocoon: number
+  property: Property
+  /** The level when it began. */
+  from: number
+  /** The level it ends at, if nothing cuts it short. */
+  to: number
+  /** The level it would end at if there were no limits: below 0 or above 255 where a Change is held to them. */
+  unheld: number
+  /**
+   * The Nodes that moved this property of the Cocoon before it, from the latest Set of this loop on,
+   * or `null` if none has set it in this loop, so that its level comes from the loop before.
+   */
+  since: number[] | null
+}
+
+/** The property a Node acts on, or `null` for a Node that acts on none. */
+export function propertyOf(node: AnimationNode): Property | null {
+  switch (node.type) {
+    case 'setMotor':
+    case 'changeMotor':
+      return 'motorSpeed'
+    case 'setBrightness':
+    case 'changeBrightness':
+      return 'brightness'
+    default:
+      return null
+  }
+}
+
+/** The numbers of the Cocoons a Target covers, by the layout in the file. */
+export function cocoonsOf(target: AnimationTarget, { mobile }: Animation): number[] {
+  if ('cocoon' in target) return [target.cocoon]
+  if ('branch' in target) return mobile.branches[target.branch]!
+  return Array.from({ length: mobile.cocoons }, (_, cocoon) => cocoon)
 }
 
 /** One place in the file that names a Node to begin, such as `3.next[0]` or `5.options[1].next[0]`: one wire. */
@@ -63,8 +110,10 @@ interface Path {
 /** The passes of one run of a Repeat, one after another. */
 interface Pass {
   repeat: number
-  /** How many more passes to run after this one. */
-  left: number
+  /** Asked as each pass ends: whether the Repeat begins another. */
+  another: () => boolean
+  /** Which pass this is, from 1. */
+  number: number
   /** When this pass began, against `Slot.drawn`. */
   began: number
   /** How many Paths of this pass have not ended. */
@@ -73,13 +122,39 @@ interface Pass {
   outer: Pass | null
 }
 
+/** The latest move of one property of one Cocoon: under way, or long over. */
+interface Movement {
+  from: number
+  to: number
+  began: number
+  takes: number
+  easing: AnimationEasing
+  /** The Nodes that led to it, itself included: as `Move.since` for the next one. */
+  since: number[] | null
+}
+
 /** What a slot holds, and when it was drawn, counted in passes begun and numbers drawn. */
 interface Slot {
   number: number
   drawn: number
 }
 
-export function play(animation: Animation, random: Random): Played {
+export interface PlayOptions {
+  /**
+   * Each Random Choice takes the same option every time it runs, for what
+   * would hardly ever happen by chance in many passes of a Repeat.
+   */
+  stubborn?: boolean
+  /**
+   * The most passes to run of each Repeat that runs for some seconds, which
+   * then runs any number up to it, whatever the time: not a loop the Mobile
+   * could always play, but one its Nodes and wires allow.
+   */
+  untimed?: Map<number, number>
+}
+
+/** Plays one loop. */
+export function play(animation: Animation, random: Random, { stubborn = false, untimed }: PlayOptions = {}): Played {
   const running: Path[] = []
   const arrived = new Map<number, { by: Reference; pass: Pass | null }[]>()
   animation.nodes.forEach((node, index) => {
@@ -93,6 +168,32 @@ export function play(animation: Animation, random: Random): Played {
   const slots = new Map<number, Slot>()
   const staleReads = new Set<number>()
   let ticks = 0
+  const passes = new Map<number, number>()
+  const habits = new Map<number, number>()
+  const moves: Move[] = []
+  const anyLevels = () =>
+    Array.from({ length: animation.mobile.cocoons }, (): Movement => {
+      const level = random.whole(0, 255)
+      return { from: level, to: level, began: 0, takes: 0, easing: 'linear', since: null }
+    })
+  const movements: Record<Property, Movement[]> = { motorSpeed: anyLevels(), brightness: anyLevels() }
+
+  /** A Set or a Change begins: the end level of each Cocoon is settled now, from where it is. */
+  const move = (index: number, takes: number, read: ReadSlot) => {
+    const node = animation.nodes[index]!
+    const property = propertyOf(node)
+    if (!property || !('target' in node)) return
+    const number = forEachCocoon('amount' in node ? node.amount : node.value, random, read)
+    for (const cocoon of cocoonsOf(node.target, animation)) {
+      const before = movements[property][cocoon]!
+      const from = levelAt(before, now)
+      const unheld = 'amount' in node ? from + (node.direction === 'up' ? 1 : -1) * number() : number()
+      const to = heldToLimits(unheld)
+      const since = 'amount' in node ? before.since && [...before.since, index] : [index]
+      movements[property][cocoon] = { from, to, began: now, takes, easing: node.easing, since }
+      moves.push({ node: index, cocoon, property, from, to, unheld, since: before.since })
+    }
+  }
 
   /** What a Node in the given pass finds in a slot. */
   const readSlot = (index: number, pass: Pass | null) => (slot: number) => {
@@ -114,8 +215,7 @@ export function play(animation: Animation, random: Random): Played {
     }
     for (const other of running) together.add(togetherKey(index, other.node))
     const takes = 'duration' in node ? drawnMilliseconds(node.duration, random, readSlot(index, pass)) : 0
-    // The value itself changes nothing recorded, but reading it from a slot can be a stale read.
-    if ('value' in node) drawn(node.value, random, readSlot(index, pass))
+    move(index, takes, readSlot(index, pass))
     running.push({ node: index, due: now + takes, pass })
     if (pass) pass.live++
   }
@@ -131,8 +231,7 @@ export function play(animation: Animation, random: Random): Played {
     for (const [index, waiting] of arrived) {
       if (waiting.some((arrival) => arrival.pass === pass)) passesLeftWaiting.push(index)
     }
-    if (pass.left > 0) {
-      pass.left--
+    if (pass.another()) {
       beginPass(pass)
     } else {
       const node = animation.nodes[pass.repeat]!
@@ -146,8 +245,25 @@ export function play(animation: Animation, random: Random): Played {
     // Counted as a Path of its own while Body is being begun, so that a pass that begins nothing still ends.
     pass.live = 1
     pass.began = ++ticks
+    pass.number++
+    passes.set(pass.repeat, Math.max(passes.get(pass.repeat) ?? 0, pass.number))
     if (node.type === 'repeat') beginAll(node.body, `${pass.repeat}.body`, pass)
     endPath(pass)
+  }
+
+  /** Settles how long a Repeat goes on, now that it begins, and gives what decides whether another pass begins. */
+  const passesOf = (node: AnimationRepeat, index: number, pass: Pass | null): Pass['another'] => {
+    if (node.seconds !== undefined && untimed) {
+      let more = random.whole(1, untimed.get(index) ?? 1) - 1
+      return () => more-- > 0
+    }
+    if (node.seconds !== undefined) {
+      const began = now
+      const time = drawnMilliseconds(node.seconds, random, readSlot(index, pass))
+      return () => now - began < time
+    }
+    let left = drawn(node.count, random, readSlot(index, pass)) - 1
+    return () => left-- > 0
   }
 
   /** The Path has finished its Node: what follows begins at this moment. */
@@ -156,10 +272,11 @@ export function play(animation: Animation, random: Random): Played {
     switch (node.type) {
       case 'repeat':
         // The Path has not ended: the pass it is in goes on until Done has been begun.
-        beginPass({ repeat: index, left: drawn(node.count, random, readSlot(index, pass)) - 1, began: 0, live: 0, outer: pass })
+        beginPass({ repeat: index, another: passesOf(node, index, pass), number: 0, began: 0, live: 0, outer: pass })
         return
       case 'randomChoice': {
-        const taken = drawnOption(node.options, random)
+        const taken = (stubborn ? habits.get(index) : undefined) ?? drawnOption(node.options, random)
+        habits.set(index, taken)
         beginAll(node.options[taken]!.next, `${index}.options[${taken}].next`, pass)
         break
       }
@@ -172,6 +289,8 @@ export function play(animation: Animation, random: Random): Played {
       case 'waitForAll':
       case 'setMotor':
       case 'setBrightness':
+      case 'changeMotor':
+      case 'changeBrightness':
         beginAll(node.next, `${index}.next`, pass)
         break
       default:
@@ -189,6 +308,8 @@ export function play(animation: Animation, random: Random): Played {
     completions,
     passesLeftWaiting,
     staleReads,
+    moves,
+    passes,
   })
 
   begin(animation.start, 'start', null)
@@ -210,6 +331,35 @@ function unplayed(node: never): never {
 
 type ReadSlot = (slot: number) => number
 
+/** The level at a moment: a whole number, part-way too. */
+function levelAt({ from, to, began, takes, easing }: Movement, now: number): number {
+  if (now >= began + takes) return to
+  return Math.round(from + (to - from) * eased(easing, (now - began) / takes))
+}
+
+/** How much of a move is done at a share of its time. The curves are the firmware's to choose; these are plain ones. */
+function eased(easing: AnimationEasing, share: number): number {
+  switch (easing) {
+    case 'linear':
+      return share
+    case 'easeIn':
+      return share ** 2
+    case 'easeOut':
+      return 1 - (1 - share) ** 2
+    case 'easeInOut':
+      return share ** 2 * (3 - 2 * share)
+  }
+}
+
+const heldToLimits = (level: number) => Math.min(255, Math.max(0, level))
+
+/** The value or amount for one Cocoon after another: a range is drawn for each, a slot read once for all. */
+function forEachCocoon(number: AnimationNumber, random: Random, read: ReadSlot): () => number {
+  if (typeof number === 'object' && 'min' in number) return () => drawn(number, random, read)
+  const same = drawn(number, random, read)
+  return () => same
+}
+
 /** A whole number: typed, read from a slot, or drawn from a range. */
 function drawn(number: AnimationNumber, random: Random, read: ReadSlot): number {
   if (typeof number === 'number') return number
@@ -228,11 +378,11 @@ function drawnInSteps(min: number, max: number, step: number, random: Random): n
   return Math.min(max, min + step * random.whole(0, Math.ceil((max - min) / step)))
 }
 
-/** A duration. One that varies per use is drawn in steps of half a second. */
+/** A duration. One that varies per use is drawn in steps of 0.05 seconds. */
 function drawnMilliseconds(duration: AnimationNumber, random: Random, read: ReadSlot): number {
   if (typeof duration === 'number') return Math.round(duration * 1000)
   if ('shared' in duration) return Math.round(read(duration.shared) * 1000)
-  return drawnInSteps(Math.round(duration.min * 1000), Math.round(duration.max * 1000), 500, random)
+  return drawnInSteps(Math.round(duration.min * 1000), Math.round(duration.max * 1000), 50, random)
 }
 
 /** Which option is taken: each as often as its share of all the weights. */

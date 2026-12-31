@@ -36,8 +36,11 @@ export interface NumberRange {
   max: number
 }
 
-/** How a Set moves from the old value to the new one over its duration. */
+/** How a Set or a Change moves from the old value to the new one over its duration. */
 export type Easing = 'linear' | 'easeIn' | 'easeOut' | 'easeInOut'
+
+/** Which way a Change moves a level. */
+export type Direction = 'up' | 'down'
 
 /** One output of a Random Choice, and how likely it is to be the one taken. */
 export interface ChoiceOption {
@@ -67,14 +70,84 @@ export interface SetFields<Value> {
   easing: Easing
 }
 
+/** The two properties of a Cocoon that a Node can act on. */
+export type CocoonProperty = 'motorSpeed' | 'brightness'
+
+/**
+ * The fields of every Effect: a Node that stands for a ready-made arrangement
+ * of ordinary Nodes (ADR 6). Adding an Effect starts here; the compiler then
+ * asks for its catalog definition (`catalog.ts`) and for what it stands for
+ * (`effects.ts`), and for nothing in the Analyser.
+ */
+export interface EffectFields {
+  /** Each place of `from` goes down and each of `to` goes up, by the same amount over the same time. */
+  drain: {
+    from: Target[]
+    to: Target[]
+    /** Whether Brightness drains. While it is off, its amount is not in use. */
+    brightness: boolean
+    /** How far each Cocoon moves, never negative. */
+    brightnessAmount: number | null
+    /** The same for Motor Speed. */
+    motorSpeed: boolean
+    speedAmount: number | null
+    seconds: number | null
+  }
+  /** Each Cocoon of its places jumps between random Brightness levels, on its own, and stays at the last one. */
+  flicker: {
+    places: Target[]
+    lowest: number | null
+    highest: number | null
+    /** The longest it may last, in seconds. */
+    seconds: number | null
+    /** How long there is from one chance to jump to the next, in seconds. */
+    beat: number | null
+  }
+  /** Its places rise to `high` and fall to `low` together, `pulses` times. */
+  pulse: {
+    places: Target[]
+    property: CocoonProperty
+    low: number | null
+    high: number | null
+    /** How long one rise and fall takes, in seconds. */
+    seconds: number | null
+    pulses: number | null
+  }
+  /** Its places rise to `high` and fall to `low` one after another, in the order listed. */
+  wave: {
+    places: Target[]
+    property: CocoonProperty
+    low: number | null
+    high: number | null
+    /** How long each rise and each fall takes, in seconds. A Value Node wired into the field takes its place. */
+    seconds: number | null
+  }
+}
+
+/**
+ * A Change: a move of one property of a Target up or down by an amount, from
+ * wherever each Cocoon is, over a duration (ADR 7). It stops at the limits of
+ * the property. A duration of 0 makes it instant.
+ */
+export interface ChangeFields {
+  target: Target | null
+  direction: Direction
+  /** How far to move, never negative. A Value Node wired into the field takes its place. */
+  amount: number | null
+  /** As on a Set. */
+  duration: number | null
+  /** As on a Set. */
+  easing: Easing
+}
+
 /**
  * The fields of every Node type. Adding a Node type starts here: add an entry,
  * then the compiler asks for its catalog definition (`catalog.ts`) and its
- * Analyser encoder (`src/analyser/encoders.ts`).
+ * Analyser encoder (`src/analyser/encoders.ts`). An Effect goes in `EffectFields`.
  *
  * A field is `null` while the artist has left it empty.
  */
-export interface NodeFields {
+export interface NodeFields extends EffectFields {
   start: Record<string, never>
   wait: {
     /** In seconds, as the artist types it. */
@@ -86,12 +159,24 @@ export interface NodeFields {
   }
   /** Motor Speed, 0–255. */
   setMotorSpeed: SetFields<number>
+  changeMotorSpeed: ChangeFields
   /** Brightness, 0–255. */
   setBrightness: SetFields<number>
-  /** Runs everything wired to its Body output `count` times, then continues from Done. */
+  changeBrightness: ChangeFields
+  /**
+   * Runs everything wired to its Body output `count` times, or again and again
+   * until `seconds` are up, then continues from Done (ADR 7).
+   */
   repeat: {
+    /** Which of the two fields below is in use: the other is not shown, checked or exported. Left out means `times`. */
+    runsFor?: 'times' | 'seconds'
     /** How many passes of Body, a whole number. A Random Number wired into the field takes its place. */
     count: number | null
+    /**
+     * How long it goes on beginning passes, in seconds, as the artist types it; a pass under way is
+     * finished. A Random Number wired into the field takes its place.
+     */
+    seconds?: number | null
   }
   /** Continues only once every wire into it has delivered a Path. It has nothing to fill in. */
   waitForAll: Record<string, never>
@@ -101,7 +186,7 @@ export interface NodeFields {
     max: number | null
     /**
      * "Vary per use": every use draws a new number, and each Cocoon of a Set's
-     * Target is a use of its own. Otherwise every Node wired to the Random
+     * or a Change's Target is a use of its own. Otherwise every Node wired to the Random
      * Number shares one. Left out means off.
      */
     varyPerUse?: boolean
@@ -109,6 +194,11 @@ export interface NodeFields {
 }
 
 export type NodeType = keyof NodeFields
+
+export type EffectType = keyof EffectFields
+
+/** Every Node type but the Effects: those that the Analyser's rules know and the Animation can hold. */
+export type OrdinaryNodeType = Exclude<NodeType, EffectType>
 
 export interface Position {
   x: number
@@ -126,9 +216,11 @@ export type NodeOf<T extends NodeType> = {
 }[T]
 
 export type ScriptNode = NodeOf<NodeType>
+export type EffectNode = NodeOf<EffectType>
+export type OrdinaryNode = NodeOf<OrdinaryNodeType>
 
-/** Anything a field can hold. */
-export type FieldValue = number | boolean | Target | ChoiceOption[] | Easing | null
+/** Anything a field can hold. A string is an `Easing`, a `Direction` or one of the names of a choice. */
+export type FieldValue = number | boolean | string | Target | Target[] | ChoiceOption[] | null
 
 // --- Wires -----------------------------------------------------------------
 

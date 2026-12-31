@@ -18,6 +18,22 @@ function shown(s: Script, nodeId: string): string[] {
   return fieldsOf(s, asked).map((field) => field.name)
 }
 
+describe('the fields a Repeat shows', () => {
+  it('are the choice and the one it puts in use: the count unless seconds are chosen', () => {
+    const s = script({
+      nodes: [
+        node('old', 'repeat', { count: 2 }),
+        node('times', 'repeat', { runsFor: 'times', count: 2, seconds: 5 }),
+        node('timed', 'repeat', { runsFor: 'seconds', count: 2, seconds: 5 }),
+      ],
+    })
+
+    expect(shown(s, 'old')).toEqual(['runsFor', 'count'])
+    expect(shown(s, 'times')).toEqual(['runsFor', 'count'])
+    expect(shown(s, 'timed')).toEqual(['runsFor', 'seconds'])
+  })
+})
+
 const withoutEasing = ['target', 'value', 'duration']
 const withEasing = [...withoutEasing, 'easing']
 
@@ -57,6 +73,15 @@ describe.each(['setBrightness', 'setMotorSpeed'] as const)('the fields a %s show
   })
 })
 
+describe.each(['changeBrightness', 'changeMotorSpeed'] as const)('the fields a %s shows', (type) => {
+  it('are those of a Set, with a direction and an amount in the place of the level', () => {
+    const lasting = (duration: number) => script({ nodes: [node('n', type, { ...catalog[type].defaults, duration })] })
+
+    expect(shown(lasting(0), 'n')).toEqual(['target', 'direction', 'amount', 'duration'])
+    expect(shown(lasting(2), 'n')).toEqual(['target', 'direction', 'amount', 'duration', 'easing'])
+  })
+})
+
 describe('the fields of Nodes without conditions', () => {
   it('are all shown', () => {
     const s = script({
@@ -70,7 +95,7 @@ describe('the fields of Nodes without conditions', () => {
       ],
     })
 
-    expect(s.nodes.map((n) => shown(s, n.id))).toEqual([[], ['duration'], ['options'], ['count'], [], ['min', 'max', 'varyPerUse']])
+    expect(s.nodes.map((n) => shown(s, n.id))).toEqual([[], ['duration'], ['options'], ['runsFor', 'count'], [], ['min', 'max', 'varyPerUse']])
   })
 })
 

@@ -1,4 +1,5 @@
-import { BODY, definitionOf, DONE, IN, isValueNode, NEXT, outputsOf, VALUE } from '../../script/catalog'
+import { BODY, DONE, fieldsInUse, IN, isValueNode, NEXT, outputsOf, VALUE, wiredValueKind } from '../../script/catalog'
+import { cocoonsOf, targetOptions } from '../../script/mobile'
 import { connect, disconnect, isDataWire } from '../../script/operations'
 import type { MobileSetup, NodeFields, NodeType, NumberRange, Script, Target } from '../../script/types'
 import { builtMobile, node } from '../testing'
@@ -41,7 +42,10 @@ const looseMobile: MobileSetup = {
 }
 
 /** Seconds as an artist might type them: often none, often the same, and some that do not add up exactly or need rounding. */
-const typedSeconds = [0, 0, 0, 0.5, 1, 1, 2, 3, 0.1, 0.2, 0.7, 1.2345, 0.0004]
+const typedSeconds = [0, 0, 0, 0, 0.5, 1, 1, 2, 3, 0.1, 0.2, 0.7, 1.2345, 0.0004]
+
+/** Seconds that a pass of a Repeat for some seconds takes at least: sometimes in step with the time it runs for, sometimes not. */
+const passSeconds = [0.1, 0.5, 0.7, 1, 1.5]
 
 /** Where a Path can carry on from: an output of a Node. */
 interface Exit {
@@ -50,7 +54,19 @@ interface Exit {
 }
 
 /** The fields a Random Number may feed, by what its range has to fit. */
-const randomFields = ['duration', 'value', 'count'] as const
+const randomFields = [
+  'duration',
+  'value',
+  'amount',
+  'brightnessAmount',
+  'speedAmount',
+  'count',
+  'seconds',
+  'low',
+  'high',
+  'pulses',
+  'beat',
+] as const
 type RandomField = (typeof randomFields)[number]
 
 /** A part of a Script: the Nodes to begin it with, and where Paths come out of it. */
@@ -153,13 +169,15 @@ class Draft {
   }
 
   private repeat(): Section {
-    const repeat = this.add('repeat', { count: this.random.whole(1, 3) })
+    const { id: repeat, forSeconds } = this.addRepeat()
     const body = this.fork(this.random.whole(1, 2))
+    // Most Repeats for some seconds have something in Body that takes time, or they would be refused.
+    if (forSeconds && this.random.chance(0.8)) body.entries.push(this.add('wait', { duration: this.random.pick(passSeconds) }))
     this.lead([{ nodeId: repeat, output: BODY }], body)
     const done = { nodeId: repeat, output: DONE }
     // Now and then a second Repeat runs the same Body, beside the first.
     if (this.random.chance(0.15)) {
-      const beside = this.add('repeat', { count: this.random.whole(1, 3) })
+      const beside = this.addRepeat().id
       this.lead([{ nodeId: beside, output: BODY }], body)
       return { entries: [repeat, beside], exits: [done, { nodeId: beside, output: DONE }] }
     }
@@ -208,8 +226,11 @@ class Draft {
   /** Wires Random Numbers into some of the fields, now and then the same one into several. */
   feedRandomNumbers() {
     const made: { id: string; feeds: RandomField }[] = []
-    for (const { id, type } of this.script.nodes) {
-      const names: string[] = definitionOf(type).fields.map((field) => field.name)
+    for (const node of this.script.nodes) {
+      const { id } = node
+      const names = fieldsInUse(node)
+        .filter((field) => wiredValueKind(field) !== null)
+        .map((field) => field.name)
       for (const name of randomFields.filter((field) => names.includes(field))) {
         if (!this.random.chance(0.15)) continue
         const shared = made.filter((number) => number.feeds === name)
@@ -222,11 +243,18 @@ class Draft {
   }
 
   private range(feeds: RandomField): NumberRange {
-    if (feeds === 'count') return this.between(1, 3)
-    if (feeds === 'value') return this.between(0, 255)
-    // A random duration moves in half seconds, so both its ends are on one.
-    const steps = this.between(0, 6)
-    return { min: steps.min / 2, max: steps.max / 2 }
+    if (feeds === 'count' || feeds === 'pulses') return this.between(1, 3)
+    // Never nothing, which a Flicker refuses, and always shorter than its Seconds.
+    if (feeds === 'beat') return this.stepsOf(this.between(1, 8))
+    if (feeds !== 'duration' && feeds !== 'seconds') return this.between(0, 255)
+    // A random duration moves in steps of 0.05 seconds, so both its ends are on one. Short ones are
+    // often no time at all, or the same as another, and long ones last as long as typed ones.
+    return this.stepsOf(this.between(0, this.random.pick([6, 60])))
+  }
+
+  /** A range of seconds, from one of steps of 0.05. */
+  private stepsOf({ min, max }: NumberRange): NumberRange {
+    return { min: min / 20, max: max / 20 }
   }
 
   private between(least: number, most: number): NumberRange {
@@ -245,12 +273,98 @@ class Draft {
 
   private addStep(): string {
     if (this.random.chance(0.35)) return this.add('wait', { duration: this.random.pick(typedSeconds) })
-    return this.add(this.random.pick(['setBrightness', 'setBrightness', 'setMotorSpeed'] as const), {
+    if (this.random.chance(0.15)) return this.addDrain()
+    if (this.random.chance(0.15)) return this.addPulse()
+    if (this.random.chance(0.15)) return this.addFlicker()
+    if (this.random.chance(0.15)) return this.addWave()
+    const level = this.random.whole(0, 255)
+    const move = {
       target: this.target(),
-      value: this.random.whole(0, 255),
       duration: this.random.pick(typedSeconds),
       easing: this.random.pick(['linear', 'easeIn', 'easeOut', 'easeInOut'] as const),
+    }
+    if (this.random.chance(0.5)) return this.add(this.random.pick(['setBrightness', 'setMotorSpeed'] as const), { ...move, value: level })
+    return this.add(this.random.pick(['changeBrightness', 'changeMotorSpeed'] as const), {
+      ...move,
+      direction: this.random.pick(['up', 'down'] as const),
+      amount: level,
     })
+  }
+
+  /** An Effect with a Wait for All in it: the places of a side may repeat or cover one another, but no Cocoon is on both sides. */
+  private addDrain(): string {
+    const { mobile } = this.script
+    const one = [this.random.pick(targetOptions(mobile).filter(({ target }) => target.kind !== 'mobile')).target]
+    /** One to three places that share no Cocoon with the given ones. There always is one, as no Branch holds every Cocoon. */
+    const apartFrom = (places: Target[]) => {
+      const taken = new Set(places.flatMap((place) => [...cocoonsOf(mobile, place)]))
+      const free = targetOptions(mobile).filter(({ target }) => ![...cocoonsOf(mobile, target)].some((cocoonId) => taken.has(cocoonId)))
+      return Array.from({ length: this.random.whole(1, 3) }, () => this.random.pick(free).target)
+    }
+    const other = apartFrom(one)
+    one.push(...apartFrom(other))
+    const [from, to] = this.random.chance(0.5) ? [one, other] : [other, one]
+    const on = this.random.pick(['brightness', 'motorSpeed', 'both'] as const)
+    // Often a small amount, which a level has room for.
+    const amount = () => this.random.whole(0, this.random.pick([60, 255]))
+    return this.add('drain', {
+      from,
+      to,
+      brightness: on !== 'motorSpeed',
+      brightnessAmount: amount(),
+      motorSpeed: on !== 'brightness',
+      speedAmount: amount(),
+      seconds: this.random.pick(typedSeconds),
+    })
+  }
+
+  /** An Effect: its places may repeat or cover one another. */
+  private addPulse(): string {
+    return this.add('pulse', {
+      places: Array.from({ length: this.random.whole(1, 3) }, () => this.target()),
+      property: this.random.pick(['brightness', 'brightness', 'motorSpeed'] as const),
+      low: this.random.whole(0, 255),
+      high: this.random.whole(0, 255),
+      seconds: this.random.pick(typedSeconds),
+      pulses: this.random.whole(1, 3),
+    })
+  }
+
+  /** Its beat, typed or random, is shorter than its Seconds, and sometimes the two are hard to subtract or need rounding. */
+  private addFlicker(): string {
+    const levels = this.between(0, 255)
+    return this.add('flicker', {
+      places: Array.from({ length: this.random.whole(1, 3) }, () => this.target()),
+      lowest: levels.min,
+      highest: levels.max,
+      seconds: this.random.pick([0.5, 0.7, 1, 1.2345, 2]),
+      beat: this.random.pick([0.1, 0.15, 0.2, 0.3, 0.1234, 0.45]),
+    })
+  }
+
+  /** An Effect with Waits for All in it: it may come back to a place, but no two in a row share a Cocoon. */
+  private addWave(): string {
+    const { mobile } = this.script
+    const places = [this.target()]
+    for (let more = this.random.whole(0, 4); more > 0; more--) {
+      const next = this.target()
+      const last = cocoonsOf(mobile, places.at(-1)!)
+      if (![...cocoonsOf(mobile, next)].some((cocoonId) => last.has(cocoonId))) places.push(next)
+    }
+    return this.add('wave', {
+      places,
+      property: this.random.pick(['brightness', 'brightness', 'motorSpeed'] as const),
+      low: this.random.whole(0, 255),
+      high: this.random.whole(0, 255),
+      seconds: this.random.pick(typedSeconds),
+    })
+  }
+
+  /** A Repeat, counted or for some seconds: seldom long, since its passes may be short. */
+  private addRepeat(): { id: string; forSeconds: boolean } {
+    const forSeconds = this.random.chance(0.5)
+    const fields = { count: this.random.whole(1, 3), seconds: this.random.pick([0, 0.5, 1, 1.2345, 2, 3]) }
+    return { id: this.add('repeat', { runsFor: forSeconds ? 'seconds' : 'times', ...fields }), forSeconds }
   }
 
   private addAny(): string {
@@ -258,7 +372,7 @@ class Draft {
       case 'choice':
         return this.add('randomChoice', { options: [{ id: 'o1', weight: 1 }, { id: 'o2', weight: this.random.whole(1, 3) }] })
       case 'repeat':
-        return this.add('repeat', { count: this.random.whole(1, 3) })
+        return this.addRepeat().id
       case 'waitForAll':
         return this.add('waitForAll', {})
       default:

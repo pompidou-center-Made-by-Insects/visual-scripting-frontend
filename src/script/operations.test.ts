@@ -90,6 +90,39 @@ describe('wiring control flow', () => {
   })
 })
 
+describe('choosing whether a Repeat runs a number of times or for some seconds', () => {
+  const random = node('random', 'randomNumber', { min: 1, max: 3 })
+  const again = node('again', 'repeat', { count: 4, seconds: 5 })
+  const a = node('a', 'wait', { duration: 1 })
+  const s = script({
+    nodes: [random, again, a],
+    wires: [wire('again', 'a', 'body'), dataWire('random', 'again', 'count'), dataWire('random', 'a', 'duration')],
+  })
+  const forSeconds = setField(s, 'again', 'runsFor', 'seconds')
+
+  it('removes the data wire into the field no longer in use, in the same edit, and no other wire', () => {
+    expect(forSeconds.wires).toEqual([wire('again', 'a', 'body'), dataWire('random', 'a', 'duration')])
+
+    const wired = connect(forSeconds, dataWire('random', 'again', 'seconds'))
+    expect(wired.wires).toHaveLength(3)
+    expect(setField(wired, 'again', 'runsFor', 'times').wires).toEqual(forSeconds.wires)
+  })
+
+  it('keeps what was typed in both fields', () => {
+    expect(forSeconds.nodes[1]!.fields).toEqual({ runsFor: 'seconds', count: 4, seconds: 5 })
+  })
+
+  it('keeps the wire when the same is chosen again', () => {
+    expect(setField(s, 'again', 'runsFor', 'times').wires).toEqual(s.wires)
+  })
+
+  it('lets a Random Number be wired only into the field in use', () => {
+    expect(canConnect(s, dataWire('random', 'again', 'seconds'))).toBe(false)
+    expect(canConnect(forSeconds, dataWire('random', 'again', 'seconds'))).toBe(true)
+    expect(canConnect(forSeconds, dataWire('random', 'again', 'count'))).toBe(false)
+  })
+})
+
 describe('wiring a Value Node', () => {
   const nodes = [
     node('start', 'start', {}),
@@ -263,6 +296,22 @@ describe('adding, moving and removing Nodes', () => {
     ])
   })
 
+  it('adds a Wave with every Cocoon of the Mobile Setup in order, at the end of a wire too', () => {
+    const cocoons = ['b', 'a', 'c'].map((id) => ({ id, name: id }))
+    const s = script({ nodes: [node('n1', 'start', {})], mobile: { cocoons, branches: [] } })
+    const fields = {
+      places: ['b', 'a', 'c'].map((cocoonId) => ({ kind: 'cocoon', cocoonId })),
+      property: 'brightness',
+      low: 0,
+      high: 255,
+      seconds: 1,
+    }
+
+    expect(addNode(s, 'wave', { x: 0, y: 0 }).nodes[1]?.fields).toEqual(fields)
+    const loose = { from: { nodeId: 'n1', output: 'next' } }
+    expect(addWiredNode(s, 'wave', { x: 0, y: 0 }, loose).nodes[1]?.fields).toEqual(fields)
+  })
+
   it('does not add or remove Start', () => {
     const s = script({ nodes: [node('start', 'start', {})] })
 
@@ -391,6 +440,7 @@ describe('adding a Node at the loose end of a wire', () => {
     const loose = { from: { nodeId: 'n3', output: 'value' } }
 
     expect(addWiredNode(s, 'setBrightness', place, loose).wires.at(-1)).toEqual(dataWire('n3', 'n4', 'value'))
+    expect(addWiredNode(s, 'changeBrightness', place, loose).wires.at(-1)).toEqual(dataWire('n3', 'n4', 'amount'))
     expect(addWiredNode(s, 'wait', place, loose).wires.at(-1)).toEqual(dataWire('n3', 'n4', 'duration'))
     expect(addWiredNode(s, 'repeat', place, loose).wires.at(-1)).toEqual(dataWire('n3', 'n4', 'count'))
   })
@@ -415,7 +465,7 @@ describe('adding a Node at the loose end of a wire', () => {
   })
 
   it('names the Node types that fit, in catalog order', () => {
-    const path = ['wait', 'randomChoice', 'repeat', 'waitForAll', 'setMotorSpeed', 'setBrightness']
+    const path = ['wait', 'randomChoice', 'repeat', 'waitForAll', 'setMotorSpeed', 'changeMotorSpeed', 'setBrightness', 'changeBrightness', 'drain', 'flicker', 'pulse', 'wave']
 
     expect(nodeTypesFitting(s, { from: { nodeId: 'n1', output: 'next' } })).toEqual(path)
     expect(nodeTypesFitting(s, { to: { nodeId: 'n2', input: 'in' } })).toEqual(path)
@@ -423,8 +473,38 @@ describe('adding a Node at the loose end of a wire', () => {
       'wait',
       'repeat',
       'setMotorSpeed',
+      'changeMotorSpeed',
       'setBrightness',
+      'changeBrightness',
+      'drain',
+      'flicker',
+      'pulse',
+      'wave',
     ])
     expect(nodeTypesFitting(s, { to: { nodeId: 'n2', input: 'duration' } })).toEqual(['randomNumber'])
+  })
+})
+
+describe('an Effect', () => {
+  const s = script({
+    nodes: [
+      node('start', 'start', {}),
+      node('random', 'randomNumber', { min: 1, max: 2 }),
+      node('glow', 'pulse', { places: [{ kind: 'mobile' }], property: 'brightness', low: 0, high: 255, seconds: 2, pulses: 3 }),
+      node('spark', 'flicker', { places: [{ kind: 'mobile' }], lowest: 0, highest: 255, seconds: 5, beat: 0.1 }),
+      node('hold', 'wait', { duration: 1 }),
+    ],
+  })
+
+  it('is wired into a Path like any other Node', () => {
+    expectAdded(s, wire('start', 'glow'))
+    expectAdded(s, wire('glow', 'hold'))
+  })
+
+  it('takes a Random Number in the number fields it uses as they are, and not in one it calculates with', () => {
+    for (const field of ['low', 'high', 'pulses']) expectAdded(s, dataWire('random', 'glow', field))
+    for (const field of ['seconds', 'places', 'property']) expectRefused(s, dataWire('random', 'glow', field))
+    expectAdded(s, dataWire('random', 'spark', 'beat'))
+    for (const field of ['places', 'lowest', 'highest', 'seconds']) expectRefused(s, dataWire('random', 'spark', field))
   })
 })

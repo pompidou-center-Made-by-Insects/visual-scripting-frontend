@@ -10,8 +10,8 @@ export type AnimationTarget = { cocoon: number } | { branch: number } | { mobile
 /**
  * A random number that varies per use: drawn by the Mobile between `min` and
  * `max`, both included, every time the Node holding it runs, and as the `value`
- * of a Set once for each Cocoon of the Target. A level or a count is a whole number; a
- * duration is in steps of 0.5 seconds, and so are its ends.
+ * of a Set or the `amount` of a Change once for each Cocoon of the Target. A level or a count is a whole number; a
+ * duration is in steps of 0.05 seconds, and so are its ends.
  */
 export interface AnimationRange {
   min: number
@@ -42,6 +42,22 @@ export interface AnimationSet<Type extends string, Value> {
   next: number[]
 }
 
+/**
+ * A move of one property of the Target up or down by `amount` over `duration`
+ * seconds, from the level each Cocoon has when it begins, held to 0–255 (ADR 7).
+ * But for that it is an `AnimationSet`.
+ */
+export interface AnimationChange {
+  type: 'changeMotor' | 'changeBrightness'
+  target: AnimationTarget
+  direction: 'up' | 'down'
+  /** Never negative: `direction` says which way. */
+  amount: AnimationNumber
+  duration: AnimationNumber
+  easing: AnimationEasing
+  next: number[]
+}
+
 /** One option of a Random Choice. */
 export interface AnimationOption {
   /** The option's share of the chance: it is taken `weight` times out of the sum of all the options' weights. */
@@ -52,15 +68,26 @@ export interface AnimationOption {
 
 /**
  * A Repeat: begins the Nodes in `body`, and again each time every Path started
- * from them has ended, `count` times in all; then begins the Nodes in `done`.
+ * from them has ended, `count` times in all or until `seconds` have gone by;
+ * then begins the Nodes in `done`. It holds exactly one of the two, settled
+ * each time the Repeat begins.
  */
-export interface AnimationRepeat {
+export type AnimationRepeat = {
   type: 'repeat'
-  /** How many passes: a whole number, or a random one, settled each time the Repeat begins. */
-  count: AnimationNumber
   body: number[]
   done: number[]
-}
+} & (
+  | {
+      /** How many passes: a whole number, or a random one. */
+      count: AnimationNumber
+      seconds?: never
+    }
+  | {
+      /** How long to go on beginning passes: a duration. A pass under way is finished, and there is always one. */
+      seconds: AnimationNumber
+      count?: never
+    }
+)
 
 /**
  * A Wait for All: every Path that begins it ends there, and once `arrivals`
@@ -82,7 +109,7 @@ export interface AnimationDraw {
   slot: number
   min: number
   max: number
-  step: 1 | 0.5
+  step: 1 | 0.05
   next: number[]
 }
 
@@ -94,6 +121,7 @@ export type AnimationNode =
   | AnimationWaitForAll
   | AnimationDraw
   | AnimationSet<'setMotor' | 'setBrightness', AnimationNumber>
+  | AnimationChange
 
 export interface Animation {
   version: 1

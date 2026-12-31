@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { unoR3 } from '../../boards/profiles'
 import { BODY, catalog, VALUE } from '../../script/catalog'
 import type { NodeType, Script } from '../../script/types'
+import { analyse } from '../analyse'
 import { dataWire, node, script, wire } from '../testing'
 import { asTestCode, randomScript } from './generator'
 import { seededRandom } from './random'
@@ -31,7 +33,7 @@ describe('the random Scripts', () => {
   it('are small, with one Start', () => {
     for (const s of scripts) {
       expect(idsOf(s, 'start')).toHaveLength(1)
-      expect(s.nodes.length).toBeLessThanOrEqual(30)
+      expect(s.nodes.length).toBeLessThanOrEqual(35)
     }
   })
 
@@ -68,18 +70,45 @@ describe('the random Scripts', () => {
     expect(instant).toBeLessThan(0.8)
   })
 
-  it('have Random Numbers wired into durations, values and counts, a duration on half seconds', () => {
+  it('have Repeats both counted and for some seconds, many of the latter with a pass that takes time', () => {
+    const repeats = scripts.flatMap((s) => s.nodes.flatMap((n) => (n.type === 'repeat' ? [n.fields] : [])))
+    const forSeconds = repeats.filter((fields) => fields.runsFor === 'seconds').length / repeats.length
+    expect(forSeconds).toBeGreaterThan(0.25)
+    expect(forSeconds).toBeLessThan(0.75)
+    // A Flicker is exported with such a Repeat of its own, which does not count.
+    const played = scripts.filter((s) => {
+      const exported = analyse(s, unoR3).animation?.nodes.filter((n) => n.type === 'repeat' && n.seconds !== undefined) ?? []
+      return exported.length > idsOf(s, 'flicker').length
+    })
+    expect(played.length / scripts.length).toBeGreaterThan(0.1)
+  })
+
+  it('have Changes both up and down', () => {
+    const directions = scripts.flatMap((s) => s.nodes.flatMap((n) => ('direction' in n.fields ? [n.fields.direction] : [])))
+    expect(new Set(directions)).toEqual(new Set(['up', 'down']))
+  })
+
+  it('have Drains of Brightness, of Motor Speed and of both', () => {
+    const drains = scripts.flatMap((s) => s.nodes.flatMap((n) => (n.type === 'drain' ? [n.fields] : [])))
+    const on = (brightness: boolean, motorSpeed: boolean) =>
+      drains.filter((fields) => fields.brightness === brightness && fields.motorSpeed === motorSpeed).length / drains.length
+    for (const some of [on(true, false), on(false, true), on(true, true)]) expect(some).toBeGreaterThan(0.2)
+    expect(on(false, false)).toBe(0)
+  })
+
+  it('have Random Numbers wired into every field that takes one, a duration on steps of 0.05 seconds, often between half seconds', () => {
     const fed = scripts.flatMap((s) =>
       s.wires.flatMap((w) => {
         const source = s.nodes.find((n) => n.id === w.from.nodeId)
         return source?.type === 'randomNumber' ? [{ field: w.to.input, ...source.fields }] : []
       }),
     )
-    expect(new Set(fed.map((f) => f.field))).toEqual(new Set(['duration', 'value', 'count']))
+    expect(new Set(fed.map((f) => f.field))).toEqual(new Set(['duration', 'value', 'amount', 'count', 'seconds', 'low', 'high', 'pulses', 'brightnessAmount', 'speedAmount', 'beat']))
     expect(new Set(fed.map((f) => f.varyPerUse))).toEqual(new Set([true, false]))
-    for (const { min, max } of fed.filter((f) => f.field === 'duration')) {
-      expect(Number.isInteger(min! * 2) && Number.isInteger(max! * 2)).toBe(true)
-    }
+    const ends = fed.filter((f) => f.field === 'duration' || f.field === 'seconds' || f.field === 'beat').flatMap(({ min, max }) => [min!, max!])
+    // Written with two decimals, one on a step ends in 0 or 5.
+    for (const end of ends) expect(String(end)).toMatch(/^\d+(\.\d|\.\d5)?$/)
+    expect(ends.filter((end) => !Number.isInteger(end * 2)).length / ends.length).toBeGreaterThan(0.5)
   })
 })
 

@@ -1,7 +1,7 @@
 import { BODY, DONE, NEXT } from '../script/catalog'
-import type { NodeOf, NodeType, SetFields, Target } from '../script/types'
-import type { AnimationNode, AnimationNumber, AnimationOption, AnimationTarget } from './animation'
-import { isEasing, weights } from './limits'
+import { exportedSeconds, isDirection, isEasing, weights } from '../script/limits'
+import type { ChangeFields, NodeOf, OrdinaryNodeType, SetFields, Target } from '../script/types'
+import type { AnimationChange, AnimationNode, AnimationNumber, AnimationOption, AnimationTarget } from './animation'
 
 /** What an encoder can ask of the export while turning one Node into its Animation form. */
 export interface EncodeContext {
@@ -23,13 +23,13 @@ export interface EncodeContext {
  * Turns one Node into its Animation form.
  * Returns `null` while the Node cannot be exported (an empty or invalid field).
  */
-export type Encoder<T extends NodeType> = (node: NodeOf<T>, ctx: EncodeContext) => AnimationNode | null
+export type Encoder<T extends OrdinaryNodeType> = (node: NodeOf<T>, ctx: EncodeContext) => AnimationNode | null
 
 /** A Value Node is never encoded: the fields it is wired into say what it gives them, and it is not reachable from Start. */
 const notExported = () => null
 
-/** One encoder per Node type. The compiler insists on an entry for each. */
-export const encoders: { [T in NodeType]: Encoder<T> } = {
+/** One encoder per Node type; Effects are gone by now. The compiler insists on an entry for each. */
+export const encoders: { [T in OrdinaryNodeType]: Encoder<T> } = {
   start: (_node, ctx) => ({ type: 'start', next: ctx.next(NEXT) }),
 
   wait: (_node, ctx) => {
@@ -48,16 +48,30 @@ export const encoders: { [T in NodeType]: Encoder<T> } = {
     return { type: 'randomChoice', options }
   },
 
-  repeat: (_node, ctx) => {
-    const count = ctx.number('count')
-    if (count === null) return null
-    return { type: 'repeat', count, body: ctx.next(BODY), done: ctx.next(DONE) }
+  repeat: (node, ctx) => {
+    const passes = { body: ctx.next(BODY), done: ctx.next(DONE) }
+    switch (node.fields.runsFor) {
+      case undefined:
+      case 'times': {
+        const count = ctx.number('count')
+        return count === null ? null : { type: 'repeat', count, ...passes }
+      }
+      case 'seconds': {
+        const seconds = exportedSeconds(ctx.number('seconds'))
+        return seconds === null ? null : { type: 'repeat', seconds, ...passes }
+      }
+      default:
+        // Neither, which only a Script file could hold.
+        return null
+    }
   },
 
   waitForAll: (_node, ctx) => ({ type: 'waitForAll', arrivals: ctx.arrivals(), next: ctx.next(NEXT) }),
 
   setMotorSpeed: set('setMotor'),
+  changeMotorSpeed: change('changeMotor'),
   setBrightness: set('setBrightness'),
+  changeBrightness: change('changeBrightness'),
 
   randomNumber: notExported,
 }
@@ -72,23 +86,30 @@ type SetNode = Extract<AnimationNode, { target: AnimationTarget; value: unknown 
  */
 function set(type: SetNode['type']) {
   return (node: { fields: SetFields<number> }, ctx: EncodeContext): AnimationNode | null => {
-    const { target, easing } = node.fields
-    if (target === null) return null
-    const animationTarget = ctx.target(target)
     // Motor Speed and Brightness: a whole number from 0 to 255, or a random one.
     const value = ctx.number('value')
-    const duration = exportedSeconds(ctx.number('duration'))
-    if (!animationTarget || value === null || duration === null || !isEasing(easing)) return null
-    return { type, target: animationTarget, value, duration, easing, next: ctx.next(NEXT) }
+    const move = value === null ? null : moveOf(node.fields, ctx, { value })
+    return move && { type, ...move }
+  }
+}
+
+/** The encoder of a Change: that of a Set, with a direction and an amount in the place of the value. */
+function change(type: AnimationChange['type']) {
+  return (node: { fields: ChangeFields }, ctx: EncodeContext): AnimationChange | null => {
+    const { direction } = node.fields
+    const amount = ctx.number('amount')
+    const move = !isDirection(direction) || amount === null ? null : moveOf(node.fields, ctx, { direction, amount })
+    return move && { type, ...move }
   }
 }
 
 /**
- * A duration as the Animation holds it: seconds, as the artist types them,
- * rounded to three decimals so that a thousandfold of it is a whole number,
- * which is what the firmware counts in. What a Random Number wired in gives is
- * left as it is: the ends of its range are always on a half second (`limits.ts`).
+ * What a Set and a Change have in common: a Target, a duration and an easing, around `where`, which
+ * says where the level goes. `null` while any of it cannot be exported.
  */
-export function exportedSeconds<RangeOrSlot extends object>(duration: number | RangeOrSlot | null): number | RangeOrSlot | null {
-  return typeof duration === 'number' ? Math.round(duration * 1000) / 1000 : duration
+function moveOf<Where extends object>(fields: Pick<ChangeFields, 'target' | 'easing'>, ctx: EncodeContext, where: Where) {
+  const target = fields.target && ctx.target(fields.target)
+  const duration = exportedSeconds(ctx.number('duration'))
+  if (!target || duration === null || !isEasing(fields.easing)) return null
+  return { target, ...where, duration, easing: fields.easing, next: ctx.next(NEXT) }
 }

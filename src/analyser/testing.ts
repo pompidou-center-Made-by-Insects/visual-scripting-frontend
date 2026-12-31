@@ -4,7 +4,7 @@
  * usual Mobile Setup); they never go through the editor.
  */
 import { IN, NEXT, VALUE } from '../script/catalog'
-import type { MobileSetup, NodeFields, NodeOf, NodeType, Script, ScriptNode, Wire } from '../script/types'
+import type { MobileSetup, NodeFields, NodeOf, NodeType, Script, ScriptNode, Target, Wire } from '../script/types'
 
 /** The Mobile as built: Branch 1 = Cocoons 1–3, Branch 2 = Cocoons 4–5. */
 export const builtMobile: MobileSetup = {
@@ -19,6 +19,16 @@ export const builtMobile: MobileSetup = {
     { id: 'b1', name: 'Branch 1', cocoonIds: ['c1', 'c2', 'c3'] },
     { id: 'b2', name: 'Branch 2', cocoonIds: ['c4', 'c5'] },
   ],
+}
+
+/** The Target that is one Cocoon, by its id. */
+export function cocoon(cocoonId: string): Target {
+  return { kind: 'cocoon', cocoonId }
+}
+
+/** The Target that is one Branch, by its id. */
+export function branch(branchId: string): Target {
+  return { kind: 'branch', branchId }
 }
 
 /** A Node as plain data, without a canvas position to think about. */
