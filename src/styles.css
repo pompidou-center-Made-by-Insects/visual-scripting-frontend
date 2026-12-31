@@ -255,12 +255,11 @@ button.primary {
 }
 
 /*
- * The Sections (`SectionsView`), under all wires, whose hit areas lie at -1. Presses go through to the canvas but
+ * The Sections (`SectionsView`, which says what each lies in front of). Presses go through to the canvas but
  * where a part takes them. `--edge` is how thick the edges are to the pointer, which grows as the canvas is zoomed out.
  */
 .sections {
   position: absolute;
-  z-index: -2;
   --edge: 8px;
 }
 
@@ -274,6 +273,14 @@ button.primary {
   user-select: none;
 }
 
+/* The coloured area of a selected open Section, which stays behind the Nodes. */
+.section-area {
+  position: absolute;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--section) 16%, transparent);
+  pointer-events: none;
+}
+
 .section[data-folded] {
   background: color-mix(in srgb, var(--section) 30%, #fff);
   box-shadow: 0 2px 6px rgb(0 0 0 / 18%);
@@ -285,9 +292,17 @@ button.primary {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--section) 55%, transparent);
 }
 
-.section[data-lit] {
+.section[data-lit],
+.section-area[data-lit] {
   background: color-mix(in srgb, var(--section) 34%, transparent);
+}
+
+.section[data-lit] {
   box-shadow: 0 0 0 4px var(--section);
+}
+
+.section[data-selected]:not([data-folded]) {
+  background: none;
 }
 
 .section[data-problem='error'] {

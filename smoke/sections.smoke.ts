@@ -96,6 +96,32 @@ test('A Section is folded and unfolded, and says what is wrong inside', async ({
   await expect.poll(() => editor.placeOf(motor)).toEqual(before.motor)
 })
 
+test('A selected Section is moved and resized where a Node covers it, and leaves the Nodes inside in reach', async ({ editor }) => {
+  const { set, wait, motor } = await withSection(editor)
+  const height = async () => (await editor.section('Opening').boundingBox())!.height
+  const box = { ...(await editor.section('Opening').boundingBox())!, ...(await editor.placeOf(editor.section('Opening'))) }
+  // Over the bottom right corner.
+  await editor.moveNode(motor, { x: box.x + box.width - 10, y: box.y + box.height - 10 })
+  const before = { set: await editor.placeOf(set), motor: await editor.placeOf(motor), height: await height() }
+  await editor.dragSection('Opening', 'bar', { x: 0, y: 5 })
+  await editor.screenshot('selected-in-front')
+  await editor.dragSection('Opening', 'bottom right corner', { x: 0, y: 40 })
+  await expect.poll(height).toBe(before.height + 40)
+  expect(await editor.placeOf(motor)).toEqual(before.motor)
+
+  // Over the bar too: on a selected Section it is the bar that is pressed, not the Node on it.
+  await editor.moveNode(motor, { x: box.x + 150, y: box.y })
+  await editor.clickCanvas({ x: 120, y: 600 })
+  await editor.dragSection('Opening', 'right edge', { x: 10, y: 0 })
+  const covered = await editor.placeOf(motor)
+  await editor.dragSection('Opening', 'bar', { x: 0, y: 30 })
+  await expect.poll(async () => (await editor.placeOf(set)).y).toBe(before.set.y + 35)
+  expect(await editor.placeOf(motor)).toEqual(covered)
+
+  // The Nodes inside still take a press while it is selected.
+  await editor.typeNumber(wait, 'Seconds', '3')
+})
+
 test('A wire hidden in a folded Section is no longer selected, so Delete leaves it', async ({ editor }) => {
   const { set, wait } = await withSection(editor)
   await editor.clickWire(1)

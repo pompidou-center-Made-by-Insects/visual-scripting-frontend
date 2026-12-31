@@ -6,6 +6,10 @@ import { shownSize, type Section, type SectionColor, type SectionEdge } from '..
  * press inside it through to the canvas, but for its bar, its edges and, while
  * it is selected, a band along the inside of its edges.
  *
+ * A selected one is in front of the Nodes, so that its bar and edges can be
+ * reached where a Node covers them. Its area and the band stay behind, or they
+ * would be in the way of the Nodes inside and their sockets.
+ *
  * What a press or a double-click does is decided by `sectionControls.ts`.
  */
 
@@ -45,6 +49,9 @@ const edges: { name: string; edge: SectionEdge }[] = [
 
 const bands = ['left', 'right', 'bottom']
 
+/** In front of the Nodes and all that is on them. */
+const inFront = 10
+
 /** What each colour looks like. */
 const paints: Record<SectionColor, string> = {
   blue: '#4a7fd6',
@@ -61,7 +68,7 @@ export function SectionsView(props: SectionsViewProps) {
     <>
       {props.sections.map((section) => (
         // The smaller ones lie over the larger, whatever order they were made in.
-        <SectionView key={section.id} section={section} level={bySize.indexOf(section)} {...props} />
+        <SectionView key={section.id} section={section} level={bySize.indexOf(section)} levels={bySize.length} {...props} />
       ))}
       {/* The minimap draws the Sections before the Nodes (`showMeasuredNodes`), all alike, so they get their colours here. */}
       <style>
@@ -81,14 +88,17 @@ function areaOf(section: Section): number {
   return width * height
 }
 
-function SectionView({ section, level, ...props }: SectionsViewProps & { section: Section; level: number }) {
+function SectionView({ section, level, levels, ...props }: SectionsViewProps & { section: Section; level: number; levels: number }) {
   const { id, name, color, folded, position } = section
   const { on } = props
   const mark = props.marks.get(id)
   const count = props.counts.get(id) ?? 0
   const selected = props.selected.has(id)
   const { width, height } = shownSize(section)
-  const style = { left: position.x, top: position.y, width, height, zIndex: level, '--section': paints[color] } as CSSProperties
+  const place = { left: position.x, top: position.y, width, height, '--section': paints[color] } as CSSProperties
+  const lit = props.lit.has(id) ? '' : undefined
+  // Under all wires, whose hit areas lie at -1.
+  const behind = level - levels - 1
   /** What moves the Section when dragged, and folds or unfolds it when double-clicked. */
   const grip = {
     onPointerDown: (event: PointerEvent) => on.press(event, id, 'move'),
@@ -99,7 +109,7 @@ function SectionView({ section, level, ...props }: SectionsViewProps & { section
     },
   }
 
-  return (
+  const frame = (
     <div
       className="section"
       role="group"
@@ -107,10 +117,10 @@ function SectionView({ section, level, ...props }: SectionsViewProps & { section
       data-section={id}
       data-folded={folded ? '' : undefined}
       data-selected={selected ? '' : undefined}
-      data-lit={props.lit.has(id) ? '' : undefined}
+      data-lit={lit}
       data-problem={mark?.severity}
       title={mark?.messages.join('\n')}
-      style={style}
+      style={{ ...place, zIndex: selected ? inFront + level : behind }}
       {...(folded && grip)}
     >
       <div className="section-bar" {...(!folded && grip)}>
@@ -141,11 +151,6 @@ function SectionView({ section, level, ...props }: SectionsViewProps & { section
       </div>
       {folded && <div className="section-count">{count === 1 ? '1 Node' : `${count} Nodes`}</div>}
       {!folded &&
-        selected &&
-        bands.map((side) => (
-          <div key={side} className="section-band" data-side={side} onPointerDown={(event) => on.press(event, id, 'move')} />
-        ))}
-      {!folded &&
         edges.map(({ name: side, edge }) => (
           <div
             key={side}
@@ -156,6 +161,18 @@ function SectionView({ section, level, ...props }: SectionsViewProps & { section
           />
         ))}
     </div>
+  )
+  return (
+    <>
+      {frame}
+      {!folded && selected && (
+        <div className="section-area" data-section={id} data-lit={lit} style={{ ...place, zIndex: behind }}>
+          {bands.map((side) => (
+            <div key={side} className="section-band" data-side={side} onPointerDown={(event) => on.press(event, id, 'move')} />
+          ))}
+        </div>
+      )}
+    </>
   )
 }
 
