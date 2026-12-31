@@ -134,7 +134,7 @@ function passesOf(runsFor: NodeOf<'repeat'>['fields']['runsFor'], ctx: LoopLengt
       return {
         shortest: Math.max(time.shortest, pass.shortest),
         longest: time.longest + pass.longest,
-        typical: time.typical + pass.typical / 2,
+        typical: Math.max(time.typical + pass.typical / 2, pass.typical),
       }
     }
     default:

@@ -468,6 +468,19 @@ describe('a Repeat that runs for some seconds', () => {
       expect(running(0).problems).toEqual([])
     })
 
+    it('is typically at least one typical pass, when the time is up before half of one has gone by', () => {
+      const withPass = (pass: NodeFields['randomNumber']) =>
+        analysisOf(
+          script({
+            nodes: [start, timed('again', 1), wait('pass', 0), node('pause', 'randomNumber', pass)],
+            wires: [wire('start', 'again'), body('again', 'pass'), dataWire('pause', 'pass', 'duration')],
+          }),
+        ).loopLength
+
+      expect(withPass({ min: 10, max: 10 })).toEqual({ shortest: 10, longest: 11, typical: 10 })
+      expect(withPass({ min: 2, max: 18, varyPerUse: true })).toEqual({ shortest: 2, longest: 19, typical: 10 })
+    })
+
     it('is unknown while the seconds are empty or not accepted', () => {
       expect(running(null).loopLength).toBeNull()
       expect(running(-1).loopLength).toBeNull()

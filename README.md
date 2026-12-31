@@ -131,7 +131,7 @@ A Repeat runs a number of times or for some seconds (ADR 7). Counted, its passes
 
 - at the shortest, the shortest time, or the shortest pass if that is longer;
 - at the longest, the longest time plus the longest pass. This is a bound that may not quite be reached, the one case where the longest is not exact;
-- typically, the typical time plus half a typical pass.
+- typically, the typical time plus half a typical pass, or one typical pass if that is longer.
 
 A pass of such a Repeat that could take no time, an empty Body included, is an error (`repeatsThatCouldStick`), because the Repeat might never get past that moment.
 
