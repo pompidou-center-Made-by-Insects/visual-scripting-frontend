@@ -110,6 +110,14 @@ _Avoid_: Conflict, clash, race
 A **Script** saved for editing again later, canvas layout included. Not the **Animation**, which is for the **Mobile** and cannot be opened for editing.
 _Avoid_: Project file, save file
 
+**Section**:
+A named, coloured area of the canvas that keeps **Nodes** together: what lies fully inside it moves with it, and folds away with it. It only organises the canvas and never changes the **Animation**.
+_Avoid_: Frame, group, scene, animation
+
+**Fold**, **unfold**:
+To shrink a **Section** to a small box that hides what is inside, and to open it again. Not to be confused with expanding an **Effect**, which is for good.
+_Avoid_: Collapse, expand (of a Section)
+
 **Problems list**:
 Everything the editor finds wrong with a **Script**: errors, which block export of the **Animation**, and warnings, which do not.
 _Avoid_: Errors panel, validation, diagnostics

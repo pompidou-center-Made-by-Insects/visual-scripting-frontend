@@ -1,5 +1,6 @@
 import { catalog, definitionOf, fieldsInUse, isValueNode, newFieldsOf, outputsOf, VALUE, wiredValueKind } from './catalog'
 import { defaultMobileSetup } from './mobile'
+import { forgetInSections } from './sections'
 import type { ChoiceOption, FieldValue, NodeType, Position, Script, ScriptNode, Wire } from './types'
 
 /**
@@ -33,17 +34,12 @@ export function addNode(script: Script, type: NodeType, position: Position): Scr
 export function removeNode(script: Script, nodeId: string): Script {
   const node = script.nodes.find((n) => n.id === nodeId)
   if (!node || !definitionOf(node.type).userManaged) return script
-  return {
+  const without = {
     ...script,
     nodes: script.nodes.filter((n) => n.id !== nodeId),
     wires: script.wires.filter((w) => w.from.nodeId !== nodeId && w.to.nodeId !== nodeId),
   }
-}
-
-export function moveNode(script: Script, nodeId: string, position: Position): Script {
-  const node = script.nodes.find((n) => n.id === nodeId)
-  if (!node || (node.position.x === position.x && node.position.y === position.y)) return script
-  return { ...script, nodes: script.nodes.map((n) => (n.id === nodeId ? { ...n, position } : n)) }
+  return forgetInSections(without, [nodeId])
 }
 
 /**

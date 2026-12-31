@@ -81,6 +81,7 @@ It exits non-zero if the build or any flow fails. The build typechecks the flows
 | `persistence` | Save, New and Open bring back the Script; so does a reload; an Animation opened as a Script is refused. |
 | `undoCopyPaste` | Undoes and redoes an added Node, a wire and a field edit by keyboard. Copies and pastes wired Nodes, without Start. The minimap shows the Nodes. |
 | `contextMenu` | Right-clicks the canvas, Nodes, a wire and a number box: adds, cuts, pastes and deletes from the menu, by mouse and keyboard. Drops new wires on empty canvas: the Nodes that fit are offered, and one is added wired on. |
+| `sections` | Puts Nodes in a Section, names, moves, stretches and recolours it: a Node about to join lights up, the Animation stays the same, and a reload keeps it. Folds it: its Nodes and inner wires are hidden, what is beside it slides in, the box shows an error inside, and undo brings the layout back. Adds options to a Node inside, and the Section grows in the same undo step. Copies one, deletes one open, folded and alone, and adds an empty one. Drags a Node into one, and moves one together with a Node outside it. |
 
 ### Screenshots
 

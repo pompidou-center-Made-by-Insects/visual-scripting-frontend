@@ -1,7 +1,7 @@
 import { definitionOf, fieldsInUse, isValueNode, outputsOf } from './catalog'
 import { expansionOf, isEffect, replaceEffect } from './effects'
 import { nextNodeIds } from './operations'
-import type { OrdinaryNode, Position, Script, Wire } from './types'
+import type { OrdinaryNode, Position, Script, ScriptNode, Size, Wire } from './types'
 
 /**
  * Expanding an Effect: the edit that puts the Nodes it stands for on the
@@ -27,8 +27,10 @@ export function expandEffect(script: Script, nodeId: string): Script {
   return replaceEffect(script, effect, { ...arrangement, nodes }, (name) => ids.get(name)!)
 }
 
-/** How far apart columns are: the width of a Node on the canvas, and room for wires to bend. */
-const columnWidth = 180 + 80
+/** The width of a Node on the canvas. */
+const nodeWidth = 180
+/** How far apart columns are, with room for wires to bend. */
+const columnWidth = nodeWidth + 80
 /** The room left between a Node and the one beneath it. */
 const rowGap = 40
 
@@ -78,8 +80,13 @@ export function arrangeLeftToRight(nodes: readonly OrdinaryNode[], wires: readon
   return nodes.map((node) => ({ ...node, position: positions.get(node.id)! }))
 }
 
+/** About how large a Node is on the canvas, for one that is not there yet. */
+export function estimatedSizeOf(node: ScriptNode): Size {
+  return { width: nodeWidth, height: heightOf(node) }
+}
+
 /** About how tall a Node is on the canvas: never less than it is, so that Nodes do not overlap. */
-function heightOf(node: OrdinaryNode): number {
+function heightOf(node: ScriptNode): number {
   const sockets = definitionOf(node.type).inputs.length + (isValueNode(node.type) ? 1 : outputsOf(node).length)
   const options = node.type === 'randomChoice' ? node.fields.options.length : 0
   return 60 + 36 * (sockets + options) + 54 * fieldsInUse(node).length

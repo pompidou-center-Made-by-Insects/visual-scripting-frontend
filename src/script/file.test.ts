@@ -3,6 +3,7 @@ import { unoR3 } from '../boards/profiles'
 import { analyse } from '../analyser/analyse'
 import { builtMobile, dataWire, node, script, wire } from '../analyser/testing'
 import { parseScriptFile, serializeScriptFile } from './file'
+import { foldSection } from './sectionLayout'
 import type { Script } from './types'
 
 /** The text of a file holding `held` as its Script, in the current format unless `wrapper` says otherwise. */
@@ -318,5 +319,49 @@ describe('a file that cannot be opened', () => {
       fileOf({ ...plain, nodes: [pulse], wires: [] }),
       'This Script file is damaged: Node 1 has places that are not valid.',
     )
+  })
+})
+
+describe('Sections in a Script file', () => {
+  const sizeOf = () => ({ width: 100, height: 100 })
+  const wait = (id: string, x: number) => ({ ...node(id, 'wait', { duration: 1 }), position: { x, y: 50 } })
+  const organised: Script = {
+    ...script({ nodes: [wait('n1', 50), wait('n2', 900)] }),
+    sections: [{ id: 's1', name: 'Opening', color: 'pink', position: { x: 0, y: 0 }, size: { width: 600, height: 400 } }],
+  }
+  const reopened = (s: unknown) => parseScriptFile(serializeScriptFile(s as Script))
+
+  it('are read back as they were, open or folded', () => {
+    const folded = foldSection(organised, 's1', sizeOf)
+
+    expect(reopened(organised)).toEqual({ ok: true, script: organised })
+    expect(reopened(folded)).toEqual({ ok: true, script: folded })
+  })
+
+  it('are left out of a file that has none', () => {
+    const { sections: _, ...without } = organised
+
+    expect(reopened(without)).toEqual({ ok: true, script: without })
+  })
+
+  const [opening] = organised.sections!
+  it.each([
+    ['not a list', 7],
+    ['without a name', [{ ...opening, name: undefined }]],
+    ['of an unknown colour', [{ ...opening, color: 'plaid' }]],
+    ['without a size', [{ ...opening, size: { width: 'wide', height: 1 } }]],
+    ['sharing an id', [opening, opening]],
+    ['with the id of a Node', [{ ...opening, id: 'n1' }]],
+    ['hiding something that is not there', [{ ...opening, folded: { hides: ['n9'], slid: {} } }]],
+    ['hiding itself', [{ ...opening, folded: { hides: ['s1'], slid: {} } }]],
+    [
+      'hiding each other',
+      [
+        { ...opening, folded: { hides: ['s2'], slid: {} } },
+        { ...opening, id: 's2', folded: { hides: ['s1'], slid: {} } },
+      ],
+    ],
+  ])('are refused when damaged: %s', (_, sections) => {
+    expect(reopened({ ...organised, sections })).toMatchObject({ ok: false, message: expect.stringContaining('damaged') })
   })
 })

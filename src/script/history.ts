@@ -43,6 +43,11 @@ export function recordEdit(history: ScriptHistory, next: Script, now: number, me
   }
 }
 
+/** Makes the last edit have ended in `next` instead, for what follows from it and is not an edit of the artist's own. */
+export function amendEdit(history: ScriptHistory, next: Script): ScriptHistory {
+  return next === history.script ? history : { ...history, script: next }
+}
+
 export function canUndo(history: ScriptHistory): boolean {
   return history.past.length > 0
 }

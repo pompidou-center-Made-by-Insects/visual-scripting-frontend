@@ -1,6 +1,7 @@
 import { catalog, definitionOf, outputsOf, VALUE } from './catalog'
 import { jsonCopy } from './jsonCopy'
-import type { Branch, Cocoon, MobileSetup, NodeType, Script, ScriptNode, Wire } from './types'
+import { sectionColors } from './sections'
+import type { Branch, Cocoon, LayoutAtRest, MobileSetup, NodeType, Position, Script, ScriptNode, Section, Size, Slid, Wire } from './types'
 
 /**
  * The Script file: the editable form of a Script, which the artist saves,
@@ -123,7 +124,10 @@ function readScript(data: unknown): Script {
   const mobile = readMobile(data.mobile)
   const nodes = readNodes(data.nodes)
   const wires = readWires(data.wires, nodes)
-  return { mobile, nodes, wires }
+  const sections = readSections(data.sections, nodes)
+  if (!sections) return { mobile, nodes, wires }
+  const atRest = readAtRest(data.atRest, nodes, sections)
+  return { mobile, nodes, wires, sections, ...(atRest && { atRest }) }
 }
 
 function readMobile(data: unknown): MobileSetup {
@@ -167,7 +171,7 @@ function readNodes(data: unknown): ScriptNode[] {
       throw new InvalidScript(`${where} is of a type this editor does not know (${String(item.type)})`)
     }
     const position = item.position
-    if (!isRecord(position) || !isFiniteNumber(position.x) || !isFiniteNumber(position.y)) {
+    if (!isPosition(position)) {
       throw new InvalidScript(`${where} has no position on the canvas`)
     }
     if (!isRecord(item.fields)) throw new InvalidScript(`${where} has no fields`)
@@ -225,6 +229,82 @@ function readWires(data: unknown, nodes: ScriptNode[]): Wire[] {
   })
 }
 
+/** The Sections, or undefined in a file without any, as every file from before there were Sections is. */
+function readSections(data: unknown, nodes: ScriptNode[]): Section[] | undefined {
+  if (data === undefined) return undefined
+  if (!Array.isArray(data)) throw new InvalidScript('its Sections are not a list')
+  const ids = [...nodes.map(({ id }) => id), ...data.map((item) => (isRecord(item) ? String(item.id) : ''))]
+  if (hasDuplicates(ids)) throw new InvalidScript('two of its Sections and Nodes share an id')
+  const sections = data.map((item, index): Section => {
+    const where = `Section ${index + 1}`
+    if (!isRecord(item) || typeof item.id !== 'string' || typeof item.name !== 'string') {
+      throw new InvalidScript(`${where} is not valid`)
+    }
+    const color = sectionColors.find((known) => known === item.color)
+    if (!color) throw new InvalidScript(`${where} is of a colour this editor does not know`)
+    return { id: item.id, name: item.name, color, ...readShape(item, where, new Set(ids)) }
+  })
+  checkHiding(sections)
+  return sections
+}
+
+/** Where a Section is, how large, and whether it is folded or smaller than it was made. */
+function readShape(data: unknown, where: string, ids: ReadonlySet<string>): LayoutAtRest['sections'][string] {
+  if (!isRecord(data) || !isPosition(data.position) || !isSize(data.size)) {
+    throw new InvalidScript(`${where} has no place on the canvas`)
+  }
+  const { position, size, folded, tight } = data
+  const shape: LayoutAtRest['sections'][string] = {
+    position: { x: position.x, y: position.y },
+    size: { width: size.width, height: size.height },
+  }
+  const readSlid = (slid: unknown): Slid => {
+    if (!isRecord(slid) || !Object.entries(slid).every(([id, by]) => ids.has(id) && isPosition(by))) {
+      throw new InvalidScript(`${where} has neighbours that are not valid`)
+    }
+    return slid as Slid
+  }
+  if (folded !== undefined) {
+    const hides: unknown = isRecord(folded) ? folded.hides : undefined
+    if (!isRecord(folded) || !Array.isArray(hides) || !hides.every((id): id is string => typeof id === 'string' && ids.has(id))) {
+      throw new InvalidScript(`${where} hides something that is not in the file`)
+    }
+    shape.folded = { hides, slid: readSlid(folded.slid) }
+  }
+  if (tight !== undefined) {
+    if (!isRecord(tight) || !isSize(tight.size)) throw new InvalidScript(`${where} has no size to go back to`)
+    shape.tight = { size: { width: tight.size.width, height: tight.size.height }, slid: readSlid(tight.slid) }
+  }
+  return shape
+}
+
+/** What a folded Section hides must be hidden with all that is in it in turn, and never the Section itself: it could not be unfolded. */
+function checkHiding(sections: readonly { id: string; folded?: Section['folded'] }[]) {
+  const hidesOf = new Map(sections.map(({ id, folded }) => [id, folded?.hides ?? []]))
+  for (const [id, hides] of hidesOf) {
+    if (hides.includes(id) || hides.some((inner) => hidesOf.get(inner)?.some((deeper) => !hides.includes(deeper)))) {
+      throw new InvalidScript('its folded Sections hide each other')
+    }
+  }
+}
+
+function readAtRest(data: unknown, nodes: ScriptNode[], sections: Section[]): LayoutAtRest | undefined {
+  if (data === undefined) return undefined
+  if (!isRecord(data) || !isRecord(data.nodes) || !isRecord(data.sections) || !Object.values(data.nodes).every(isPosition)) {
+    throw new InvalidScript('the layout to go back to when its Sections are unfolded is not valid')
+  }
+  const ids = new Set([...nodes, ...sections].map(({ id }) => id))
+  const shapes = Object.entries(data.sections).map(
+    ([id, shape]) => [id, readShape(shape, `Section ${id} at rest`, ids)] as const,
+  )
+  checkHiding(shapes.map(([id, { folded }]) => ({ id, ...(folded && { folded }) })))
+  return {
+    nodes: data.nodes as LayoutAtRest['nodes'],
+    sections: Object.fromEntries(shapes),
+    ...(data.moved === true && { moved: true }),
+  }
+}
+
 // --- Helpers -------------------------------------------------------------------
 
 function invalid(message: string): ParsedScriptFile {
@@ -267,6 +347,14 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function isFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value)
+}
+
+function isPosition(value: unknown): value is Position {
+  return isRecord(value) && isFiniteNumber(value.x) && isFiniteNumber(value.y)
+}
+
+function isSize(value: unknown): value is Size {
+  return isRecord(value) && isFiniteNumber(value.width) && isFiniteNumber(value.height) && value.width > 0 && value.height > 0
 }
 
 function hasDuplicates(values: string[]): boolean {

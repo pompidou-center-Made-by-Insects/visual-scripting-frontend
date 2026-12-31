@@ -152,6 +152,77 @@ export class Editor {
     for (const node of nodes) await node.getByTestId('title').click({ modifiers: ['Control'] })
   }
 
+  /** The Section with this name, open or folded. */
+  section(name: string): Locator {
+    return this.page.getByRole('group', { name, exact: true }).and(this.page.locator('.section'))
+  }
+
+  /** All Sections in sight. */
+  get sections(): Locator {
+    return this.page.locator('.section')
+  }
+
+  /** Types the name of the Section that is waiting for one. */
+  async typeSectionName(name: string): Promise<void> {
+    const box = this.page.getByRole('textbox', { name: 'Section name' })
+    await expect(box).toBeFocused()
+    await box.pressSequentially(name)
+    await box.press('Enter')
+    await expect(this.section(name)).toBeVisible()
+  }
+
+  /** Double-clicks a Section on its bar, or on its name. */
+  async doubleClickSection(name: string, on: 'bar' | 'name'): Promise<void> {
+    const section = this.section(name)
+    if (on === 'name') return section.locator('.section-name').dblclick()
+    await section.locator('.section-bar').dblclick({ position: barSpot })
+  }
+
+  /** Right-clicks a Section on its bar. */
+  async rightClickSection(name: string): Promise<void> {
+    await this.section(name).locator('.section-bar').click({ button: 'right', position: barSpot })
+    await expect(this.menu).toBeVisible()
+  }
+
+  /**
+   * Drags a Section by this much: by its bar, by the inside of its left edge
+   * (only while it is selected), or by its right edge or a corner, which
+   * resizes it. `during` runs before it is let go.
+   */
+  async dragSection(
+    name: string,
+    grip: 'bar' | 'inside the left edge' | 'right edge' | 'bottom right corner',
+    by: Point,
+    during?: () => Promise<void>,
+  ): Promise<void> {
+    const { x, y, width, height } = await boxOf(this.section(name))
+    const from = {
+      bar: { x: x + barSpot.x, y: y + barSpot.y },
+      // Low down, clear of any wire that crosses the edge: a wire is in front.
+      'inside the left edge': { x: x + 10, y: y + height - 30 },
+      'right edge': { x: x + width - 1, y: y + height / 2 },
+      'bottom right corner': { x: x + width - 1, y: y + height - 1 },
+    }[grip]
+    await this.page.mouse.move(from.x, from.y)
+    await this.page.mouse.down()
+    await this.page.mouse.move(from.x + by.x, from.y + by.y, { steps: 10 })
+    await during?.()
+    await this.page.mouse.up()
+  }
+
+  /** Drags a Node by its title until it is at this point of the canvas, as `moveNode` does. `during` runs before it is let go. */
+  async dragNode(node: Locator, to: Point, during: () => Promise<void>): Promise<void> {
+    const canvas = await boxOf(this.page.locator('.canvas'))
+    await this.dragTo(node.getByTestId('title'), { x: canvas.x + to.x, y: canvas.y + to.y })
+    await during()
+    await this.page.mouse.up()
+  }
+
+  /** Whether a Node lights up as about to join a Section. */
+  async expectJoining(node: Locator): Promise<void> {
+    await expect(node.locator('xpath=ancestor::*[@data-joining]')).toHaveCount(1)
+  }
+
   /** Presses keys wherever the focus is, such as `Control+z`. */
   async press(keys: string): Promise<void> {
     await this.page.keyboard.press(keys)
@@ -184,6 +255,12 @@ export class Editor {
   async rightClickWire(): Promise<void> {
     await this.wires.locator('path').click({ button: 'right' })
     await expect(this.menu).toBeVisible()
+  }
+
+  /** Clicks a wire in its middle, by the order the wires were drawn in, from 0. It is then the one selected. */
+  async clickWire(index: number): Promise<void> {
+    await this.wires.locator('path').nth(index).click()
+    await expect(this.page.locator('[data-wire-selected]')).toHaveCount(1)
   }
 
   /** Right-clicks something that leaves the browser to show its own menu, and checks that ours does not open. */
@@ -461,6 +538,9 @@ interface WireEnds {
   /** The field a data wire goes into. Left out, the wire goes to where a Path arrives. */
   field?: string
 }
+
+/** A spot of a Section's bar past any name these flows give, and within even a folded box. */
+const barSpot = { x: 190, y: 15 }
 
 async function boxOf(locator: Locator) {
   const box = await locator.boundingBox()

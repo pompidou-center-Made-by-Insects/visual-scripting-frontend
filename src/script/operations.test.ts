@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { dataWire, node, script, wire } from '../analyser/testing'
-import { addNode, addWiredNode, canConnect, connect, disconnect, moveNode, moveWire, newChoiceOption, newScript, nodeTypesFitting, removeNode, setField } from './operations'
+import { addNode, addWiredNode, canConnect, connect, disconnect, moveWire, newChoiceOption, newScript, nodeTypesFitting, removeNode, setField } from './operations'
 import type { NodeFields, Script, Wire } from './types'
 
 const instantSet: NodeFields['setBrightness'] = {
@@ -324,17 +324,6 @@ describe('adding, moving and removing Nodes', () => {
     const s = script({ nodes: [start, a, b], wires: [wire('start', 'a'), wire('a', 'b'), wire('start', 'b')] })
 
     expect(removeNode(s, 'a')).toEqual(script({ nodes: [start, b], wires: [wire('start', 'b')] }))
-  })
-
-  it('moves a Node, and changes nothing when it is already there', () => {
-    const s = script({ nodes: [node('a', 'wait', { duration: 1 }), node('b', 'wait', { duration: 1 })] })
-    const moved = moveNode(s, 'a', { x: 30, y: 40 })
-
-    expect(moved.nodes.map((n) => n.position)).toEqual([
-      { x: 30, y: 40 },
-      { x: 0, y: 0 },
-    ])
-    expect(moveNode(moved, 'a', { x: 30, y: 40 })).toBe(moved)
   })
 })
 

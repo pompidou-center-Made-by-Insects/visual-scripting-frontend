@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { node, script } from '../analyser/testing'
-import { canRedo, canUndo, recordEdit, redoEdit, startHistory, undoEdit, type ScriptHistory } from './history'
+import { amendEdit, canRedo, canUndo, recordEdit, redoEdit, startHistory, undoEdit, type ScriptHistory } from './history'
 import type { Script } from './types'
 
 /** A Script told apart from the others by the duration of its one Wait. */
@@ -117,5 +117,20 @@ describe('edits that undo as one step', () => {
 
     expect(undoEdit(afterUndo).script).toBe(second)
     expect(undoEdit(afterRedo).script).toBe(third)
+  })
+})
+
+describe('amending the last edit', () => {
+  it('changes the Script without a step of its own to undo', () => {
+    const amended = amendEdit(editedTo(second), third)
+
+    expect(amended.script).toBe(third)
+    expect(undoEdit(amended).script).toBe(first)
+  })
+
+  it('changes nothing when the Script is the same', () => {
+    const history = editedTo(second)
+
+    expect(amendEdit(history, second)).toBe(history)
   })
 })
