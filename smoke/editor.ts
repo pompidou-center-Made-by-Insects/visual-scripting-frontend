@@ -52,6 +52,11 @@ export class Editor {
     return this.page.locator('.problems')
   }
 
+  /** The last thing in the catalog. */
+  get catalogEnd(): Locator {
+    return this.page.locator('.catalog .hint')
+  }
+
   get exportButton(): Locator {
     return this.page.getByRole('button', { name: 'Export Animation' })
   }
@@ -284,6 +289,25 @@ export class Editor {
   /** Passes if the context menu, and the submenu open from it, are wholly within the window. */
   async expectMenusInWindow(): Promise<void> {
     for (const menu of await this.page.getByRole('menu').all()) await expect(menu).toBeInViewport({ ratio: 1 })
+  }
+
+  /** Turns the mouse wheel far down over the middle of the panel with this heading. */
+  async scrollDownOver(heading: string): Promise<void> {
+    const panel = this.page.locator('aside').filter({ has: this.page.getByRole('heading', { name: heading, exact: true }) })
+    const { x, y, width, height } = await boxOf(panel)
+    // Chromium keeps the wheel on what it last scrolled until the pointer moves, so the pointer leaves and comes back.
+    await this.page.mouse.move(0, 0)
+    await this.page.mouse.move(x + width / 2, y + height / 2)
+    await this.page.mouse.wheel(0, 5000)
+    // What the wheel scrolls has moved once the next frames are drawn.
+    await this.page.evaluate(
+      () => new Promise<void>((drawn) => requestAnimationFrame(() => requestAnimationFrame(() => drawn()))),
+    )
+  }
+
+  /** Passes if the page itself has not scrolled: the toolbar is still at the top of the window. */
+  async expectPageStill(): Promise<void> {
+    expect((await boxOf(this.page.locator('.toolbar'))).y, 'where the toolbar is').toBe(0)
   }
 
   /** Turns the mouse wheel over a point of the canvas, which zooms it. */
