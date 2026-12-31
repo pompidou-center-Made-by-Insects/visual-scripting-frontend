@@ -1,0 +1,4319 @@
+{
+  "format": "mobile-script",
+  "version": 3,
+  "script": {
+    "mobile": {
+      "cocoons": [
+        {
+          "id": "cocoon-1",
+          "name": "Cocoon 1"
+        },
+        {
+          "id": "cocoon-2",
+          "name": "Cocoon 2"
+        },
+        {
+          "id": "cocoon-3",
+          "name": "Cocoon 3"
+        },
+        {
+          "id": "cocoon-4",
+          "name": "Cocoon 4"
+        },
+        {
+          "id": "cocoon-5",
+          "name": "Cocoon 5"
+        }
+      ],
+      "branches": [
+        {
+          "id": "branch-1",
+          "name": "Branch 1",
+          "cocoonIds": [
+            "cocoon-1",
+            "cocoon-2",
+            "cocoon-3"
+          ]
+        },
+        {
+          "id": "branch-2",
+          "name": "Branch 2",
+          "cocoonIds": [
+            "cocoon-4",
+            "cocoon-5"
+          ]
+        }
+      ]
+    },
+    "nodes": [
+      {
+        "id": "n1",
+        "type": "start",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "fields": {}
+      },
+      {
+        "id": "n2",
+        "type": "setBrightness",
+        "position": {
+          "x": 260,
+          "y": 0
+        },
+        "fields": {
+          "target": {
+            "kind": "mobile"
+          },
+          "value": 0,
+          "duration": 2,
+          "easing": "easeInOut"
+        }
+      },
+      {
+        "id": "n3",
+        "type": "setMotorSpeed",
+        "position": {
+          "x": 260,
+          "y": 388
+        },
+        "fields": {
+          "target": {
+            "kind": "mobile"
+          },
+          "value": 0,
+          "duration": 2,
+          "easing": "easeInOut"
+        }
+      },
+      {
+        "id": "n4",
+        "type": "waitForAll",
+        "position": {
+          "x": 520,
+          "y": 0
+        },
+        "fields": {}
+      },
+      {
+        "id": "n5",
+        "type": "wait",
+        "position": {
+          "x": 780,
+          "y": 0
+        },
+        "fields": {
+          "duration": 0.5
+        }
+      },
+      {
+        "id": "n6",
+        "type": "setBrightness",
+        "position": {
+          "x": 0,
+          "y": 876
+        },
+        "fields": {
+          "target": {
+            "kind": "cocoon",
+            "cocoonId": "cocoon-1"
+          },
+          "value": 255,
+          "duration": 0,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n7",
+        "type": "wait",
+        "position": {
+          "x": 260,
+          "y": 876
+        },
+        "fields": {
+          "duration": 0.75
+        }
+      },
+      {
+        "id": "n8",
+        "type": "setBrightness",
+        "position": {
+          "x": 520,
+          "y": 876
+        },
+        "fields": {
+          "target": {
+            "kind": "branch",
+            "branchId": "branch-2"
+          },
+          "value": 255,
+          "duration": 0,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n9",
+        "type": "wait",
+        "position": {
+          "x": 780,
+          "y": 876
+        },
+        "fields": {
+          "duration": 0.75
+        }
+      },
+      {
+        "id": "n10",
+        "type": "setBrightness",
+        "position": {
+          "x": 1040,
+          "y": 876
+        },
+        "fields": {
+          "target": {
+            "kind": "mobile"
+          },
+          "value": 255,
+          "duration": 0,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n11",
+        "type": "wait",
+        "position": {
+          "x": 1300,
+          "y": 876
+        },
+        "fields": {
+          "duration": 0.75
+        }
+      },
+      {
+        "id": "n12",
+        "type": "setBrightness",
+        "position": {
+          "x": 1560,
+          "y": 876
+        },
+        "fields": {
+          "target": {
+            "kind": "mobile"
+          },
+          "value": 0,
+          "duration": 0.5,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n13",
+        "type": "wait",
+        "position": {
+          "x": 1820,
+          "y": 876
+        },
+        "fields": {
+          "duration": 1.25
+        }
+      },
+      {
+        "id": "n14",
+        "type": "setBrightness",
+        "position": {
+          "x": 0,
+          "y": 1364
+        },
+        "fields": {
+          "target": {
+            "kind": "cocoon",
+            "cocoonId": "cocoon-1"
+          },
+          "value": 255,
+          "duration": 5,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n15",
+        "type": "setBrightness",
+        "position": {
+          "x": 0,
+          "y": 1752
+        },
+        "fields": {
+          "target": {
+            "kind": "cocoon",
+            "cocoonId": "cocoon-2"
+          },
+          "value": 255,
+          "duration": 5,
+          "easing": "easeIn"
+        }
+      },
+      {
+        "id": "n16",
+        "type": "setBrightness",
+        "position": {
+          "x": 0,
+          "y": 2140
+        },
+        "fields": {
+          "target": {
+            "kind": "cocoon",
+            "cocoonId": "cocoon-3"
+          },
+          "value": 255,
+          "duration": 5,
+          "easing": "easeOut"
+        }
+      },
+      {
+        "id": "n17",
+        "type": "setBrightness",
+        "position": {
+          "x": 0,
+          "y": 2528
+        },
+        "fields": {
+          "target": {
+            "kind": "cocoon",
+            "cocoonId": "cocoon-4"
+          },
+          "value": 255,
+          "duration": 5,
+          "easing": "easeInOut"
+        }
+      },
+      {
+        "id": "n18",
+        "type": "waitForAll",
+        "position": {
+          "x": 260,
+          "y": 1364
+        },
+        "fields": {}
+      },
+      {
+        "id": "n19",
+        "type": "setBrightness",
+        "position": {
+          "x": 520,
+          "y": 1364
+        },
+        "fields": {
+          "target": {
+            "kind": "mobile"
+          },
+          "value": 0,
+          "duration": 0.5,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n20",
+        "type": "wait",
+        "position": {
+          "x": 780,
+          "y": 1364
+        },
+        "fields": {
+          "duration": 1.25
+        }
+      },
+      {
+        "id": "n21",
+        "type": "setBrightness",
+        "position": {
+          "x": 0,
+          "y": 3016
+        },
+        "fields": {
+          "target": {
+            "kind": "mobile"
+          },
+          "value": 120,
+          "duration": 0,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n22",
+        "type": "setMotorSpeed",
+        "position": {
+          "x": 260,
+          "y": 3016
+        },
+        "fields": {
+          "target": {
+            "kind": "mobile"
+          },
+          "value": 200,
+          "duration": 2,
+          "easing": "easeIn"
+        }
+      },
+      {
+        "id": "n23",
+        "type": "changeMotorSpeed",
+        "position": {
+          "x": 520,
+          "y": 3016
+        },
+        "fields": {
+          "target": {
+            "kind": "branch",
+            "branchId": "branch-1"
+          },
+          "direction": "down",
+          "amount": 100,
+          "duration": 1.5,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n24",
+        "type": "changeMotorSpeed",
+        "position": {
+          "x": 780,
+          "y": 3016
+        },
+        "fields": {
+          "target": {
+            "kind": "branch",
+            "branchId": "branch-1"
+          },
+          "direction": "up",
+          "amount": 100,
+          "duration": 0,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n25",
+        "type": "wait",
+        "position": {
+          "x": 1040,
+          "y": 3016
+        },
+        "fields": {
+          "duration": 1
+        }
+      },
+      {
+        "id": "n26",
+        "type": "setMotorSpeed",
+        "position": {
+          "x": 1300,
+          "y": 3016
+        },
+        "fields": {
+          "target": {
+            "kind": "mobile"
+          },
+          "value": 0,
+          "duration": 1.5,
+          "easing": "easeOut"
+        }
+      },
+      {
+        "id": "n27",
+        "type": "setBrightness",
+        "position": {
+          "x": 1560,
+          "y": 3016
+        },
+        "fields": {
+          "target": {
+            "kind": "mobile"
+          },
+          "value": 0,
+          "duration": 0.5,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n28",
+        "type": "wait",
+        "position": {
+          "x": 1820,
+          "y": 3016
+        },
+        "fields": {
+          "duration": 1.25
+        }
+      },
+      {
+        "id": "n29",
+        "type": "setBrightness",
+        "position": {
+          "x": 0,
+          "y": 3558
+        },
+        "fields": {
+          "target": {
+            "kind": "branch",
+            "branchId": "branch-1"
+          },
+          "value": 60,
+          "duration": 0,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n30",
+        "type": "setBrightness",
+        "position": {
+          "x": 260,
+          "y": 3558
+        },
+        "fields": {
+          "target": {
+            "kind": "branch",
+            "branchId": "branch-2"
+          },
+          "value": 180,
+          "duration": 0,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n31",
+        "type": "wait",
+        "position": {
+          "x": 520,
+          "y": 3558
+        },
+        "fields": {
+          "duration": 0.5
+        }
+      },
+      {
+        "id": "n32",
+        "type": "changeBrightness",
+        "position": {
+          "x": 780,
+          "y": 3558
+        },
+        "fields": {
+          "target": {
+            "kind": "mobile"
+          },
+          "direction": "up",
+          "amount": 60,
+          "duration": 1.5,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n33",
+        "type": "changeBrightness",
+        "position": {
+          "x": 1040,
+          "y": 3558
+        },
+        "fields": {
+          "target": {
+            "kind": "mobile"
+          },
+          "direction": "down",
+          "amount": 50,
+          "duration": 1.5,
+          "easing": "easeInOut"
+        }
+      },
+      {
+        "id": "n34",
+        "type": "randomNumber",
+        "position": {
+          "x": 780,
+          "y": 4000
+        },
+        "fields": {
+          "min": 20,
+          "max": 100,
+          "varyPerUse": true
+        }
+      },
+      {
+        "id": "n35",
+        "type": "wait",
+        "position": {
+          "x": 1300,
+          "y": 3558
+        },
+        "fields": {
+          "duration": 0.5
+        }
+      },
+      {
+        "id": "n36",
+        "type": "setBrightness",
+        "position": {
+          "x": 1560,
+          "y": 3558
+        },
+        "fields": {
+          "target": {
+            "kind": "mobile"
+          },
+          "value": 0,
+          "duration": 0.5,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n37",
+        "type": "wait",
+        "position": {
+          "x": 1820,
+          "y": 3558
+        },
+        "fields": {
+          "duration": 1.25
+        }
+      },
+      {
+        "id": "n38",
+        "type": "repeat",
+        "position": {
+          "x": 0,
+          "y": 4398
+        },
+        "fields": {
+          "runsFor": "times",
+          "count": 3,
+          "seconds": 5
+        }
+      },
+      {
+        "id": "n39",
+        "type": "setBrightness",
+        "position": {
+          "x": 260,
+          "y": 4398
+        },
+        "fields": {
+          "target": {
+            "kind": "mobile"
+          },
+          "value": 255,
+          "duration": 0,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n40",
+        "type": "randomNumber",
+        "position": {
+          "x": 0,
+          "y": 4714
+        },
+        "fields": {
+          "min": 40,
+          "max": 255,
+          "varyPerUse": true
+        }
+      },
+      {
+        "id": "n41",
+        "type": "randomNumber",
+        "position": {
+          "x": 0,
+          "y": 5012
+        },
+        "fields": {
+          "min": 0.2,
+          "max": 0.6,
+          "varyPerUse": true
+        }
+      },
+      {
+        "id": "n42",
+        "type": "wait",
+        "position": {
+          "x": 520,
+          "y": 4398
+        },
+        "fields": {
+          "duration": 1
+        }
+      },
+      {
+        "id": "n43",
+        "type": "randomNumber",
+        "position": {
+          "x": 260,
+          "y": 5174
+        },
+        "fields": {
+          "min": 0.2,
+          "max": 0.6,
+          "varyPerUse": true
+        }
+      },
+      {
+        "id": "n44",
+        "type": "setBrightness",
+        "position": {
+          "x": 260,
+          "y": 4786
+        },
+        "fields": {
+          "target": {
+            "kind": "mobile"
+          },
+          "value": 0,
+          "duration": 0.5,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n45",
+        "type": "wait",
+        "position": {
+          "x": 520,
+          "y": 4624
+        },
+        "fields": {
+          "duration": 1.25
+        }
+      },
+      {
+        "id": "n46",
+        "type": "repeat",
+        "position": {
+          "x": 260,
+          "y": 5572
+        },
+        "fields": {
+          "runsFor": "times",
+          "count": 2,
+          "seconds": 5
+        }
+      },
+      {
+        "id": "n47",
+        "type": "randomNumber",
+        "position": {
+          "x": 0,
+          "y": 5572
+        },
+        "fields": {
+          "min": 2,
+          "max": 4,
+          "varyPerUse": true
+        }
+      },
+      {
+        "id": "n48",
+        "type": "setBrightness",
+        "position": {
+          "x": 520,
+          "y": 5572
+        },
+        "fields": {
+          "target": {
+            "kind": "branch",
+            "branchId": "branch-1"
+          },
+          "value": 255,
+          "duration": 0,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n49",
+        "type": "randomNumber",
+        "position": {
+          "x": 260,
+          "y": 5888
+        },
+        "fields": {
+          "min": 40,
+          "max": 255,
+          "varyPerUse": false
+        }
+      },
+      {
+        "id": "n50",
+        "type": "randomNumber",
+        "position": {
+          "x": 260,
+          "y": 6186
+        },
+        "fields": {
+          "min": 0.2,
+          "max": 0.8,
+          "varyPerUse": false
+        }
+      },
+      {
+        "id": "n51",
+        "type": "setBrightness",
+        "position": {
+          "x": 520,
+          "y": 5960
+        },
+        "fields": {
+          "target": {
+            "kind": "branch",
+            "branchId": "branch-2"
+          },
+          "value": 255,
+          "duration": 0,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n52",
+        "type": "waitForAll",
+        "position": {
+          "x": 780,
+          "y": 5572
+        },
+        "fields": {}
+      },
+      {
+        "id": "n53",
+        "type": "wait",
+        "position": {
+          "x": 1040,
+          "y": 5572
+        },
+        "fields": {
+          "duration": 1
+        }
+      },
+      {
+        "id": "n54",
+        "type": "setBrightness",
+        "position": {
+          "x": 520,
+          "y": 6348
+        },
+        "fields": {
+          "target": {
+            "kind": "mobile"
+          },
+          "value": 0,
+          "duration": 0.5,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n55",
+        "type": "wait",
+        "position": {
+          "x": 780,
+          "y": 5744
+        },
+        "fields": {
+          "duration": 1.25
+        }
+      },
+      {
+        "id": "n56",
+        "type": "setBrightness",
+        "position": {
+          "x": 0,
+          "y": 6836
+        },
+        "fields": {
+          "target": {
+            "kind": "mobile"
+          },
+          "value": 128,
+          "duration": 0,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n57",
+        "type": "wait",
+        "position": {
+          "x": 260,
+          "y": 6836
+        },
+        "fields": {
+          "duration": 0.5
+        }
+      },
+      {
+        "id": "n58",
+        "type": "changeBrightness",
+        "position": {
+          "x": 520,
+          "y": 6836
+        },
+        "fields": {
+          "target": {
+            "kind": "branch",
+            "branchId": "branch-1"
+          },
+          "direction": "up",
+          "amount": 50,
+          "duration": 2,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n59",
+        "type": "randomNumber",
+        "position": {
+          "x": 260,
+          "y": 7062
+        },
+        "fields": {
+          "min": 50,
+          "max": 110,
+          "varyPerUse": false
+        }
+      },
+      {
+        "id": "n60",
+        "type": "changeBrightness",
+        "position": {
+          "x": 520,
+          "y": 7278
+        },
+        "fields": {
+          "target": {
+            "kind": "branch",
+            "branchId": "branch-2"
+          },
+          "direction": "down",
+          "amount": 50,
+          "duration": 2,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n61",
+        "type": "waitForAll",
+        "position": {
+          "x": 780,
+          "y": 6836
+        },
+        "fields": {}
+      },
+      {
+        "id": "n62",
+        "type": "setBrightness",
+        "position": {
+          "x": 1040,
+          "y": 6836
+        },
+        "fields": {
+          "target": {
+            "kind": "mobile"
+          },
+          "value": 0,
+          "duration": 0.5,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n63",
+        "type": "wait",
+        "position": {
+          "x": 1300,
+          "y": 6836
+        },
+        "fields": {
+          "duration": 1.25
+        }
+      },
+      {
+        "id": "n64",
+        "type": "repeat",
+        "position": {
+          "x": 260,
+          "y": 7820
+        },
+        "fields": {
+          "runsFor": "times",
+          "count": 2,
+          "seconds": 5
+        }
+      },
+      {
+        "id": "n65",
+        "type": "randomNumber",
+        "position": {
+          "x": 0,
+          "y": 7820
+        },
+        "fields": {
+          "min": 2,
+          "max": 5,
+          "varyPerUse": false
+        }
+      },
+      {
+        "id": "n66",
+        "type": "setBrightness",
+        "position": {
+          "x": 520,
+          "y": 7820
+        },
+        "fields": {
+          "target": {
+            "kind": "cocoon",
+            "cocoonId": "cocoon-1"
+          },
+          "value": 255,
+          "duration": 0,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n67",
+        "type": "wait",
+        "position": {
+          "x": 780,
+          "y": 7820
+        },
+        "fields": {
+          "duration": 0.15
+        }
+      },
+      {
+        "id": "n68",
+        "type": "setBrightness",
+        "position": {
+          "x": 1040,
+          "y": 7820
+        },
+        "fields": {
+          "target": {
+            "kind": "cocoon",
+            "cocoonId": "cocoon-1"
+          },
+          "value": 0,
+          "duration": 0,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n69",
+        "type": "wait",
+        "position": {
+          "x": 1300,
+          "y": 7820
+        },
+        "fields": {
+          "duration": 0.15
+        }
+      },
+      {
+        "id": "n70",
+        "type": "repeat",
+        "position": {
+          "x": 260,
+          "y": 8136
+        },
+        "fields": {
+          "runsFor": "times",
+          "count": 2,
+          "seconds": 5
+        }
+      },
+      {
+        "id": "n71",
+        "type": "setBrightness",
+        "position": {
+          "x": 520,
+          "y": 8208
+        },
+        "fields": {
+          "target": {
+            "kind": "cocoon",
+            "cocoonId": "cocoon-5"
+          },
+          "value": 255,
+          "duration": 0,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n72",
+        "type": "wait",
+        "position": {
+          "x": 780,
+          "y": 8046
+        },
+        "fields": {
+          "duration": 0.3
+        }
+      },
+      {
+        "id": "n73",
+        "type": "setBrightness",
+        "position": {
+          "x": 1040,
+          "y": 8208
+        },
+        "fields": {
+          "target": {
+            "kind": "cocoon",
+            "cocoonId": "cocoon-5"
+          },
+          "value": 0,
+          "duration": 0,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n74",
+        "type": "wait",
+        "position": {
+          "x": 1300,
+          "y": 8046
+        },
+        "fields": {
+          "duration": 0.3
+        }
+      },
+      {
+        "id": "n75",
+        "type": "waitForAll",
+        "position": {
+          "x": 520,
+          "y": 8596
+        },
+        "fields": {}
+      },
+      {
+        "id": "n76",
+        "type": "repeat",
+        "position": {
+          "x": 780,
+          "y": 8272
+        },
+        "fields": {
+          "runsFor": "seconds",
+          "count": 2,
+          "seconds": 5
+        }
+      },
+      {
+        "id": "n77",
+        "type": "randomNumber",
+        "position": {
+          "x": 520,
+          "y": 8768
+        },
+        "fields": {
+          "min": 1.5,
+          "max": 3,
+          "varyPerUse": false
+        }
+      },
+      {
+        "id": "n78",
+        "type": "setBrightness",
+        "position": {
+          "x": 1040,
+          "y": 8596
+        },
+        "fields": {
+          "target": {
+            "kind": "cocoon",
+            "cocoonId": "cocoon-2"
+          },
+          "value": 255,
+          "duration": 0,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n79",
+        "type": "wait",
+        "position": {
+          "x": 1300,
+          "y": 8272
+        },
+        "fields": {
+          "duration": 0.15
+        }
+      },
+      {
+        "id": "n80",
+        "type": "setBrightness",
+        "position": {
+          "x": 1560,
+          "y": 7820
+        },
+        "fields": {
+          "target": {
+            "kind": "cocoon",
+            "cocoonId": "cocoon-2"
+          },
+          "value": 0,
+          "duration": 0,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n81",
+        "type": "wait",
+        "position": {
+          "x": 1820,
+          "y": 7820
+        },
+        "fields": {
+          "duration": 0.15
+        }
+      },
+      {
+        "id": "n82",
+        "type": "repeat",
+        "position": {
+          "x": 780,
+          "y": 8588
+        },
+        "fields": {
+          "runsFor": "seconds",
+          "count": 2,
+          "seconds": 5
+        }
+      },
+      {
+        "id": "n83",
+        "type": "setBrightness",
+        "position": {
+          "x": 1040,
+          "y": 8984
+        },
+        "fields": {
+          "target": {
+            "kind": "cocoon",
+            "cocoonId": "cocoon-4"
+          },
+          "value": 255,
+          "duration": 0,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n84",
+        "type": "wait",
+        "position": {
+          "x": 1300,
+          "y": 8498
+        },
+        "fields": {
+          "duration": 0.25
+        }
+      },
+      {
+        "id": "n85",
+        "type": "setBrightness",
+        "position": {
+          "x": 1560,
+          "y": 8208
+        },
+        "fields": {
+          "target": {
+            "kind": "cocoon",
+            "cocoonId": "cocoon-4"
+          },
+          "value": 0,
+          "duration": 0,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n86",
+        "type": "wait",
+        "position": {
+          "x": 1820,
+          "y": 8046
+        },
+        "fields": {
+          "duration": 0.25
+        }
+      },
+      {
+        "id": "n87",
+        "type": "waitForAll",
+        "position": {
+          "x": 1040,
+          "y": 9372
+        },
+        "fields": {}
+      },
+      {
+        "id": "n88",
+        "type": "setBrightness",
+        "position": {
+          "x": 1300,
+          "y": 8724
+        },
+        "fields": {
+          "target": {
+            "kind": "mobile"
+          },
+          "value": 0,
+          "duration": 0.5,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n89",
+        "type": "wait",
+        "position": {
+          "x": 1560,
+          "y": 8596
+        },
+        "fields": {
+          "duration": 1.25
+        }
+      },
+      {
+        "id": "n90",
+        "type": "repeat",
+        "position": {
+          "x": 0,
+          "y": 9644
+        },
+        "fields": {
+          "runsFor": "times",
+          "count": 2,
+          "seconds": 5
+        }
+      },
+      {
+        "id": "n91",
+        "type": "repeat",
+        "position": {
+          "x": 260,
+          "y": 9644
+        },
+        "fields": {
+          "runsFor": "times",
+          "count": 3,
+          "seconds": 5
+        }
+      },
+      {
+        "id": "n92",
+        "type": "setBrightness",
+        "position": {
+          "x": 520,
+          "y": 9644
+        },
+        "fields": {
+          "target": {
+            "kind": "cocoon",
+            "cocoonId": "cocoon-3"
+          },
+          "value": 255,
+          "duration": 0,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n93",
+        "type": "wait",
+        "position": {
+          "x": 780,
+          "y": 9644
+        },
+        "fields": {
+          "duration": 0.15
+        }
+      },
+      {
+        "id": "n94",
+        "type": "setBrightness",
+        "position": {
+          "x": 1040,
+          "y": 9644
+        },
+        "fields": {
+          "target": {
+            "kind": "cocoon",
+            "cocoonId": "cocoon-3"
+          },
+          "value": 0,
+          "duration": 0,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n95",
+        "type": "wait",
+        "position": {
+          "x": 1300,
+          "y": 9644
+        },
+        "fields": {
+          "duration": 0.15
+        }
+      },
+      {
+        "id": "n96",
+        "type": "setBrightness",
+        "position": {
+          "x": 520,
+          "y": 10032
+        },
+        "fields": {
+          "target": {
+            "kind": "branch",
+            "branchId": "branch-2"
+          },
+          "value": 255,
+          "duration": 0,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n97",
+        "type": "wait",
+        "position": {
+          "x": 780,
+          "y": 9870
+        },
+        "fields": {
+          "duration": 0.5
+        }
+      },
+      {
+        "id": "n98",
+        "type": "setBrightness",
+        "position": {
+          "x": 1040,
+          "y": 10032
+        },
+        "fields": {
+          "target": {
+            "kind": "branch",
+            "branchId": "branch-2"
+          },
+          "value": 0,
+          "duration": 0,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n99",
+        "type": "wait",
+        "position": {
+          "x": 1300,
+          "y": 9870
+        },
+        "fields": {
+          "duration": 0.25
+        }
+      },
+      {
+        "id": "n100",
+        "type": "setBrightness",
+        "position": {
+          "x": 260,
+          "y": 9960
+        },
+        "fields": {
+          "target": {
+            "kind": "mobile"
+          },
+          "value": 0,
+          "duration": 0.5,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n101",
+        "type": "wait",
+        "position": {
+          "x": 520,
+          "y": 10420
+        },
+        "fields": {
+          "duration": 1.25
+        }
+      },
+      {
+        "id": "n102",
+        "type": "repeat",
+        "position": {
+          "x": 260,
+          "y": 10746
+        },
+        "fields": {
+          "runsFor": "seconds",
+          "count": 2,
+          "seconds": 5
+        }
+      },
+      {
+        "id": "n103",
+        "type": "randomNumber",
+        "position": {
+          "x": 0,
+          "y": 10746
+        },
+        "fields": {
+          "min": 4,
+          "max": 5,
+          "varyPerUse": true
+        }
+      },
+      {
+        "id": "n104",
+        "type": "randomChoice",
+        "position": {
+          "x": 520,
+          "y": 10746
+        },
+        "fields": {
+          "options": [
+            {
+              "id": "o1",
+              "weight": 3
+            },
+            {
+              "id": "o2",
+              "weight": 2
+            },
+            {
+              "id": "o3",
+              "weight": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "n105",
+        "type": "setBrightness",
+        "position": {
+          "x": 780,
+          "y": 10746
+        },
+        "fields": {
+          "target": {
+            "kind": "cocoon",
+            "cocoonId": "cocoon-1"
+          },
+          "value": 255,
+          "duration": 0,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n106",
+        "type": "setBrightness",
+        "position": {
+          "x": 1040,
+          "y": 10746
+        },
+        "fields": {
+          "target": {
+            "kind": "cocoon",
+            "cocoonId": "cocoon-1"
+          },
+          "value": 0,
+          "duration": 0.5,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n107",
+        "type": "setBrightness",
+        "position": {
+          "x": 780,
+          "y": 11134
+        },
+        "fields": {
+          "target": {
+            "kind": "cocoon",
+            "cocoonId": "cocoon-4"
+          },
+          "value": 255,
+          "duration": 0,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n108",
+        "type": "setBrightness",
+        "position": {
+          "x": 1040,
+          "y": 11134
+        },
+        "fields": {
+          "target": {
+            "kind": "cocoon",
+            "cocoonId": "cocoon-4"
+          },
+          "value": 0,
+          "duration": 0.5,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n109",
+        "type": "setBrightness",
+        "position": {
+          "x": 780,
+          "y": 11522
+        },
+        "fields": {
+          "target": {
+            "kind": "cocoon",
+            "cocoonId": "cocoon-5"
+          },
+          "value": 255,
+          "duration": 0,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n110",
+        "type": "setBrightness",
+        "position": {
+          "x": 1040,
+          "y": 11522
+        },
+        "fields": {
+          "target": {
+            "kind": "cocoon",
+            "cocoonId": "cocoon-5"
+          },
+          "value": 0,
+          "duration": 0.5,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n111",
+        "type": "wait",
+        "position": {
+          "x": 520,
+          "y": 11152
+        },
+        "fields": {
+          "duration": 0.75
+        }
+      },
+      {
+        "id": "n112",
+        "type": "setBrightness",
+        "position": {
+          "x": 520,
+          "y": 11378
+        },
+        "fields": {
+          "target": {
+            "kind": "mobile"
+          },
+          "value": 0,
+          "duration": 0.5,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n113",
+        "type": "wait",
+        "position": {
+          "x": 780,
+          "y": 11910
+        },
+        "fields": {
+          "duration": 1.25
+        }
+      },
+      {
+        "id": "n114",
+        "type": "setBrightness",
+        "position": {
+          "x": 0,
+          "y": 12236
+        },
+        "fields": {
+          "target": {
+            "kind": "cocoon",
+            "cocoonId": "cocoon-1"
+          },
+          "value": 255,
+          "duration": 1,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n115",
+        "type": "setBrightness",
+        "position": {
+          "x": 0,
+          "y": 12624
+        },
+        "fields": {
+          "target": {
+            "kind": "cocoon",
+            "cocoonId": "cocoon-2"
+          },
+          "value": 255,
+          "duration": 2,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n116",
+        "type": "setBrightness",
+        "position": {
+          "x": 0,
+          "y": 13012
+        },
+        "fields": {
+          "target": {
+            "kind": "cocoon",
+            "cocoonId": "cocoon-3"
+          },
+          "value": 255,
+          "duration": 3,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n117",
+        "type": "waitForAll",
+        "position": {
+          "x": 260,
+          "y": 12236
+        },
+        "fields": {}
+      },
+      {
+        "id": "n118",
+        "type": "setBrightness",
+        "position": {
+          "x": 520,
+          "y": 12236
+        },
+        "fields": {
+          "target": {
+            "kind": "branch",
+            "branchId": "branch-2"
+          },
+          "value": 255,
+          "duration": 0,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n119",
+        "type": "wait",
+        "position": {
+          "x": 780,
+          "y": 12236
+        },
+        "fields": {
+          "duration": 0.75
+        }
+      },
+      {
+        "id": "n120",
+        "type": "setBrightness",
+        "position": {
+          "x": 1040,
+          "y": 12236
+        },
+        "fields": {
+          "target": {
+            "kind": "mobile"
+          },
+          "value": 0,
+          "duration": 0.5,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n121",
+        "type": "wait",
+        "position": {
+          "x": 1300,
+          "y": 12236
+        },
+        "fields": {
+          "duration": 1.25
+        }
+      },
+      {
+        "id": "n122",
+        "type": "setBrightness",
+        "position": {
+          "x": 0,
+          "y": 13500
+        },
+        "fields": {
+          "target": {
+            "kind": "branch",
+            "branchId": "branch-1"
+          },
+          "value": 255,
+          "duration": 6,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n123",
+        "type": "wait",
+        "position": {
+          "x": 0,
+          "y": 13888
+        },
+        "fields": {
+          "duration": 2
+        }
+      },
+      {
+        "id": "n124",
+        "type": "setBrightness",
+        "position": {
+          "x": 260,
+          "y": 13888
+        },
+        "fields": {
+          "target": {
+            "kind": "cocoon",
+            "cocoonId": "cocoon-2"
+          },
+          "value": 0,
+          "duration": 1,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n125",
+        "type": "waitForAll",
+        "position": {
+          "x": 520,
+          "y": 13500
+        },
+        "fields": {}
+      },
+      {
+        "id": "n126",
+        "type": "wait",
+        "position": {
+          "x": 780,
+          "y": 13500
+        },
+        "fields": {
+          "duration": 1
+        }
+      },
+      {
+        "id": "n127",
+        "type": "setBrightness",
+        "position": {
+          "x": 1040,
+          "y": 13500
+        },
+        "fields": {
+          "target": {
+            "kind": "mobile"
+          },
+          "value": 0,
+          "duration": 0.5,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n128",
+        "type": "wait",
+        "position": {
+          "x": 1300,
+          "y": 13500
+        },
+        "fields": {
+          "duration": 1.25
+        }
+      },
+      {
+        "id": "n129",
+        "type": "setBrightness",
+        "position": {
+          "x": 0,
+          "y": 14376
+        },
+        "fields": {
+          "target": {
+            "kind": "mobile"
+          },
+          "value": 200,
+          "duration": 0,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n130",
+        "type": "wait",
+        "position": {
+          "x": 260,
+          "y": 14376
+        },
+        "fields": {
+          "duration": 0.5
+        }
+      },
+      {
+        "id": "n131",
+        "type": "changeBrightness",
+        "position": {
+          "x": 520,
+          "y": 14376
+        },
+        "fields": {
+          "target": {
+            "kind": "mobile"
+          },
+          "direction": "up",
+          "amount": 100,
+          "duration": 1,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n132",
+        "type": "wait",
+        "position": {
+          "x": 780,
+          "y": 14376
+        },
+        "fields": {
+          "duration": 0.5
+        }
+      },
+      {
+        "id": "n133",
+        "type": "changeBrightness",
+        "position": {
+          "x": 1040,
+          "y": 14376
+        },
+        "fields": {
+          "target": {
+            "kind": "mobile"
+          },
+          "direction": "down",
+          "amount": 200,
+          "duration": 1,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n134",
+        "type": "wait",
+        "position": {
+          "x": 1300,
+          "y": 14376
+        },
+        "fields": {
+          "duration": 0.5
+        }
+      },
+      {
+        "id": "n135",
+        "type": "changeBrightness",
+        "position": {
+          "x": 1560,
+          "y": 14376
+        },
+        "fields": {
+          "target": {
+            "kind": "mobile"
+          },
+          "direction": "down",
+          "amount": 100,
+          "duration": 0.5,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n136",
+        "type": "wait",
+        "position": {
+          "x": 1820,
+          "y": 14376
+        },
+        "fields": {
+          "duration": 0.5
+        }
+      },
+      {
+        "id": "n137",
+        "type": "changeBrightness",
+        "position": {
+          "x": 2080,
+          "y": 14376
+        },
+        "fields": {
+          "target": {
+            "kind": "mobile"
+          },
+          "direction": "up",
+          "amount": 80,
+          "duration": 0.5,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n138",
+        "type": "wait",
+        "position": {
+          "x": 2340,
+          "y": 14376
+        },
+        "fields": {
+          "duration": 1
+        }
+      },
+      {
+        "id": "n139",
+        "type": "setBrightness",
+        "position": {
+          "x": 2600,
+          "y": 14376
+        },
+        "fields": {
+          "target": {
+            "kind": "mobile"
+          },
+          "value": 0,
+          "duration": 0.5,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n140",
+        "type": "wait",
+        "position": {
+          "x": 2860,
+          "y": 14376
+        },
+        "fields": {
+          "duration": 1.25
+        }
+      },
+      {
+        "id": "n141",
+        "type": "setBrightness",
+        "position": {
+          "x": 0,
+          "y": 14918
+        },
+        "fields": {
+          "target": {
+            "kind": "mobile"
+          },
+          "value": 128,
+          "duration": 0,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n142",
+        "type": "setMotorSpeed",
+        "position": {
+          "x": 260,
+          "y": 14918
+        },
+        "fields": {
+          "target": {
+            "kind": "mobile"
+          },
+          "value": 130,
+          "duration": 0,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n143",
+        "type": "wait",
+        "position": {
+          "x": 520,
+          "y": 14918
+        },
+        "fields": {
+          "duration": 0.5
+        }
+      },
+      {
+        "id": "n144",
+        "type": "drain",
+        "position": {
+          "x": 780,
+          "y": 14918
+        },
+        "fields": {
+          "from": [
+            {
+              "kind": "branch",
+              "branchId": "branch-1"
+            }
+          ],
+          "to": [
+            {
+              "kind": "branch",
+              "branchId": "branch-2"
+            }
+          ],
+          "brightness": true,
+          "brightnessAmount": 90,
+          "motorSpeed": true,
+          "speedAmount": 60,
+          "seconds": 3
+        }
+      },
+      {
+        "id": "n145",
+        "type": "setMotorSpeed",
+        "position": {
+          "x": 1040,
+          "y": 14918
+        },
+        "fields": {
+          "target": {
+            "kind": "mobile"
+          },
+          "value": 0,
+          "duration": 0.5,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n146",
+        "type": "setBrightness",
+        "position": {
+          "x": 1300,
+          "y": 14918
+        },
+        "fields": {
+          "target": {
+            "kind": "mobile"
+          },
+          "value": 0,
+          "duration": 0.5,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n147",
+        "type": "wait",
+        "position": {
+          "x": 1560,
+          "y": 14918
+        },
+        "fields": {
+          "duration": 1.25
+        }
+      },
+      {
+        "id": "n148",
+        "type": "flicker",
+        "position": {
+          "x": 260,
+          "y": 15568
+        },
+        "fields": {
+          "places": [
+            {
+              "kind": "mobile"
+            }
+          ],
+          "lowest": 20,
+          "highest": 255,
+          "seconds": 5,
+          "beat": 0.1
+        }
+      },
+      {
+        "id": "n149",
+        "type": "randomNumber",
+        "position": {
+          "x": 0,
+          "y": 15568
+        },
+        "fields": {
+          "min": 0.05,
+          "max": 0.2,
+          "varyPerUse": true
+        }
+      },
+      {
+        "id": "n150",
+        "type": "setBrightness",
+        "position": {
+          "x": 520,
+          "y": 15568
+        },
+        "fields": {
+          "target": {
+            "kind": "mobile"
+          },
+          "value": 0,
+          "duration": 0.5,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n151",
+        "type": "wait",
+        "position": {
+          "x": 780,
+          "y": 15568
+        },
+        "fields": {
+          "duration": 1.25
+        }
+      },
+      {
+        "id": "n152",
+        "type": "pulse",
+        "position": {
+          "x": 0,
+          "y": 16110
+        },
+        "fields": {
+          "places": [
+            {
+              "kind": "mobile"
+            }
+          ],
+          "property": "brightness",
+          "low": 0,
+          "high": 220,
+          "seconds": 2.5,
+          "pulses": 3
+        }
+      },
+      {
+        "id": "n153",
+        "type": "setBrightness",
+        "position": {
+          "x": 260,
+          "y": 16110
+        },
+        "fields": {
+          "target": {
+            "kind": "mobile"
+          },
+          "value": 0,
+          "duration": 0.5,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n154",
+        "type": "wait",
+        "position": {
+          "x": 520,
+          "y": 16110
+        },
+        "fields": {
+          "duration": 1.25
+        }
+      },
+      {
+        "id": "n155",
+        "type": "wave",
+        "position": {
+          "x": 0,
+          "y": 16706
+        },
+        "fields": {
+          "places": [
+            {
+              "kind": "cocoon",
+              "cocoonId": "cocoon-1"
+            },
+            {
+              "kind": "cocoon",
+              "cocoonId": "cocoon-2"
+            },
+            {
+              "kind": "cocoon",
+              "cocoonId": "cocoon-3"
+            },
+            {
+              "kind": "cocoon",
+              "cocoonId": "cocoon-4"
+            },
+            {
+              "kind": "cocoon",
+              "cocoonId": "cocoon-5"
+            }
+          ],
+          "property": "brightness",
+          "low": 0,
+          "high": 255,
+          "seconds": 1
+        }
+      },
+      {
+        "id": "n156",
+        "type": "setBrightness",
+        "position": {
+          "x": 260,
+          "y": 16706
+        },
+        "fields": {
+          "target": {
+            "kind": "mobile"
+          },
+          "value": 0,
+          "duration": 0.5,
+          "easing": "linear"
+        }
+      },
+      {
+        "id": "n157",
+        "type": "wait",
+        "position": {
+          "x": 520,
+          "y": 16706
+        },
+        "fields": {
+          "duration": 1.25
+        }
+      },
+      {
+        "id": "n158",
+        "type": "setBrightness",
+        "position": {
+          "x": 0,
+          "y": 17248
+        },
+        "fields": {
+          "target": {
+            "kind": "mobile"
+          },
+          "value": 40,
+          "duration": 2,
+          "easing": "easeInOut"
+        }
+      },
+      {
+        "id": "n159",
+        "type": "setMotorSpeed",
+        "position": {
+          "x": 0,
+          "y": 17636
+        },
+        "fields": {
+          "target": {
+            "kind": "mobile"
+          },
+          "value": 120,
+          "duration": 2,
+          "easing": "easeInOut"
+        }
+      }
+    ],
+    "wires": [
+      {
+        "from": {
+          "nodeId": "n1",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n2",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n1",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n3",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n2",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n4",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n3",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n4",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n4",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n5",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n5",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n6",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n6",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n7",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n7",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n8",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n8",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n9",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n9",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n10",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n10",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n11",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n11",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n12",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n12",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n13",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n13",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n14",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n13",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n15",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n13",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n16",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n13",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n17",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n14",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n18",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n15",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n18",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n16",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n18",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n17",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n18",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n18",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n19",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n19",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n20",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n20",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n21",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n21",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n22",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n22",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n23",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n23",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n24",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n24",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n25",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n25",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n26",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n26",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n27",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n27",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n28",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n28",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n29",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n29",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n30",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n30",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n31",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n31",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n32",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n32",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n33",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n34",
+          "output": "value"
+        },
+        "to": {
+          "nodeId": "n33",
+          "input": "amount"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n33",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n35",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n35",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n36",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n36",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n37",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n37",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n38",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n38",
+          "output": "body"
+        },
+        "to": {
+          "nodeId": "n39",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n40",
+          "output": "value"
+        },
+        "to": {
+          "nodeId": "n39",
+          "input": "value"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n41",
+          "output": "value"
+        },
+        "to": {
+          "nodeId": "n39",
+          "input": "duration"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n39",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n42",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n43",
+          "output": "value"
+        },
+        "to": {
+          "nodeId": "n42",
+          "input": "duration"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n38",
+          "output": "done"
+        },
+        "to": {
+          "nodeId": "n44",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n44",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n45",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n45",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n46",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n47",
+          "output": "value"
+        },
+        "to": {
+          "nodeId": "n46",
+          "input": "count"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n46",
+          "output": "body"
+        },
+        "to": {
+          "nodeId": "n48",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n49",
+          "output": "value"
+        },
+        "to": {
+          "nodeId": "n48",
+          "input": "value"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n50",
+          "output": "value"
+        },
+        "to": {
+          "nodeId": "n48",
+          "input": "duration"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n46",
+          "output": "body"
+        },
+        "to": {
+          "nodeId": "n51",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n49",
+          "output": "value"
+        },
+        "to": {
+          "nodeId": "n51",
+          "input": "value"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n50",
+          "output": "value"
+        },
+        "to": {
+          "nodeId": "n51",
+          "input": "duration"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n48",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n52",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n51",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n52",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n52",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n53",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n50",
+          "output": "value"
+        },
+        "to": {
+          "nodeId": "n53",
+          "input": "duration"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n46",
+          "output": "done"
+        },
+        "to": {
+          "nodeId": "n54",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n54",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n55",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n55",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n56",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n56",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n57",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n57",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n58",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n59",
+          "output": "value"
+        },
+        "to": {
+          "nodeId": "n58",
+          "input": "amount"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n57",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n60",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n59",
+          "output": "value"
+        },
+        "to": {
+          "nodeId": "n60",
+          "input": "amount"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n58",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n61",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n60",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n61",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n61",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n62",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n62",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n63",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n63",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n64",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n65",
+          "output": "value"
+        },
+        "to": {
+          "nodeId": "n64",
+          "input": "count"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n64",
+          "output": "body"
+        },
+        "to": {
+          "nodeId": "n66",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n66",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n67",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n67",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n68",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n68",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n69",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n63",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n70",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n65",
+          "output": "value"
+        },
+        "to": {
+          "nodeId": "n70",
+          "input": "count"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n70",
+          "output": "body"
+        },
+        "to": {
+          "nodeId": "n71",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n71",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n72",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n72",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n73",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n73",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n74",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n64",
+          "output": "done"
+        },
+        "to": {
+          "nodeId": "n75",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n70",
+          "output": "done"
+        },
+        "to": {
+          "nodeId": "n75",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n75",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n76",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n77",
+          "output": "value"
+        },
+        "to": {
+          "nodeId": "n76",
+          "input": "seconds"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n76",
+          "output": "body"
+        },
+        "to": {
+          "nodeId": "n78",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n78",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n79",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n79",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n80",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n80",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n81",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n75",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n82",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n77",
+          "output": "value"
+        },
+        "to": {
+          "nodeId": "n82",
+          "input": "seconds"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n82",
+          "output": "body"
+        },
+        "to": {
+          "nodeId": "n83",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n83",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n84",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n84",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n85",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n85",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n86",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n76",
+          "output": "done"
+        },
+        "to": {
+          "nodeId": "n87",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n82",
+          "output": "done"
+        },
+        "to": {
+          "nodeId": "n87",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n87",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n88",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n88",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n89",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n89",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n90",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n90",
+          "output": "body"
+        },
+        "to": {
+          "nodeId": "n91",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n91",
+          "output": "body"
+        },
+        "to": {
+          "nodeId": "n92",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n92",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n93",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n93",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n94",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n94",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n95",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n91",
+          "output": "done"
+        },
+        "to": {
+          "nodeId": "n96",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n96",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n97",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n97",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n98",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n98",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n99",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n90",
+          "output": "done"
+        },
+        "to": {
+          "nodeId": "n100",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n100",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n101",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n101",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n102",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n103",
+          "output": "value"
+        },
+        "to": {
+          "nodeId": "n102",
+          "input": "seconds"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n102",
+          "output": "body"
+        },
+        "to": {
+          "nodeId": "n104",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n104",
+          "output": "o1"
+        },
+        "to": {
+          "nodeId": "n105",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n105",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n106",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n104",
+          "output": "o2"
+        },
+        "to": {
+          "nodeId": "n107",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n107",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n108",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n104",
+          "output": "o2"
+        },
+        "to": {
+          "nodeId": "n109",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n109",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n110",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n102",
+          "output": "body"
+        },
+        "to": {
+          "nodeId": "n111",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n102",
+          "output": "done"
+        },
+        "to": {
+          "nodeId": "n112",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n112",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n113",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n113",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n114",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n113",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n115",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n113",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n116",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n114",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n117",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n115",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n117",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n116",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n117",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n117",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n118",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n118",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n119",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n119",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n120",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n120",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n121",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n121",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n122",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n121",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n123",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n123",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n124",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n122",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n125",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n124",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n125",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n125",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n126",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n126",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n127",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n127",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n128",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n128",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n129",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n129",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n130",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n130",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n131",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n131",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n132",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n132",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n133",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n133",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n134",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n134",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n135",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n135",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n136",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n136",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n137",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n137",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n138",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n138",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n139",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n139",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n140",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n140",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n141",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n141",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n142",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n142",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n143",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n143",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n144",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n144",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n145",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n145",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n146",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n146",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n147",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n147",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n148",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n149",
+          "output": "value"
+        },
+        "to": {
+          "nodeId": "n148",
+          "input": "beat"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n148",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n150",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n150",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n151",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n151",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n152",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n152",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n153",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n153",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n154",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n154",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n155",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n155",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n156",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n156",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n157",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n157",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n158",
+          "input": "in"
+        }
+      },
+      {
+        "from": {
+          "nodeId": "n157",
+          "output": "next"
+        },
+        "to": {
+          "nodeId": "n159",
+          "input": "in"
+        }
+      }
+    ],
+    "sections": [
+      {
+        "id": "s1",
+        "name": "1. From where the last loop ended, to dark",
+        "color": "blue",
+        "position": {
+          "x": -24,
+          "y": -56
+        },
+        "size": {
+          "width": 1008,
+          "height": 816
+        }
+      },
+      {
+        "id": "s2",
+        "name": "2. One Cocoon, one Branch, the whole Mobile",
+        "color": "green",
+        "position": {
+          "x": -24,
+          "y": 820
+        },
+        "size": {
+          "width": 2048,
+          "height": 428
+        }
+      },
+      {
+        "id": "s3",
+        "name": "3. The four easings, side by side",
+        "color": "yellow",
+        "position": {
+          "x": -24,
+          "y": 1308
+        },
+        "size": {
+          "width": 1008,
+          "height": 1592
+        }
+      },
+      {
+        "id": "s4",
+        "name": "4. Motors, with the light on",
+        "color": "orange",
+        "position": {
+          "x": -24,
+          "y": 2960
+        },
+        "size": {
+          "width": 2048,
+          "height": 482
+        }
+      },
+      {
+        "id": "s5",
+        "name": "5. Changes: each Cocoon from its own level",
+        "color": "pink",
+        "position": {
+          "x": -24,
+          "y": 3502
+        },
+        "size": {
+          "width": 2048,
+          "height": 780
+        }
+      },
+      {
+        "id": "s6",
+        "name": "6. A new number for every use",
+        "color": "purple",
+        "position": {
+          "x": -24,
+          "y": 4342
+        },
+        "size": {
+          "width": 748,
+          "height": 1114
+        }
+      },
+      {
+        "id": "s7",
+        "name": "7. One shared number, drawn again every pass",
+        "color": "blue",
+        "position": {
+          "x": -24,
+          "y": 5516
+        },
+        "size": {
+          "width": 1268,
+          "height": 1204
+        }
+      },
+      {
+        "id": "s8",
+        "name": "8. One shared amount: some go up by what the others go down",
+        "color": "green",
+        "position": {
+          "x": -24,
+          "y": 6780
+        },
+        "size": {
+          "width": 1528,
+          "height": 924
+        }
+      },
+      {
+        "id": "s9",
+        "name": "9. Repeats: the same count, then the same seconds, side by side",
+        "color": "yellow",
+        "position": {
+          "x": -24,
+          "y": 7764
+        },
+        "size": {
+          "width": 2048,
+          "height": 1764
+        }
+      },
+      {
+        "id": "s10",
+        "name": "10. A Repeat in a Repeat",
+        "color": "orange",
+        "position": {
+          "x": -24,
+          "y": 9588
+        },
+        "size": {
+          "width": 1528,
+          "height": 1042
+        }
+      },
+      {
+        "id": "s11",
+        "name": "11. Random Choice: Cocoon 1, or Cocoons 4 and 5, or nothing",
+        "color": "pink",
+        "position": {
+          "x": -24,
+          "y": 10690
+        },
+        "size": {
+          "width": 1268,
+          "height": 1430
+        }
+      },
+      {
+        "id": "s12",
+        "name": "12. Wait for All: Branch 2 lights up once Cocoons 1, 2 and 3 are lit",
+        "color": "purple",
+        "position": {
+          "x": -24,
+          "y": 12180
+        },
+        "size": {
+          "width": 1528,
+          "height": 1204
+        }
+      },
+      {
+        "id": "s13",
+        "name": "13. The latest command wins: Cocoon 2 stays dark",
+        "color": "blue",
+        "position": {
+          "x": -24,
+          "y": 13444
+        },
+        "size": {
+          "width": 1528,
+          "height": 816
+        }
+      },
+      {
+        "id": "s14",
+        "name": "14. A Change stops at 255 and at 0",
+        "color": "green",
+        "position": {
+          "x": -24,
+          "y": 14320
+        },
+        "size": {
+          "width": 3088,
+          "height": 482
+        }
+      },
+      {
+        "id": "s15",
+        "name": "15. Effect: Drain",
+        "color": "yellow",
+        "position": {
+          "x": -24,
+          "y": 14862
+        },
+        "size": {
+          "width": 1788,
+          "height": 590
+        }
+      },
+      {
+        "id": "s16",
+        "name": "16. Effect: Flicker",
+        "color": "orange",
+        "position": {
+          "x": -24,
+          "y": 15512
+        },
+        "size": {
+          "width": 1008,
+          "height": 482
+        }
+      },
+      {
+        "id": "s17",
+        "name": "17. Effect: Pulse",
+        "color": "pink",
+        "position": {
+          "x": -24,
+          "y": 16054
+        },
+        "size": {
+          "width": 748,
+          "height": 536
+        }
+      },
+      {
+        "id": "s18",
+        "name": "18. Effect: Wave",
+        "color": "purple",
+        "position": {
+          "x": -24,
+          "y": 16650
+        },
+        "size": {
+          "width": 748,
+          "height": 482
+        }
+      },
+      {
+        "id": "s19",
+        "name": "19. The end: a low glow that the next loop carries on from",
+        "color": "blue",
+        "position": {
+          "x": -24,
+          "y": 17192
+        },
+        "size": {
+          "width": 228,
+          "height": 816
+        }
+      }
+    ]
+  }
+}

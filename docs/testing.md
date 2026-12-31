@@ -15,6 +15,8 @@ Pure modules have tests; the editor has a smoke run. The pure modules are plain 
 
 After changing a rule about Paths, Wait for All, collisions, the limit warning, the Loop Length or the board budget, also run `npm run fuzz`, about a minute: `npm test` only has a short, fixed run of it. `README.md` describes [the fuzz](../README.md#the-fuzz).
 
+**After a change to what the editor exports**, `src/analyser/examples.test.ts` fails if a file in `docs/examples/` is no longer what its Script exports. If the change is meant, open the `.script.json` in the editor, export it, and put the download in the place of the `.animation.json` beside it. The test also asks for every new Node type, easing and form of number to be shown there, and plays both Animations in the fuzz's simulator to check that the levels end where they are meant to.
+
 **What only a browser can show belongs in the smoke run**: that a wire can be dragged between two sockets, that typing in a field changes the Script, that a problem appears in the problems list, that Export downloads a file. One case of each is enough.
 
 ## What gates a change
@@ -38,7 +40,7 @@ npm run rules
 It fails, naming the file, when a change breaks one of these:
 
 - **The Script model stays pure.** Nothing in `src/script/` imports Rete, React or the editor, or uses JSX, `require`, `globalThis` or a browser global, even one Node.js has too (`fetch`, timers, `console`). It does not see browser types (`HTMLElement`) or what an imported module imports in turn: leave those out too.
-- **The fuzz's simulator stays apart.** Nothing outside `src/analyser/fuzz/` imports the fuzz, and the simulator imports only the shape of an Animation and its random source.
+- **The fuzz's simulator stays apart.** Nothing outside `src/analyser/fuzz/` but the tests of the Analyser imports the fuzz, and the simulator imports only the shape of an Animation and its random source.
 - **Tests live where they belong**, in the places the table at the top gives. A file named as a test, or importing a test runner, anywhere else is one the commands above would not run, or a test of something the smoke run should cover. `smoke/` holds only `editor.ts` and flows named `*.smoke.ts`: Playwright would skip any other without saying so.
 - **The Mobile is not called by the last word `GLOSSARY.md` says to avoid for it**, in any file of the repo, on its own or within an identifier. The ADRs, the glossary's own entry, `package-lock.json` and the check itself are exempt.
 

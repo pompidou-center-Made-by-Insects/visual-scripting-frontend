@@ -26,6 +26,22 @@ Start, then set the Brightness of Branch 2 to 120, then wait 2.5 seconds:
 }
 ```
 
+## Complete examples
+
+Two files in [`examples/`](examples/) use everything in this document: every Node type, easing and kind of Target, and every number that can be random as a typed one, a range and a slot. Both are real exports, and a test keeps them so.
+
+| Animation | Mobile | One loop |
+| --- | --- | --- |
+| [`showcase.animation.json`](examples/showcase.animation.json) | As built: 5 Cocoons, on Branches of 3 and 2 | About 2 minutes |
+| [`single-cocoon.animation.json`](examples/single-cocoon.animation.json) | 1 Cocoon on 1 Branch | About 1 minute |
+
+Each has the Script it was exported from beside it, as a `.script.json`. Opened in the editor, it shows the same Animation as named Sections, one for each thing it demonstrates, in the order they play. On the Mobile, nearly all are set apart by a moment of darkness.
+
+Two of the Sections look clearly wrong if the interpreter is:
+
+- **The latest command wins.** A light sets off on a 6-second rise to full, and 2 seconds in another Path takes it down to 0. It must stay dark until the next Section. In the showcase the rest of its Branch goes on to full beside it.
+- **A Change stops at 255 and at 0.** From 200, up by 100, down by 200, down by 100 and up by 80, the light stops at 255, 55, 0 and 80.
+
 ## Top level
 
 | Field     | Type    | Meaning |

@@ -2,7 +2,7 @@ import type { Animation, AnimationEasing, AnimationNode, AnimationNumber, Animat
 import type { Random } from './random'
 
 /**
- * A simulator of the Mobile, for the fuzz alone: it plays one loop of an
+ * A simulator of the Mobile, for the fuzz and the tests of the Analyser: it plays one loop of an
  * exported Animation the way `docs/animation-format.md` tells the firmware to,
  * and records what it sees. It is a test tool, not a preview: nothing in the
  * editor may use it (ADR 3).
