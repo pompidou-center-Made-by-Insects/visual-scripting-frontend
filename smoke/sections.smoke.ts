@@ -96,6 +96,16 @@ test('A Section is folded and unfolded, and says what is wrong inside', async ({
   await expect.poll(() => editor.placeOf(motor)).toEqual(before.motor)
 })
 
+test('A wire hidden in a folded Section is no longer selected, so Delete leaves it', async ({ editor }) => {
+  const { set, wait } = await withSection(editor)
+  await editor.clickWire(1)
+  await editor.section('Opening').getByRole('button', { name: 'Fold Section' }).click()
+  await expect(set).toBeHidden()
+  await editor.press('Delete')
+  await editor.section('Opening').getByRole('button', { name: 'Unfold Section' }).click()
+  await editor.expectWire(set, wait)
+})
+
 test('A Section grows with a Node in it, as part of the same edit', async ({ editor }) => {
   const choice = await editor.addNode('Random Choice', { x: 400, y: 200 })
   await editor.clickCanvas({ x: 120, y: 600 })
@@ -180,6 +190,18 @@ test('A Node is dragged into a Section, and a Section moves together with a Node
   await expect
     .poll(() => editor.placeOf(set))
     .toEqual({ x: before[1].x + moved.x - before[0].x, y: before[1].y + moved.y - before[0].y })
+  await editor.press('Control+z')
+  // Without Ctrl held too: they are still selected.
+  await editor.moveNode(start, { x: title.x + 110, y: title.y + 70 })
+  const again = await editor.placeOf(start)
+  await expect
+    .poll(() => editor.placeOf(set))
+    .toEqual({ x: before[1].x + again.x - before[0].x, y: before[1].y + again.y - before[0].y })
+  // A click on one of them selects it alone.
+  await start.getByTestId('title').click()
+  await editor.moveNode(start, { x: title.x + 150, y: title.y + 70 })
+  expect((await editor.placeOf(set)).x).toBe(before[1].x + again.x - before[0].x)
+  await editor.press('Control+z')
   await editor.press('Control+z')
   await editor.press('Control+z')
   await expect.poll(() => editor.placeOf(set)).toEqual(before[1])

@@ -257,6 +257,12 @@ export class Editor {
     await expect(this.menu).toBeVisible()
   }
 
+  /** Clicks a wire in its middle, by the order the wires were drawn in, from 0. It is then the one selected. */
+  async clickWire(index: number): Promise<void> {
+    await this.wires.locator('path').nth(index).click()
+    await expect(this.page.locator('[data-wire-selected]')).toHaveCount(1)
+  }
+
   /** Right-clicks something that leaves the browser to show its own menu, and checks that ours does not open. */
   async expectNoMenuOn(place: Locator): Promise<void> {
     await place.click({ button: 'right' })

@@ -12,5 +12,6 @@ A Section is a named area of the canvas. It is saved with the Script and undone 
 
 - What belongs to a Section depends on how large Nodes are, which only the canvas knows, so the operations that need it are given the sizes.
 - A folded Section does store what it hides, since its box no longer says.
+- One case is not read from the layout alone. A Section that lies across the border of another can end up fully inside it just by folding or shrinking. That is not the artist putting it there, so the smaller Section remembers that it lay across (`over`), and stays out until the artist moves it.
 - How far things can slide depends on what else is folded, so sliding back does not always end where it began. The Script therefore remembers the layout as the artist left it, and goes back to that once the same Sections are folded as then.
 - Folding is an undo step, so that an undo never changes something out of sight in a folded Section.

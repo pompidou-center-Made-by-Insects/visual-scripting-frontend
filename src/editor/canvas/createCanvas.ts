@@ -148,8 +148,8 @@ export function createCanvas(
   // Dragging from an input takes off a wire that is there; any other drag draws a new wire.
   connection.addPreset((socket) => {
     const wire = wireToTakeFrom(socket)
-    // A wire into a folded Section is changed only once that is unfolded.
-    if (wire && hiddenIn(store.get()).has(wire.from.nodeId)) return undefined
+    // A wire from a folded Section is changed only once that is unfolded.
+    if (wire && isFoldedAway(wire)) return undefined
     return wire
       ? new MoveWireFlow(wire, { lift: () => liftWire(wire), drop: (to) => dropWire(wire, to) })
       : new ClassicFlow()
@@ -162,7 +162,10 @@ export function createCanvas(
   const refreshMinimap = showMeasuredNodes(minimap, area, () => sections.shown())
 
   const selector = AreaExtensions.selector()
-  const accumulating = AreaExtensions.accumulateOnCtrl()
+  const withCtrl = AreaExtensions.accumulateOnCtrl()
+  /** Whether the Node being pressed is one of several things selected, which then stay selected so that they move together. */
+  let pressedSelection = false
+  const accumulating = { active: () => withCtrl.active() || pressedSelection, destroy: () => withCtrl.destroy() }
   const selectable = AreaExtensions.selectableNodes(area, selector, { accumulating })
   AreaExtensions.simpleNodesOrder(area)
 
@@ -207,6 +210,13 @@ export function createCanvas(
     return context
   })
 
+  /** Notes, before Rete sees the press, whether it is on one of several things selected. */
+  function onAnyPress(event: PointerEvent) {
+    const ids = selectedIds()
+    pressedSelection = event.button === 0 && ids.length > 1 && ids.includes(nodeIdAt(event.target) ?? '')
+  }
+  container.addEventListener('pointerdown', onAnyPress, true)
+
   /** The Node that Rete is dragging. */
   let draggedNode: string | null = null
 
@@ -230,7 +240,15 @@ export function createCanvas(
       draggedNode = null
       const before = store.get()
       if (view) store.update((script) => movedByDrag(script, id, view.position))
-      if (store.get() === before) sections.refresh()
+      if (store.get() === before) {
+        sections.refresh()
+        // A click on one of several selects it alone.
+        if (pressedSelection && !withCtrl.active()) {
+          sections.select([])
+          void selectable.select(id, false)
+        }
+      }
+      pressedSelection = false
     }
     return context
   })
@@ -310,13 +328,19 @@ export function createCanvas(
     if (element && firstNode && element.nextSibling !== firstNode) area.area.content.reorder(element, firstNode)
   }
 
-  /** The wire that dragging from this socket takes off: the selected one if it ends here, else the first. */
+  /** Whether a wire goes into or out of a folded Section, or is inside one. It can then not be changed. */
+  function isFoldedAway({ from, to }: Wire): boolean {
+    const hidden = hiddenIn(store.get())
+    return hidden.has(from.nodeId) || hidden.has(to.nodeId)
+  }
+
+  /** The wire that dragging from this socket takes off: the selected one if it ends here, else the first that can be changed. */
   function wireToTakeFrom(socket: SocketData): Wire | undefined {
     if (socket.side !== 'input') return undefined
     const wires = store
       .get()
       .wires.filter((wire) => wire.to.nodeId === socket.nodeId && wire.to.input === socket.key)
-    return wires.find((wire) => isWire(selectedWire, wire)) ?? wires[0]
+    return wires.find((wire) => isWire(selectedWire, wire)) ?? wires.find((wire) => !isFoldedAway(wire)) ?? wires[0]
   }
 
   function liftWire(wire: Wire) {
@@ -788,7 +812,7 @@ export function createCanvas(
     // Nodes and wires added just now have their elements only from here on.
     if (store.get() === script) sections.refresh()
     applyProblemMarks()
-    if (!store.get().wires.some((wire) => isWire(selectedWire, wire))) selectedWire = null
+    if (!store.get().wires.some((wire) => isWire(selectedWire, wire) && !isFoldedAway(wire))) selectedWire = null
     applyWireMarks()
     bringSelectedWireForward()
   }
@@ -820,6 +844,7 @@ export function createCanvas(
       nodeSizes.disconnect()
       sections.destroy()
       unsubscribeMenu()
+      container.removeEventListener('pointerdown', onAnyPress, true)
       container.removeEventListener('pointerdown', onRightPress, true)
       container.removeEventListener('contextmenu', onContextMenu)
       window.removeEventListener('pointerup', onRelease, true)

@@ -65,7 +65,7 @@ An Effect is a Node that stands for a ready-made arrangement of ordinary Nodes, 
 
 The compiler points at steps 2 and 3 once step 1 is done. Everything about an Effect reads the one definition, through `expansionOf`: the number of Nodes shown on it (`nodesStoodFor`), the Analyser, Expand and the reason it is greyed out. `replaceEffect` puts an arrangement in the Effect's place, keeping the order of the wires.
 
-Expanding is one edit, `expandEffect` in `src/script/expand.ts`. It gives the Nodes new ids and lays them out from the wires between them (`arrangeLeftToRight`), so a definition says nothing about where its Nodes go.
+Expanding is one edit. `expandEffect` in `src/script/expand.ts` gives the Nodes new ids and lays them out from the wires between them (`arrangeLeftToRight`), so a definition says nothing about where its Nodes go. The canvas calls it through `expandInPlace` (`src/script/sectionLayout.ts`), which also keeps the Nodes in the Section the Effect was in, growing it to hold them.
 
 `analyse` starts by replacing every Effect with its Nodes (`src/analyser/effects.ts`), and every rule runs on the result. The types say so: a rule sees an `AnalysedNode`, which is never an Effect, and its tables have no entry for Effects. A rule must name a Node with `labelOf(node)` and a field with `fieldLabelOf(node, field)`, not from the catalog, so that a problem inside an Effect is told in the Effect's words; `onEffects` then moves the problem to the Effect and drops the repeats. Each of the `warnings` of an arrangement is a warning on the Effect. An Effect that cannot be expanded has an error for each reason, and a step that takes no time stands in for it, so that the rest of the Script is still checked.
 
@@ -77,11 +77,11 @@ Expanding is one edit, `expandEffect` in `src/script/expand.ts`. It gives the No
 
 ### The store: undo, redo, copy and paste
 
-The Script is the single source of truth, held in the store (`src/editor/store.ts`). Every edit is `store.update(operation, mergeKey?)` with an operation from the Script model, and the store keeps the Scripts it has held, as a history that is plain data (`src/script/history.ts`): `undo()`, `redo()`, `canUndo()` and `canRedo()` (`useHistory` for React). Each edit is one undo step. Edits passed the same `mergeKey` within a second of each other are one step; fields use it for continuous edits only (typing a number), never for a click.
+The Script is the single source of truth, held in the store (`src/editor/store.ts`). Every edit is `store.update(operation, mergeKey?)` with an operation from the Script model, and the store keeps the Scripts it has held, as a history that is plain data (`src/script/history.ts`): `undo()`, `redo()`, `canUndo()` and `canRedo()` (`useHistory` for React). Each edit is one undo step. Edits passed the same `mergeKey` within a second of each other are one step; fields use it for continuous edits only (typing a number), never for a click. What follows from an edit by itself, and is not an edit of the artist's, goes through `store.amend(operation)` instead: it changes the Script as part of the last undo step.
 
 Copy and paste are Script model operations (`copyNodes`, `pasteNodes` and `clearOffset` in `src/script/clipboard.ts`); the canvas only supplies the selection and the shortcuts. Undo and redo are Ctrl+Z and Ctrl+Shift+Z or Ctrl+Y, copy, cut and paste Ctrl+C, Ctrl+X and Ctrl+V, and Delete removes the selected Nodes or the selected wire. The canvas also shows a minimap (`rete-minimap-plugin`) for finding the way around a large Script.
 
-Because undo, redo, paste and opening a file all just replace the Script, the canvas needs no code for them: it changes Rete's Nodes and connections to match whatever Script the store holds.
+Because undo, redo, paste and opening a file all just replace the Script, the canvas needs no code to show them: it changes Rete's Nodes and connections to match whatever Script the store holds. The one thing it must know is that nothing follows from an undo, so a Section does not grow while there is something to redo.
 
 ### Selecting and moving wires
 
@@ -91,7 +91,7 @@ Clicking a wire selects it, one at a time and never together with Nodes; Escape 
 
 A Section is a named area that organises the canvas and nothing else (ADR 8). Its data is in the Script (`sections`), and everything it does is a Script model operation:
 
-- `src/script/sections.ts` says what belongs to what (`layoutOf`: the smallest open Section a Node or Section lies fully inside), and holds the plain edits: adding, moving, resizing, naming.
+- `src/script/sections.ts` says what belongs to what (`layoutOf`: the smallest open Section a Node or Section lies fully inside, except that a Section which lay across a border does not join by folding or shrinking, which `over` remembers until the artist moves it), and holds the plain edits: adding, moving, resizing, naming.
 - `src/script/sectionLayout.ts` holds the edits that make other things give way. Folding slides in what is to the right and below, unfolding slides it back out and pushes away what is in the way, and a Section grows around what gets larger inside it. None of them may change what belongs to which Section. `sectionLayout.test.ts` checks that on random canvases, and that folding and unfolding in any order ends at the same layout (`atRest` in the Script).
 - Only the canvas knows how large Nodes are, so these take a `SizeOf`.
 

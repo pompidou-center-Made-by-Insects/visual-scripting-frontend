@@ -26,11 +26,11 @@ export const isEmptyFragment = ({ nodes, sections }: ScriptFragment): boolean =>
  * was not copied. What is in a Section is copied only if it is given too
  * (`withContents`).
  */
-export function copyNodes(script: Script, nodeIds: readonly string[]): ScriptFragment {
-  const nodes = script.nodes.filter((node) => nodeIds.includes(node.id) && definitionOf(node.type).userManaged)
+export function copyNodes(script: Script, ids: readonly string[]): ScriptFragment {
+  const nodes = script.nodes.filter((node) => ids.includes(node.id) && definitionOf(node.type).userManaged)
   const copied = new Set(nodes.map((node) => node.id))
   const wires = script.wires.filter((wire) => copied.has(wire.from.nodeId) && copied.has(wire.to.nodeId))
-  const chosen = sectionsOf(script).filter(({ id }) => nodeIds.includes(id))
+  const chosen = sectionsOf(script).filter(({ id }) => ids.includes(id))
   if (chosen.length === 0) return jsonCopy({ nodes, wires })
   for (const { id } of chosen) copied.add(id)
   // Nothing slid in beside a copy.

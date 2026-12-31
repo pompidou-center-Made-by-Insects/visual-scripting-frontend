@@ -305,6 +305,7 @@ button.primary {
   align-items: center;
   gap: 6px;
   box-sizing: border-box;
+  /* With the border of the Section, the `sectionBarHeight` of src/script/sections.ts. */
   height: 30px;
   padding: 0 10px 0 4px;
   border-radius: 7px 7px 0 0;

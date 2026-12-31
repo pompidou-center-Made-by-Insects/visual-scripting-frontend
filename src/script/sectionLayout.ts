@@ -5,7 +5,6 @@ import {
   boundsOf,
   contains,
   contentsIn,
-  foldedSize,
   forgetInSections,
   hiddenIn,
   layoutOf,
@@ -15,6 +14,7 @@ import {
   sectionMargin,
   sectionOf,
   sectionsOf,
+  shownSize,
   withContents,
   withoutRest,
   type Layout,
@@ -64,8 +64,8 @@ export function unfoldSection(script: Script, sectionId: string, sizeOf: SizeOf)
 function backToRest(before: Script, after: Script, sizeOf: SizeOf): Script {
   const atRest = before.atRest ?? layoutNow(before)
   const same = sectionsOf(after).every(({ id, folded }) => {
-    const then = atRest.sections[id]
-    return !then || (then.folded === undefined) === (folded === undefined)
+    // One made since then was not there to be folded, so it has to be open.
+    return (atRest.sections[id]?.folded === undefined) === (folded === undefined)
   })
   if (!same) return { ...after, atRest }
 
@@ -168,10 +168,13 @@ export function removeSection(script: Script, sectionId: string, sizeOf: SizeOf)
 
 function remove(script: Script, ids: readonly string[]): Script {
   const without = ids.reduce(removeNode, script)
-  const sections = sectionsOf(without)
+  const gone = sectionsOf(without).filter(({ id }) => ids.includes(id))
   // Nodes are forgotten as they are removed.
-  if (!sections.some(({ id }) => ids.includes(id))) return without
-  return forgetInSections({ ...without, sections: sections.filter(({ id }) => !ids.includes(id)) }, ids)
+  if (gone.length === 0) return without
+  const sections = sectionsOf(without).filter((section) => !gone.includes(section))
+  const left = forgetInSections({ ...without, sections }, ids)
+  // What slid in beside a folded one stays there, since that can no longer be unfolded.
+  return gone.some(({ folded }) => folded) ? withoutRest(left) : left
 }
 
 // --- Making and closing up room --------------------------------------------------
@@ -216,7 +219,7 @@ class Room {
 
   rect(id: string): Rect {
     const section = this.sections.get(id)
-    const size = section ? (section.folded ? foldedSize : section.size) : this.sizes.get(id)!
+    const size = section ? shownSize(section) : this.sizes.get(id)!
     return rectAt(this.places.get(id)!, size)
   }
 
@@ -296,6 +299,8 @@ class Room {
     const beside = this.beside(id)
     const right = beside.filter((other) => isRightOf(this.rect(other), from))
     const below = beside.filter((other) => !right.includes(other) && isBelow(this.rect(other), from))
+    // What lies across the border of a Section would slide over its folded box.
+    const across = this.sections.get(id)!.folded ? beside.filter((other) => overlaps(this.rect(other), from)) : []
     // Noted for Sections anywhere, not only beside this one: by getting smaller it may come to fit in any of them.
     const related = new Set([id, ...this.contents(id), ...this.around(id)])
     for (const other of [...beside, ...this.sectionsInSight()]) {
@@ -306,7 +311,10 @@ class Room {
       ['x', right, from.right - to.right],
       ['y', below, from.bottom - to.bottom],
     ] as const) {
-      const by = this.roomToSlide(axis, group, [...beside, ...this.sectionsElsewhere(id)], freed)
+      const by = Math.min(
+        this.roomToSlide(axis, group, [...beside, ...this.sectionsElsewhere(id)], freed),
+        this.roomToSlide(axis, group.filter((other) => across.includes(other)), [id], freed),
+      )
       if (by <= 0) continue
       for (const other of group) this.shift(other, axis, -by)
       // Where Sections lie over each other, one could slide over something in the other.

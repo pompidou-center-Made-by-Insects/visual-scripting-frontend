@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { node, script, wire } from '../analyser/testing'
 import { deleteItems, deleteWithContents, expandInPlace, foldSection, growAround, removeSection, unfoldSection } from './sectionLayout'
-import { contains, contentsOf, foldedSize, layoutOf, moveItems, overlaps, rectAt, resizeSection, sectionOf } from './sections'
+import { addSection, contains, contentsOf, foldedSize, layoutOf, moveItems, overlaps, rectAt, resizeSection, sectionOf } from './sections'
 import type { Script, ScriptNode, Section } from './types'
 
 const { width: boxWidth, height: boxHeight } = foldedSize
@@ -72,6 +72,19 @@ describe('folding a Section', () => {
     expect(placeOf(folded, 'n2')).toEqual([180, 100])
   })
 
+  it('stops what lies across its border beside the box, not on top of it', () => {
+    // n2 is level with the box, and n3 goes with it. n4 lies across the bottom border.
+    const s = canvas([inside, at('n2', 580, 20), at('n3', 1000, 20), at('n4', 100, 440)], [opening])
+    const folded = fold(s, 's1')
+
+    expect([placeOf(folded, 'n2'), placeOf(folded, 'n3'), placeOf(folded, 'n4')]).toEqual([
+      [boxWidth + 20, 20],
+      [660, 20],
+      [100, boxHeight + 20],
+    ])
+    expect(unfold(folded, 's1')).toEqual(s)
+  })
+
   it('moves a Section beside it with everything in it', () => {
     const s = canvas([inside, at('n2', 750, 100)], [opening, section('s2', 700, 0, 300, 300)])
     const folded = fold(s, 's1')
@@ -136,6 +149,28 @@ describe('unfolding a Section', () => {
     expect(placeOf(opened, 'n2')).toEqual([300, 100])
     expect(placeOf(opened, 'n1')).toEqual([3100, 100])
     expect(contentsOf(opened, 's1', sizeOf)).toEqual(['n1'])
+  })
+})
+
+describe('a canvas that changes while something is folded', () => {
+  it('keeps what slid in where it is once the folded Section is deleted, whatever is folded next', () => {
+    const s = canvas([inside, at('n2', 700, 100), at('n3', 100, 2100)], [opening, section('s2', 0, 2000, 400, 300)])
+    const deleted = deleteItems(fold(s, 's1'), ['s1'], sizeOf)
+    const again = unfold(fold(deleted, 's2'), 's2')
+
+    expect(placeOf(again, 'n2')).toEqual([300, 100])
+    expect(again.sections).toEqual(deleted.sections)
+  })
+
+  it('leaves what slid in beside a new Section there until that one is unfolded too', () => {
+    // n2 goes with the new Section alone: it is level with that, and above the first.
+    const folded = fold(canvas([inside, at('n2', 1300, -900)], [opening]), 's1')
+    const both = fold(addSection(folded, { x: 600, y: -1000 }), 's2')
+    expect(placeOf(both, 'n2')).toEqual([1080, -900])
+
+    const one = unfold(both, 's1')
+    expect(placeOf(one, 'n2')).toEqual([1080, -900])
+    expect(placeOf(unfold(one, 's2'), 'n2')).toEqual([1300, -900])
   })
 })
 

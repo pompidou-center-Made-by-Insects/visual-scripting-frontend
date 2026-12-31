@@ -42,12 +42,6 @@ export function removeNode(script: Script, nodeId: string): Script {
   return forgetInSections(without, [nodeId])
 }
 
-export function moveNode(script: Script, nodeId: string, position: Position): Script {
-  const node = script.nodes.find((n) => n.id === nodeId)
-  if (!node || (node.position.x === position.x && node.position.y === position.y)) return script
-  return { ...script, nodes: script.nodes.map((n) => (n.id === nodeId ? { ...n, position } : n)) }
-}
-
 /**
  * Sets one field of a Node. `null` empties the field.
  *
