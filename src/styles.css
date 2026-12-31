@@ -15,6 +15,11 @@ body,
   margin: 0;
 }
 
+/* The page never scrolls, only what is in it: each panel must fit the window or scroll by itself. */
+body {
+  overflow: hidden;
+}
+
 .app {
   display: flex;
   flex-direction: column;
@@ -614,11 +619,12 @@ button.primary {
   flex: none;
 }
 
-/* The right-hand column: Mobile Setup above the problems list. */
+/* The right-hand column: Mobile Setup above the problems list. It scrolls as a whole in a window too short for it. */
 .sidebar {
   display: flex;
   flex-direction: column;
   width: 280px;
+  overflow-y: auto;
   border-left: 1px solid #d9dce3;
   background: #f6f7f9;
 }
